@@ -1,42 +1,12 @@
-import Combine
 import Foundation
 
-protocol StepSettingsProviding {
-  var current: StepSettingsSnapshot { get }
-  func settings(for date: Date) -> StepSettingsSnapshot
-}
-
-final class StepSettingsStore: ObservableObject, StepSettingsProviding {
-  private enum Key {
-    static let history = "settingsHistory"
-  }
-
+enum StepSettingsHistory {
   static let defaultTargetSteps = 7_500
   static let preInstallTargetSteps = 5_000
 
-  private let defaults: UserDefaults
-  private let calendar: Calendar
-
-  @Published private(set) var history: [StepSettingsSnapshot]
-
-  init(defaults: UserDefaults = .standard, calendar: Calendar = .current) {
-    self.defaults = defaults
-    self.calendar = calendar
-
-    if let data = defaults.data(forKey: Key.history),
-      let decoded = try? JSONDecoder().decode([StepSettingsSnapshot].self, from: data),
-      !decoded.isEmpty
-    {
-      history = Self.normalized(history: decoded, calendar: calendar)
-    } else {
-      history = Self.normalized(
-        history: Self.defaultHistory(calendar: calendar), calendar: calendar)
-    }
-  }
-
-  private static func defaultHistory(calendar: Calendar) -> [StepSettingsSnapshot] {
+  static func defaultHistory(now: Date, calendar: Calendar) -> [StepSettingsSnapshot] {
     #if targetEnvironment(simulator)
-      let today = calendar.startOfDay(for: Date())
+      let today = calendar.startOfDay(for: now)
       guard
         let first = calendar.date(byAdding: .month, value: -2, to: today),
         let second = calendar.date(byAdding: .day, value: 8, to: first),
@@ -64,15 +34,15 @@ final class StepSettingsStore: ObservableObject, StepSettingsProviding {
     #else
       return [
         StepSettingsSnapshot(
-          effectiveDate: calendar.startOfDay(for: Date()),
+          effectiveDate: calendar.startOfDay(for: now),
           targetSteps: defaultTargetSteps
         )
       ]
     #endif
   }
 
-  private static func normalized(
-    history: [StepSettingsSnapshot],
+  static func normalized(
+    _ history: [StepSettingsSnapshot],
     calendar: Calendar
   ) -> [StepSettingsSnapshot] {
     let byDay = history.reduce(into: [Date: StepSettingsSnapshot]()) { result, snapshot in
@@ -85,7 +55,46 @@ final class StepSettingsStore: ObservableObject, StepSettingsProviding {
     return byDay.values.sorted { $0.effectiveDate < $1.effectiveDate }
   }
 
-  var displayHistory: [StepSettingsPeriod] {
+  static func settings(
+    for date: Date,
+    in history: [StepSettingsSnapshot],
+    calendar: Calendar
+  ) -> StepSettingsSnapshot {
+    let day = calendar.startOfDay(for: date)
+
+    guard let snapshot = history.last(where: { $0.effectiveDate <= day }) else {
+      return StepSettingsSnapshot(effectiveDate: day, targetSteps: preInstallTargetSteps)
+    }
+
+    return snapshot
+  }
+
+  static func current(
+    in history: [StepSettingsSnapshot],
+    now: Date,
+    calendar: Calendar
+  ) -> StepSettingsSnapshot {
+    settings(for: now, in: history, calendar: calendar)
+  }
+
+  static func updating(
+    _ history: [StepSettingsSnapshot],
+    targetSteps: Int,
+    now: Date,
+    calendar: Calendar
+  ) -> [StepSettingsSnapshot] {
+    let today = calendar.startOfDay(for: now)
+    let next = StepSettingsSnapshot(
+      effectiveDate: today,
+      targetSteps: max(1, targetSteps)
+    )
+
+    var updated = history.filter { !calendar.isDate($0.effectiveDate, inSameDayAs: today) }
+    updated.append(next)
+    return normalized(updated, calendar: calendar)
+  }
+
+  static func displayHistory(_ history: [StepSettingsSnapshot]) -> [StepSettingsPeriod] {
     guard let first = history.first else {
       return []
     }
@@ -94,7 +103,7 @@ final class StepSettingsStore: ObservableObject, StepSettingsProviding {
       StepSettingsPeriod(
         startDate: nil,
         endDate: first.effectiveDate,
-        targetSteps: Self.preInstallTargetSteps,
+        targetSteps: preInstallTargetSteps,
         isCurrent: false
       )
     ]
@@ -111,50 +120,6 @@ final class StepSettingsStore: ObservableObject, StepSettingsProviding {
     }
 
     return periods
-  }
-
-  var current: StepSettingsSnapshot {
-    settings(for: Date())
-  }
-
-  var targetSteps: Int {
-    current.targetSteps
-  }
-
-  func settings(for date: Date) -> StepSettingsSnapshot {
-    let day = calendar.startOfDay(for: date)
-
-    guard let snapshot = history.last(where: { $0.effectiveDate <= day }) else {
-      return StepSettingsSnapshot(effectiveDate: day, targetSteps: Self.preInstallTargetSteps)
-    }
-
-    return snapshot
-  }
-
-  func update(targetSteps: Int? = nil) {
-    let today = calendar.startOfDay(for: Date())
-    let next = StepSettingsSnapshot(
-      effectiveDate: today,
-      targetSteps: max(1, targetSteps ?? current.targetSteps)
-    )
-
-    history.removeAll { calendar.isDate($0.effectiveDate, inSameDayAs: today) }
-    history.append(next)
-    history = Self.normalized(history: history, calendar: calendar)
-    persist()
-  }
-
-  func replace(history newHistory: [StepSettingsSnapshot]) {
-    let sortedHistory = Self.normalized(history: newHistory, calendar: calendar)
-    guard !sortedHistory.isEmpty, sortedHistory != history else { return }
-
-    history = sortedHistory
-    persist()
-  }
-
-  private func persist() {
-    guard let data = try? JSONEncoder().encode(history) else { return }
-    defaults.set(data, forKey: Key.history)
   }
 }
 

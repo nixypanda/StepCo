@@ -1,17 +1,11 @@
+import ComposableArchitecture
 import SwiftUI
 
 struct WatchDashboardView: View {
-  @ObservedObject var settings: StepSettingsStore
-  @StateObject private var repository: StepRepository
-
-  init(settings: StepSettingsStore, repository: StepRepository? = nil) {
-    self.settings = settings
-    _repository = StateObject(
-      wrappedValue: repository ?? StepRepository.production(settings: settings))
-  }
+  let store: StoreOf<AppFeature>
 
   var body: some View {
-    let summary = repository.today
+    let summary = store.steps.today
 
     ZStack {
       summary.level.color
@@ -40,12 +34,20 @@ struct WatchDashboardView: View {
     }
     .ignoresSafeArea()
     .task {
-      await repository.startHealthUpdates()
-    }
-    .onChange(of: settings.history) { _, _ in
-      Task {
-        await repository.refresh()
-      }
+      store.send(.task)
     }
   }
+}
+
+#Preview {
+  WatchDashboardView(
+    store: Store(initialState: AppFeature.State()) {
+      AppFeature()
+    } withDependencies: {
+      $0.stepData = .previewValue
+      $0.settingsStorage = .previewValue
+      $0.snapshotCache = .previewValue
+      $0.settingsSync = .previewValue
+    }
+  )
 }

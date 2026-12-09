@@ -4,14 +4,9 @@ project := "StepCo.xcodeproj"
 iphone_scheme := "StepCo"
 watch_scheme := "StepCoWatch"
 derived_data := ".build/DerivedData"
-build_products := ".build/XcodeProducts"
-build_intermediates := ".build/XcodeIntermediates"
+watch_derived_data := ".build/DerivedDataWatch"
 iphone_device := "iPhone 16"
 watch_device := "Apple Watch Series 10 (46mm)"
-ios_sdk := "/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk"
-watch_sdk := "/Applications/Xcode.app/Contents/Developer/Platforms/WatchOS.platform/Developer/SDKs/WatchOS.sdk"
-module_cache := "/private/tmp/StepCoModuleCache"
-test_sources := "/private/tmp/StepCoTestSources"
 
 default:
     @nix run nixpkgs#just -- --list
@@ -27,60 +22,30 @@ build-iphone:
       -scheme "{{iphone_scheme}}" \
       -configuration Debug \
       -destination "platform=iOS Simulator,name={{iphone_device}}" \
-      -derivedDataPath "{{derived_data}}"
+      -derivedDataPath "{{derived_data}}" \
+      -skipMacroValidation \
+      -skipPackagePluginValidation
 
 build-watch:
     xcodebuild build \
       -project "{{project}}" \
-      -target "{{watch_scheme}}" \
-      -sdk watchsimulator \
-      SYMROOT="{{build_products}}" \
-      OBJROOT="{{build_intermediates}}"
+      -scheme "{{watch_scheme}}" \
+      -configuration Debug \
+      -destination "generic/platform=watchOS Simulator" \
+      -derivedDataPath "{{watch_derived_data}}" \
+      -skipMacroValidation \
+      -skipPackagePluginValidation
 
-test:
-    mkdir -p "{{module_cache}}"
-    mkdir -p "{{test_sources}}"
-    find StepCo/Shared StepCo/App -name "*.swift" -print | sort > "{{test_sources}}/iphone-app"
-    swiftc -typecheck -parse-as-library \
-      -module-cache-path "{{module_cache}}" \
-      -target arm64-apple-ios17.0 \
-      -sdk "{{ios_sdk}}" \
-      @"{{test_sources}}/iphone-app"
-    find StepCoWidget -name "*.swift" -print | sort > "{{test_sources}}/iphone-widget"
-    printf "%s\n" \
-      StepCo/Shared/Models.swift \
-      StepCo/Shared/Settings.swift \
-      StepCo/Shared/StepData.swift \
-      StepCo/Shared/Cache.swift >> "{{test_sources}}/iphone-widget"
-    swiftc -typecheck \
-      -module-cache-path "{{module_cache}}" \
-      -target arm64-apple-ios17.0 \
-      -sdk "{{ios_sdk}}" \
-      @"{{test_sources}}/iphone-widget"
-    find StepCo/Shared StepCo/WatchApp -name "*.swift" -print | sort > "{{test_sources}}/watch-app"
-    swiftc -typecheck -parse-as-library \
-      -module-cache-path "{{module_cache}}" \
-      -target arm64-apple-watchos10.0 \
-      -sdk "{{watch_sdk}}" \
-      @"{{test_sources}}/watch-app"
-    find StepCoWatchWidget -name "*.swift" -print | sort > "{{test_sources}}/watch-widget"
-    printf "%s\n" \
-      StepCo/Shared/Models.swift \
-      StepCo/Shared/Settings.swift \
-      StepCo/Shared/StepData.swift \
-      StepCo/Shared/Cache.swift >> "{{test_sources}}/watch-widget"
-    swiftc -typecheck \
-      -module-cache-path "{{module_cache}}" \
-      -target arm64-apple-watchos10.0 \
-      -sdk "{{watch_sdk}}" \
-      @"{{test_sources}}/watch-widget"
+test: test-unit build
 
 test-unit:
     xcodebuild test \
       -project "{{project}}" \
       -scheme "{{iphone_scheme}}" \
       -destination "platform=iOS Simulator,name={{iphone_device}}" \
-      -derivedDataPath "{{derived_data}}"
+      -derivedDataPath "{{derived_data}}" \
+      -skipMacroValidation \
+      -skipPackagePluginValidation
 
 run-sim: run-sim-iphone
 
@@ -94,7 +59,7 @@ run-sim-watch: build-watch
     if ! xcrun simctl list devices available | grep -q "{{watch_device}}"; then echo "No available watchOS simulator named {{watch_device}}"; exit 1; fi
     xcrun simctl boot "{{watch_device}}" || true
     open -a Simulator
-    xcrun simctl install "{{watch_device}}" "{{build_products}}/Debug-watchsimulator/StepCoWatch.app"
+    xcrun simctl install "{{watch_device}}" "{{watch_derived_data}}/Build/Products/Debug-watchsimulator/StepCoWatch.app"
     xcrun simctl launch "{{watch_device}}" com.nixypanda.StepCo.watchkitapp
 
 format:

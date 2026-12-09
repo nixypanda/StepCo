@@ -2,7 +2,7 @@ import SwiftUI
 
 struct CalendarView: View {
   let days: [DayStepSummary]
-  let loadMoreHistory: () async -> Void
+  let loadMoreHistory: () -> Void
   private let calendar = Calendar.current
 
   var body: some View {
@@ -13,7 +13,7 @@ struct CalendarView: View {
             MonthSection(summary: month)
               .task(id: month.month) {
                 guard month.month == months.last?.month else { return }
-                await loadMoreHistory()
+                loadMoreHistory()
               }
           }
         }
@@ -75,4 +75,8 @@ private struct MonthSection: View {
     .padding()
     .background(summary.level.color.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
   }
+}
+
+#Preview {
+  CalendarView(days: [], loadMoreHistory: {})
 }
