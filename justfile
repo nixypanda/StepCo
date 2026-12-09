@@ -1,31 +1,52 @@
-set shell := ["zsh", "-cu"]
+# StepCo — command runner
+#
+# Run `just <command>` from the repository root. If `just` is not installed,
+# use `nix run nixpkgs#just -- <command>`.
+
+set shell := ["bash", "-euo", "pipefail", "-c"]
 
 project := "StepCo.xcodeproj"
-iphone_scheme := "StepCo"
+ios_scheme := "StepCo"
 watch_scheme := "StepCoWatch"
-derived_data := ".build/DerivedData"
+ios_derived_data := ".build/DerivedData"
 watch_derived_data := ".build/DerivedDataWatch"
-iphone_device := "iPhone 16"
-watch_device := "Apple Watch Series 10 (46mm)"
 
+# The only iPhone simulator this project uses.
+ios_simulator := "iPhone 13 mini"
+watch_simulator := "Apple Watch Series 11 (46mm)"
+
+# List the available recipes.
 default:
-    @nix run nixpkgs#just -- --list
+    @just --list
 
+# Fail early when a required simulator is not installed.
+[private]
+require-simulator name:
+    #!/usr/bin/env bash
+    if ! xcrun simctl list devices available | grep -q "{{name}}"; then
+        echo "No available simulator named {{name}}" >&2
+        exit 1
+    fi
+
+# Regenerate StepCo.xcodeproj from project.yml.
 generate:
     nix run nixpkgs#xcodegen -- generate
 
-build: build-iphone build-watch
+# Build the iOS app and the watch app.
+build: build-ios build-watch
 
-build-iphone:
+# Build the iOS app for the iPhone mini simulator.
+build-ios:
     xcodebuild build \
       -project "{{project}}" \
-      -scheme "{{iphone_scheme}}" \
+      -scheme "{{ios_scheme}}" \
       -configuration Debug \
-      -destination "platform=iOS Simulator,name={{iphone_device}}" \
-      -derivedDataPath "{{derived_data}}" \
+      -destination "platform=iOS Simulator,name={{ios_simulator}}" \
+      -derivedDataPath "{{ios_derived_data}}" \
       -skipMacroValidation \
       -skipPackagePluginValidation
 
+# Build the watch app for the watchOS simulator.
 build-watch:
     xcodebuild build \
       -project "{{project}}" \
@@ -36,54 +57,66 @@ build-watch:
       -skipMacroValidation \
       -skipPackagePluginValidation
 
-test: test-unit build
+# Run the unit tests on the iPhone mini, then build all targets.
+test: test-ios-unit build
 
-test-unit:
+# Run StepCoTests on the iPhone mini. Extra xcodebuild flags pass through.
+test-ios-unit *ARGS:
     xcodebuild test \
       -project "{{project}}" \
-      -scheme "{{iphone_scheme}}" \
-      -destination "platform=iOS Simulator,name={{iphone_device}}" \
-      -derivedDataPath "{{derived_data}}" \
+      -scheme "{{ios_scheme}}" \
+      -configuration Debug \
+      -destination "platform=iOS Simulator,name={{ios_simulator}}" \
+      -derivedDataPath "{{ios_derived_data}}" \
       -skipMacroValidation \
-      -skipPackagePluginValidation
+      -skipPackagePluginValidation \
+      {{ARGS}}
 
-run-sim: run-sim-iphone
-
-run-sim-iphone: build-iphone
-    xcrun simctl boot "{{iphone_device}}" || true
+# Build, install, and launch the iOS app on the iPhone mini.
+dev-ios: (require-simulator ios_simulator) build-ios
+    xcrun simctl boot "{{ios_simulator}}" || true
     open -a Simulator
-    xcrun simctl install "{{iphone_device}}" "{{derived_data}}/Build/Products/Debug-iphonesimulator/StepCo.app"
-    xcrun simctl launch "{{iphone_device}}" com.nixypanda.StepCo
+    xcrun simctl install "{{ios_simulator}}" "{{ios_derived_data}}/Build/Products/Debug-iphonesimulator/StepCo.app"
+    xcrun simctl launch "{{ios_simulator}}" com.nixypanda.StepCo
 
-run-sim-watch: build-watch
-    if ! xcrun simctl list devices available | grep -q "{{watch_device}}"; then echo "No available watchOS simulator named {{watch_device}}"; exit 1; fi
-    xcrun simctl boot "{{watch_device}}" || true
+# Build, install, and launch the watch app.
+dev-watch: (require-simulator watch_simulator) build-watch
+    xcrun simctl boot "{{watch_simulator}}" || true
     open -a Simulator
-    xcrun simctl install "{{watch_device}}" "{{watch_derived_data}}/Build/Products/Debug-watchsimulator/StepCoWatch.app"
-    xcrun simctl launch "{{watch_device}}" com.nixypanda.StepCo.watchkitapp
+    xcrun simctl install "{{watch_simulator}}" "{{watch_derived_data}}/Build/Products/Debug-watchsimulator/StepCoWatch.app"
+    xcrun simctl launch "{{watch_simulator}}" com.nixypanda.StepCo.watchkitapp
 
-format:
+# Pair, boot, install, and launch the iPhone mini and watch.
+dev-paired: (require-simulator ios_simulator) (require-simulator watch_simulator) build-ios
+    xcrun simctl pair "{{watch_simulator}}" "{{ios_simulator}}" > /dev/null || true
+    xcrun simctl boot "{{ios_simulator}}" || true
+    xcrun simctl boot "{{watch_simulator}}" || true
+    xcrun simctl bootstatus "{{ios_simulator}}" -b
+    xcrun simctl bootstatus "{{watch_simulator}}" -b
+    open -a Simulator
+    xcrun simctl install "{{ios_simulator}}" "{{ios_derived_data}}/Build/Products/Debug-iphonesimulator/StepCo.app"
+    xcrun simctl install "{{watch_simulator}}" "{{ios_derived_data}}/Build/Products/Debug-watchsimulator/StepCoWatch.app"
+    xcrun simctl launch "{{ios_simulator}}" com.nixypanda.StepCo
+    xcrun simctl launch "{{watch_simulator}}" com.nixypanda.StepCo.watchkitapp
+
+# Format all Swift sources in place.
+format: format-swift
+
+# Format all Swift sources in place.
+format-swift:
     nix run nixpkgs#swift-format -- \
       --configuration .swift-format.json \
       --in-place \
       --recursive \
       .
 
-lint:
+# Check Swift formatting without changing files.
+check-swift-format:
     nix run nixpkgs#swift-format -- \
       --configuration .swift-format.json \
       --recursive \
       --strict \
       .
 
-run-sim-paired: build-iphone
-    xcrun simctl pair "{{iphone_device}}" "{{watch_device}}" > /dev/null || true
-    xcrun simctl boot "{{iphone_device}}" || true
-    xcrun simctl boot "{{watch_device}}" || true
-    xcrun simctl bootstatus "{{iphone_device}}" -b
-    xcrun simctl bootstatus "{{watch_device}}" -b
-    open -a Simulator
-    xcrun simctl install "{{iphone_device}}" "{{derived_data}}/Build/Products/Debug-iphonesimulator/StepCo.app"
-    xcrun simctl install "{{watch_device}}" "{{derived_data}}/Build/Products/Debug-watchsimulator/StepCoWatch.app"
-    xcrun simctl launch "{{iphone_device}}" com.nixypanda.StepCo
-    xcrun simctl launch "{{watch_device}}" com.nixypanda.StepCo.watchkitapp
+# Check formatting and run the full test suite.
+check: check-swift-format test

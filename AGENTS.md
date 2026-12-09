@@ -44,33 +44,34 @@ Use `just` through Nix in this repo:
 nix run nixpkgs#just -- --list
 nix run nixpkgs#just -- generate
 nix run nixpkgs#just -- test
-nix run nixpkgs#just -- test-unit
+nix run nixpkgs#just -- test-ios-unit
 nix run nixpkgs#just -- build
-nix run nixpkgs#just -- run-sim
-nix run nixpkgs#just -- run-sim-watch
-nix run nixpkgs#just -- run-sim-paired
+nix run nixpkgs#just -- dev-ios
+nix run nixpkgs#just -- dev-watch
+nix run nixpkgs#just -- dev-paired
 ```
 
 Recipes defined in the current `justfile`:
 
 - `default`
 - `generate`
-- `test`
-- `test-unit`
 - `build`
-- `build-iphone`
+- `build-ios`
 - `build-watch`
-- `run-sim`
-- `run-sim-iphone`
-- `run-sim-watch`
-- `run-sim-paired`
+- `test`
+- `test-ios-unit`
+- `dev-ios`
+- `dev-watch`
+- `dev-paired`
+- `format`
+- `format-swift`
+- `check-swift-format`
+- `check`
 
-`just test` runs `test-unit` and then `build` (unit tests plus the full simulator build).
-`run-sim-watch` expects a simulator named `Apple Watch Series 10 (46mm)`.
-`run-sim-iphone` expects a simulator named `iPhone 16`.
-`run-sim-paired` pairs/boots both named simulators and installs both the iOS app and watch app.
-
-Local verification uses whichever iPhone simulator exists on the machine; the project's named `iPhone 16` may not be installed.
+`just test` runs `test-ios-unit` and then `build` (unit tests plus the full simulator build).
+`dev-ios` builds, installs, and launches the iOS app on `iPhone 13 mini`, the only iPhone simulator this project targets.
+`dev-watch` expects a simulator named `Apple Watch Series 11 (46mm)`.
+`dev-paired` pairs/boots both named simulators and installs both the iOS app and watch app.
 
 ## Build Notes
 
@@ -88,7 +89,7 @@ Never share a derived-data folder between the iOS `StepCo` scheme (build/test) a
 
 Do not use `-target ... -sdk watchsimulator`: target-based builds do not resolve Swift package dependencies (TCA), so they fail with `Unable to resolve module dependency`.
 
-`run-sim-watch` installs from `.build/DerivedDataWatch/Build/Products/Debug-watchsimulator/StepCoWatch.app`. `run-sim-paired` installs the watch app from `.build/DerivedData/Build/Products/Debug-watchsimulator/StepCoWatch.app` (built as a dependency of the iOS scheme), so keep it aligned with the iOS scheme build output.
+`dev-watch` installs from `.build/DerivedDataWatch/Build/Products/Debug-watchsimulator/StepCoWatch.app`. `dev-paired` installs the watch app from `.build/DerivedData/Build/Products/Debug-watchsimulator/StepCoWatch.app` (built as a dependency of the iOS scheme), so keep it aligned with the iOS scheme build output.
 
 ## Swift Package Linking
 
@@ -137,6 +138,6 @@ Widget reloads are throttled during live updates with a 60-second interval unles
 
 `just test` runs the `StepCoTests` XCTest bundle and then the full simulator build.
 
-`just test-unit` runs the `StepCoTests` XCTest bundle through `xcodebuild test` on the `StepCo` scheme.
+`just test-ios-unit` runs the `StepCoTests` XCTest bundle through `xcodebuild test` on the `StepCo` scheme.
 
 App group and HealthKit capabilities are declared in entitlements, but a real device/App Store build will still need the proper Apple developer team/capability setup.

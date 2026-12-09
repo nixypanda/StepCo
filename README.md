@@ -16,8 +16,11 @@ Simple step tracking for iPhone and Apple Watch.
 This repository includes an XcodeGen manifest:
 
 ```sh
-xcodegen generate
+nix run nixpkgs#just -- generate
 ```
+
+The iOS recipes use the `iPhone 13 mini` simulator; the watch recipes use
+`Apple Watch Series 11 (46mm)`.
 
 After generating, open `StepCo.xcodeproj`, set your development team, and enable these capabilities for the matching bundle identifiers:
 
