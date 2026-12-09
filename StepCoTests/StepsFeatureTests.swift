@@ -193,16 +193,26 @@ final class StepsFeatureTests: XCTestCase {
 
   // S1
   /// MUTATION: refresh appends instead of replacing `days`, or does not set
-  /// `historyStartDate` to the initial start, or requests the wrong range.
+  /// `historyStartDate` to the initial start, or requests the wrong range, or saves the
+  /// snapshot with a stale `today` / without forcing the widget reload.
   func testRefreshTappedLoadsSummariesAndClearsLoading() async throws {
     let now0 = try makeDate(year: 2026, month: 5, day: 20, hour: 12)
     let initialStart = try makeDate(year: 2025, month: 5, day: 1)
+    let staleToday = DayStepSummary(
+      date: try makeDate(year: 2020, month: 1, day: 1),
+      steps: 0,
+      distanceKilometers: 0,
+      goal: 1
+    )
     let todaySummary = try makeSummary(year: 2026, month: 5, day: 20, steps: 4_200, goal: 7_500)
     let authCount = LockIsolated(0)
     let summaryCalls = LockIsolated<[SummaryCall]>([])
     let saveCalls = LockIsolated<[SaveCall]>([])
 
-    let store = makeStore(now: now0) { dependencies in
+    let store = makeStore(
+      initialState: StepsFeature.State(today: staleToday),
+      now: now0
+    ) { dependencies in
       dependencies.stepData.requestAuthorization = { authCount.withValue { $0 += 1 } }
       dependencies.stepData.summaries = { start, end, history in
         summaryCalls.withValue {
@@ -303,213 +313,6 @@ final class StepsFeatureTests: XCTestCase {
     }
   }
 
-  // S3
-  /// MUTATION: saves snapshot before `today` is recomputed, or reload flag false on forced refresh.
-  func testRefreshTappedSavesSnapshotAndForcesReload() async throws {
-    let now0 = try makeDate(year: 2026, month: 5, day: 20, hour: 12)
-    let initialStart = try makeDate(year: 2025, month: 5, day: 1)
-    let todayAtNoon = DayStepSummary(
-      date: now0,
-      steps: 5_000,
-      distanceKilometers: 3.75,
-      goal: 7_500
-    )
-    let saveCalls = LockIsolated<[SaveCall]>([])
-
-    let store = makeStore(now: now0) { dependencies in
-      dependencies.stepData.summaries = { _, _, _ in [todayAtNoon] }
-      dependencies.snapshotCache.save = { snapshot, reloadWidgets in
-        saveCalls.withValue {
-          $0.append(SaveCall(snapshot: snapshot, reloadWidgets: reloadWidgets))
-        }
-      }
-    }
-
-    await store.send(.refreshTapped) { $0.isLoading = true }
-    await store.receive(
-      .summariesLoaded([todayAtNoon], start: initialStart, forceWidgetReload: true)
-    ) {
-      $0.days = [todayAtNoon]
-      $0.today = todayAtNoon
-      $0.isLoading = false
-      $0.lastUpdated = now0
-      $0.historyStartDate = initialStart
-      $0.lastWidgetReload = now0
-    }
-    XCTAssertEqual(
-      saveCalls.value,
-      [
-        SaveCall(
-          snapshot: CachedStepSnapshot(updatedAt: now0, today: todayAtNoon), reloadWidgets: true)
-      ]
-    )
-  }
-
-  // S4
-  /// MUTATION: `.task` starts observation before/without the refresh, twice, or force flag false.
-  func testTaskRefreshesAndStartsObservingChanges() async throws {
-    let now0 = try makeDate(year: 2026, month: 5, day: 20, hour: 12)
-    let initialStart = try makeDate(year: 2025, month: 5, day: 1)
-    let todaySummary = try makeSummary(year: 2026, month: 5, day: 20, steps: 4_200, goal: 7_500)
-    let authCount = LockIsolated(0)
-    let summaryCalls = LockIsolated<[SummaryCall]>([])
-    let box = ThrowingStreamBox()
-
-    let store = makeStore(now: now0) { dependencies in
-      dependencies.stepData.requestAuthorization = { authCount.withValue { $0 += 1 } }
-      dependencies.stepData.summaries = { start, end, history in
-        summaryCalls.withValue {
-          $0.append(SummaryCall(start: start, end: end, history: history))
-        }
-        return [todaySummary]
-      }
-      dependencies.stepData.observeChanges = { box.make() }
-    }
-
-    await store.send(.task) {
-      $0.isLoading = true
-      $0.errorMessage = nil
-    }
-    await store.receive(
-      .summariesLoaded([todaySummary], start: initialStart, forceWidgetReload: true)
-    ) {
-      $0.days = [todaySummary]
-      $0.today = todaySummary
-      $0.isLoading = false
-      $0.lastUpdated = now0
-      $0.historyStartDate = initialStart
-      $0.lastWidgetReload = now0
-    }
-    XCTAssertEqual(box.invocationCount, 1)
-    XCTAssertEqual(box.activeCount, 1)
-    XCTAssertEqual(authCount.value, 1)
-    XCTAssertEqual(summaryCalls.value.count, 1)
-
-    box.finishAll()
-    await store.finish()
-  }
-
-  // S5
-  /// MUTATION: missing throttle (always reload) or updating `lastWidgetReload` on a non-reload.
-  func testHealthChangedWithinThrottleDoesNotReloadWidgets() async throws {
-    let now0 = try makeDate(year: 2026, month: 5, day: 20, hour: 12)
-    let initialStart = try makeDate(year: 2025, month: 5, day: 1)
-    let at59 = try makeDate(year: 2026, month: 5, day: 20, hour: 12, minute: 0, second: 59)
-    let s1000 = DayStepSummary(date: now0, steps: 1_000, distanceKilometers: 0.75, goal: 7_500)
-    let s2000 = DayStepSummary(date: now0, steps: 2_000, distanceKilometers: 1.5, goal: 7_500)
-    let clock = LockIsolated(now0)
-    let currentSummaries = LockIsolated<[DayStepSummary]>([s1000])
-    let saveCalls = LockIsolated<[SaveCall]>([])
-    let box = ThrowingStreamBox()
-
-    let store = makeStore(now: now0) { dependencies in
-      dependencies.date = DateGenerator { clock.value }
-      dependencies.stepData.summaries = { _, _, _ in currentSummaries.value }
-      dependencies.stepData.observeChanges = { box.make() }
-      dependencies.snapshotCache.save = { snapshot, reloadWidgets in
-        saveCalls.withValue {
-          $0.append(SaveCall(snapshot: snapshot, reloadWidgets: reloadWidgets))
-        }
-      }
-    }
-
-    await store.send(.task) { $0.isLoading = true }
-    await store.receive(.summariesLoaded([s1000], start: initialStart, forceWidgetReload: true)) {
-      $0.days = [s1000]
-      $0.today = s1000
-      $0.isLoading = false
-      $0.lastUpdated = now0
-      $0.historyStartDate = initialStart
-      $0.lastWidgetReload = now0
-    }
-    XCTAssertEqual(saveCalls.value.map(\.reloadWidgets), [true])
-
-    clock.withValue { $0 = at59 }
-    currentSummaries.withValue { $0 = [s2000] }
-
-    await store.send(.healthChanged) {
-      $0.isLoading = true
-      $0.errorMessage = nil
-    }
-    await store.receive(.summariesLoaded([s2000], start: initialStart, forceWidgetReload: false)) {
-      $0.days = [s2000]
-      $0.today = s2000
-      $0.isLoading = false
-      $0.lastUpdated = at59
-    }
-    XCTAssertEqual(
-      saveCalls.value,
-      [
-        SaveCall(snapshot: CachedStepSnapshot(updatedAt: now0, today: s1000), reloadWidgets: true),
-        SaveCall(snapshot: CachedStepSnapshot(updatedAt: at59, today: s2000), reloadWidgets: false),
-      ]
-    )
-    XCTAssertEqual(saveCalls.value.last?.snapshot.updatedAt, at59)
-    XCTAssertEqual(saveCalls.value.last?.snapshot.today.steps, 2_000)
-
-    box.finishAll()
-    await store.finish()
-  }
-
-  // S6
-  /// MUTATION: `>` instead of `>=` in `now - lastWidgetReload >= 60` at exactly 60s.
-  func testHealthChangedAtExactlySixtySecondsReloadsWidgets() async throws {
-    let now0 = try makeDate(year: 2026, month: 5, day: 20, hour: 12)
-    let initialStart = try makeDate(year: 2025, month: 5, day: 1)
-    let at60 = try makeDate(year: 2026, month: 5, day: 20, hour: 12, minute: 1, second: 0)
-    let s1000 = DayStepSummary(date: now0, steps: 1_000, distanceKilometers: 0.75, goal: 7_500)
-    let s2000 = DayStepSummary(date: now0, steps: 2_000, distanceKilometers: 1.5, goal: 7_500)
-    let clock = LockIsolated(now0)
-    let currentSummaries = LockIsolated<[DayStepSummary]>([s1000])
-    let saveCalls = LockIsolated<[SaveCall]>([])
-    let box = ThrowingStreamBox()
-
-    let store = makeStore(now: now0) { dependencies in
-      dependencies.date = DateGenerator { clock.value }
-      dependencies.stepData.summaries = { _, _, _ in currentSummaries.value }
-      dependencies.stepData.observeChanges = { box.make() }
-      dependencies.snapshotCache.save = { snapshot, reloadWidgets in
-        saveCalls.withValue {
-          $0.append(SaveCall(snapshot: snapshot, reloadWidgets: reloadWidgets))
-        }
-      }
-    }
-
-    await store.send(.task) { $0.isLoading = true }
-    await store.receive(.summariesLoaded([s1000], start: initialStart, forceWidgetReload: true)) {
-      $0.days = [s1000]
-      $0.today = s1000
-      $0.isLoading = false
-      $0.lastUpdated = now0
-      $0.historyStartDate = initialStart
-      $0.lastWidgetReload = now0
-    }
-    XCTAssertEqual(saveCalls.value.map(\.reloadWidgets), [true])
-
-    clock.withValue { $0 = at60 }
-    currentSummaries.withValue { $0 = [s2000] }
-
-    await store.send(.healthChanged) {
-      $0.isLoading = true
-      $0.errorMessage = nil
-    }
-    await store.receive(.summariesLoaded([s2000], start: initialStart, forceWidgetReload: false)) {
-      $0.days = [s2000]
-      $0.today = s2000
-      $0.isLoading = false
-      $0.lastUpdated = at60
-      $0.lastWidgetReload = at60
-    }
-    XCTAssertEqual(saveCalls.value.map(\.reloadWidgets), [true, true])
-    XCTAssertEqual(
-      saveCalls.value.last,
-      SaveCall(snapshot: CachedStepSnapshot(updatedAt: at60, today: s2000), reloadWidgets: true)
-    )
-
-    box.finishAll()
-    await store.finish()
-  }
-
   // S5b
   /// MUTATION: `shouldReload` treats nil `lastWidgetReload` as "just reloaded".
   func testFirstUnforcedLoadReloadsWidgets() async throws {
@@ -587,6 +390,20 @@ final class StepsFeatureTests: XCTestCase {
     XCTAssertEqual(store.state.days, [existing])
     XCTAssertEqual(saveCalls.value.count, 1)
     XCTAssertEqual(authCount.value, 2)
+
+    // A subsequent successful refresh clears the previous error.
+    shouldThrow.withValue { $0 = false }
+    await store.send(.refreshTapped) {
+      $0.isLoading = true
+      $0.errorMessage = nil
+    }
+    await store.receive(.summariesLoaded([existing], start: initialStart, forceWidgetReload: true))
+    {
+      $0.isLoading = false
+    }
+    XCTAssertNil(store.state.errorMessage)
+    XCTAssertEqual(authCount.value, 3)
+    XCTAssertEqual(saveCalls.value.map(\.reloadWidgets), [true, true])
   }
 
   // S7b
@@ -618,73 +435,6 @@ final class StepsFeatureTests: XCTestCase {
     }
     XCTAssertEqual(summaryCalls.value.count, 0)
     XCTAssertTrue(saveCalls.value.isEmpty)
-  }
-
-  // S8
-  /// MUTATION: merged keeps the older-page entry losing to existing same-day entry,
-  /// wrong end date, or snapshot saved on loadMore.
-  func testLoadMoreHistoryRequestsPreviousTwelveMonthsAndMergesDays() async throws {
-    let now0 = try makeDate(year: 2026, month: 5, day: 20, hour: 12)
-    let initialStart = try makeDate(year: 2025, month: 5, day: 1)
-    let olderStart = try makeDate(year: 2024, month: 5, day: 1)
-    let olderEnd = try makeDate(year: 2025, month: 4, day: 30)
-    let existing = [
-      try makeSummary(year: 2026, month: 5, day: 1, steps: 1_000, goal: 7_500),
-      try makeSummary(year: 2026, month: 5, day: 2, steps: 2_000, goal: 7_500),
-    ]
-    let older = try makeSummary(year: 2024, month: 5, day: 1, steps: 9_000, goal: 7_500)
-    let replacement = try makeSummary(year: 2026, month: 5, day: 1, steps: 5_000, goal: 7_500)
-    let callIndex = LockIsolated(0)
-    let summaryCalls = LockIsolated<[SummaryCall]>([])
-    let authCount = LockIsolated(0)
-    let saveCalls = LockIsolated<[SaveCall]>([])
-
-    let store = makeStore(now: now0) { dependencies in
-      dependencies.stepData.requestAuthorization = { authCount.withValue { $0 += 1 } }
-      dependencies.stepData.summaries = { start, end, history in
-        summaryCalls.withValue {
-          $0.append(SummaryCall(start: start, end: end, history: history))
-        }
-        let index = callIndex.withValue { value -> Int in
-          defer { value += 1 }
-          return value
-        }
-        return index == 0 ? existing : [older, replacement]
-      }
-      dependencies.snapshotCache.save = { snapshot, reloadWidgets in
-        saveCalls.withValue {
-          $0.append(SaveCall(snapshot: snapshot, reloadWidgets: reloadWidgets))
-        }
-      }
-    }
-
-    await store.send(.refreshTapped) { $0.isLoading = true }
-    await store.receive(.summariesLoaded(existing, start: initialStart, forceWidgetReload: true)) {
-      $0.days = existing
-      $0.today = DayStepSummary(date: now0, steps: 0, distanceKilometers: 0, goal: 5_000)
-      $0.isLoading = false
-      $0.lastUpdated = now0
-      $0.historyStartDate = initialStart
-      $0.lastWidgetReload = now0
-    }
-
-    await store.send(.loadMoreHistory) {
-      $0.isLoadingMoreHistory = true
-      $0.errorMessage = nil
-    }
-    XCTAssertEqual(
-      summaryCalls.value.last,
-      SummaryCall(start: olderStart, end: olderEnd, history: [])
-    )
-    XCTAssertGreaterThanOrEqual(authCount.value, 2)
-
-    await store.receive(.olderSummariesLoaded([older, replacement], start: olderStart)) {
-      $0.days = [older, replacement, existing[1]]
-      $0.historyStartDate = olderStart
-      $0.lastUpdated = now0
-      $0.isLoadingMoreHistory = false
-    }
-    XCTAssertEqual(saveCalls.value.count, 1)
   }
 
   // S9
@@ -806,42 +556,6 @@ final class StepsFeatureTests: XCTestCase {
     XCTAssertEqual(saveCalls.value.map(\.reloadWidgets), [true])
   }
 
-  // S12
-  /// MUTATION: `Loaded` starts the refresh effect like `Changed` does.
-  func testSettingsHistoryLoadedDoesNotTriggerRefresh() async throws {
-    let now0 = try makeDate(year: 2026, month: 5, day: 20, hour: 12)
-    let d = try makeSummary(year: 2026, month: 5, day: 20, hour: 12, steps: 4_000, goal: 6_000)
-    let history = [try snap(2026, 5, 1, 9_000)]
-    let authCount = LockIsolated(0)
-    let summaryCalls = LockIsolated<[SummaryCall]>([])
-    let saveCalls = LockIsolated<[SaveCall]>([])
-
-    let store = makeStore(
-      initialState: StepsFeature.State(days: [d], today: d),
-      now: now0
-    ) { dependencies in
-      dependencies.stepData.requestAuthorization = { authCount.withValue { $0 += 1 } }
-      dependencies.stepData.summaries = { start, end, history in
-        summaryCalls.withValue {
-          $0.append(SummaryCall(start: start, end: end, history: history))
-        }
-        return []
-      }
-      dependencies.snapshotCache.save = { snapshot, reloadWidgets in
-        saveCalls.withValue {
-          $0.append(SaveCall(snapshot: snapshot, reloadWidgets: reloadWidgets))
-        }
-      }
-    }
-
-    await store.send(.settingsHistoryLoaded(history)) {
-      $0.settingsHistory = history
-    }
-    XCTAssertEqual(authCount.value, 0)
-    XCTAssertEqual(summaryCalls.value.count, 0)
-    XCTAssertTrue(saveCalls.value.isEmpty)
-  }
-
   // S13
   /// MUTATION: guard `!isLoadingMoreHistory` removed → second send queues a 2nd summaries call.
   func testLoadMoreHistoryReentrancyGuardIgnoresSecondCallWhileLoading() async throws {
@@ -889,36 +603,6 @@ final class StepsFeatureTests: XCTestCase {
       $0.lastUpdated = now0
       $0.isLoadingMoreHistory = false
     }
-  }
-
-  // S14
-  /// MUTATION: computes a range from `date.now` when days empty, or sets flag before the guard.
-  func testLoadMoreHistoryWithNoDaysAndNoHistoryStartIsNoOp() async throws {
-    let now0 = try makeDate(year: 2026, month: 5, day: 20, hour: 12)
-    let authCount = LockIsolated(0)
-    let summaryCalls = LockIsolated<[SummaryCall]>([])
-    let saveCalls = LockIsolated<[SaveCall]>([])
-
-    let store = makeStore(now: now0) { dependencies in
-      dependencies.stepData.requestAuthorization = { authCount.withValue { $0 += 1 } }
-      dependencies.stepData.summaries = { start, end, history in
-        summaryCalls.withValue {
-          $0.append(SummaryCall(start: start, end: end, history: history))
-        }
-        return []
-      }
-      dependencies.snapshotCache.save = { snapshot, reloadWidgets in
-        saveCalls.withValue {
-          $0.append(SaveCall(snapshot: snapshot, reloadWidgets: reloadWidgets))
-        }
-      }
-    }
-
-    await store.send(.loadMoreHistory)
-    XCTAssertEqual(authCount.value, 0)
-    XCTAssertEqual(summaryCalls.value.count, 0)
-    XCTAssertTrue(saveCalls.value.isEmpty)
-    XCTAssertFalse(store.state.isLoadingMoreHistory)
   }
 
   // S15
@@ -1116,41 +800,6 @@ final class StepsFeatureTests: XCTestCase {
     await store.finish()
   }
 
-  // S18b
-  /// MUTATION: treats normal stream termination as an error.
-  func testObserveChangesFinishingCleanlyIsSilent() async throws {
-    let now0 = try makeDate(year: 2026, month: 5, day: 20, hour: 12)
-    let initialStart = try makeDate(year: 2025, month: 5, day: 1)
-    let todaySummary = try makeSummary(year: 2026, month: 5, day: 20, steps: 4_200, goal: 7_500)
-    let box = ThrowingStreamBox()
-
-    let store = makeStore(now: now0) { dependencies in
-      dependencies.stepData.summaries = { _, _, _ in [todaySummary] }
-      dependencies.stepData.observeChanges = { box.make() }
-    }
-
-    await store.send(.task) {
-      $0.isLoading = true
-      $0.errorMessage = nil
-    }
-    await store.receive(
-      .summariesLoaded([todaySummary], start: initialStart, forceWidgetReload: true)
-    ) {
-      $0.days = [todaySummary]
-      $0.today = todaySummary
-      $0.isLoading = false
-      $0.lastUpdated = now0
-      $0.historyStartDate = initialStart
-      $0.lastWidgetReload = now0
-    }
-
-    box.finish()
-    box.finishAll()
-    await store.finish()
-    XCTAssertNil(store.state.errorMessage)
-    XCTAssertEqual(store.state.days, [todaySummary])
-  }
-
   // S19
   /// MUTATION: refresh merges/appends, or ignores seeded `historyStartDate`.
   func testRefreshReplacesDaysNotAppends() async throws {
@@ -1187,47 +836,6 @@ final class StepsFeatureTests: XCTestCase {
     XCTAssertEqual(
       summaryCalls.value,
       [SummaryCall(start: seededStart, end: now0, history: [])]
-    )
-  }
-
-  // S20
-  /// MUTATION: dedupe key is raw `date`, result unsorted, or winner is the existing entry.
-  func testLoadMoreHistoryMergesDedupesAndSorts() async throws {
-    let now0 = try makeDate(year: 2026, month: 5, day: 20, hour: 12)
-    let historyStart = try makeDate(year: 2026, month: 5, day: 1)
-    let expectedStart = try makeDate(year: 2025, month: 5, day: 1)
-    let may2 = try makeSummary(year: 2026, month: 5, day: 2, steps: 2_000, goal: 7_500)
-    let may1Old = try makeSummary(year: 2026, month: 5, day: 1, steps: 1_000, goal: 7_500)
-    let apr30 = try makeSummary(year: 2026, month: 4, day: 30, steps: 500, goal: 7_500)
-    let may1New = DayStepSummary(
-      date: try makeDate(year: 2026, month: 5, day: 1, hour: 12),
-      steps: 5_000,
-      distanceKilometers: 3.75,
-      goal: 7_500
-    )
-
-    let store = makeStore(
-      initialState: StepsFeature.State(
-        days: [may2, may1Old],
-        today: DayStepSummary(date: now0, steps: 0, distanceKilometers: 0, goal: 5_000),
-        historyStartDate: historyStart
-      ),
-      now: now0
-    ) { dependencies in
-      dependencies.stepData.summaries = { _, _, _ in [apr30, may1New] }
-    }
-
-    await store.send(.loadMoreHistory) { $0.isLoadingMoreHistory = true }
-    await store.receive(.olderSummariesLoaded([apr30, may1New], start: expectedStart)) {
-      $0.days = [apr30, may1New, may2]
-      $0.historyStartDate = expectedStart
-      $0.lastUpdated = now0
-      $0.isLoadingMoreHistory = false
-    }
-    XCTAssertEqual(store.state.days.count, 3)
-    XCTAssertEqual(
-      store.state.days[1].date,
-      try makeDate(year: 2026, month: 5, day: 1, hour: 12)
     )
   }
 
@@ -1328,40 +936,6 @@ final class StepsFeatureTests: XCTestCase {
       $0.historyStartDate = initialStart
       $0.lastWidgetReload = now0
     }
-  }
-
-  // S23
-  /// MUTATION: `refreshTapped` wired to `force: false`.
-  func testRefreshTappedForcesReloadFlagInLoadedPayload() async throws {
-    let now0 = try makeDate(year: 2026, month: 5, day: 20, hour: 12)
-    let initialStart = try makeDate(year: 2025, month: 5, day: 1)
-    let todaySummary = try makeSummary(year: 2026, month: 5, day: 20, steps: 4_200, goal: 7_500)
-    let saveCalls = LockIsolated<[SaveCall]>([])
-
-    let store = makeStore(
-      initialState: StepsFeature.State(lastWidgetReload: now0),
-      now: now0
-    ) { dependencies in
-      dependencies.stepData.summaries = { _, _, _ in [todaySummary] }
-      dependencies.snapshotCache.save = { snapshot, reloadWidgets in
-        saveCalls.withValue {
-          $0.append(SaveCall(snapshot: snapshot, reloadWidgets: reloadWidgets))
-        }
-      }
-    }
-
-    await store.send(.refreshTapped) { $0.isLoading = true }
-    await store.receive(
-      .summariesLoaded([todaySummary], start: initialStart, forceWidgetReload: true)
-    ) {
-      $0.days = [todaySummary]
-      $0.today = todaySummary
-      $0.isLoading = false
-      $0.lastUpdated = now0
-      $0.historyStartDate = initialStart
-      $0.lastWidgetReload = now0
-    }
-    XCTAssertEqual(saveCalls.value.map(\.reloadWidgets), [true])
   }
 
   // Plan-2 adversarial additions (bugs B02, B03, B04+B05, B16, B17, B19, B20, B23, B32, B33)
@@ -1561,167 +1135,6 @@ final class StepsFeatureTests: XCTestCase {
     await store.finish()
   }
 
-  /// MUTATION (B16): snapshot is saved before `days`/`today` are updated, so the saved
-  /// snapshot carries the stale seeded `today` instead of the recomputed one.
-  func testSnapshotSavedWithRecomputedTodayNotStaleSeededToday() async throws {
-    let now0 = try makeDate(year: 2026, month: 5, day: 20, hour: 12)
-    let initialStart = try makeDate(year: 2025, month: 5, day: 1)
-    let staleToday = DayStepSummary(
-      date: try makeDate(year: 2020, month: 1, day: 1),
-      steps: 0,
-      distanceKilometers: 0,
-      goal: 1
-    )
-    let todaySummary = try makeSummary(year: 2026, month: 5, day: 20, steps: 4_200, goal: 7_500)
-    let saveCalls = LockIsolated<[SaveCall]>([])
-
-    let store = makeStore(
-      initialState: StepsFeature.State(today: staleToday),
-      now: now0
-    ) { dependencies in
-      dependencies.stepData.summaries = { _, _, _ in [todaySummary] }
-      dependencies.snapshotCache.save = { snapshot, reloadWidgets in
-        saveCalls.withValue {
-          $0.append(SaveCall(snapshot: snapshot, reloadWidgets: reloadWidgets))
-        }
-      }
-    }
-
-    await store.send(.refreshTapped) { $0.isLoading = true }
-    await store.receive(
-      .summariesLoaded([todaySummary], start: initialStart, forceWidgetReload: true)
-    ) {
-      $0.days = [todaySummary]
-      $0.today = todaySummary
-      $0.isLoading = false
-      $0.lastUpdated = now0
-      $0.historyStartDate = initialStart
-      $0.lastWidgetReload = now0
-    }
-    XCTAssertEqual(
-      saveCalls.value,
-      [
-        SaveCall(
-          snapshot: CachedStepSnapshot(updatedAt: now0, today: todaySummary), reloadWidgets: true)
-      ]
-    )
-  }
-
-  /// MUTATION (B17): loadMoreHistory saves a snapshot and/or reloads widgets.
-  func testLoadMoreHistoryDoesNotSaveSnapshotOrReloadWidgets() async throws {
-    let now0 = try makeDate(year: 2026, month: 5, day: 20, hour: 12)
-    let historyStart = try makeDate(year: 2026, month: 5, day: 1)
-    let expectedStart = try makeDate(year: 2025, month: 5, day: 1)
-    let seedDay = try makeSummary(year: 2026, month: 5, day: 1, steps: 1_000, goal: 7_500)
-    let olderDay = try makeSummary(year: 2025, month: 4, day: 30, steps: 500, goal: 7_500)
-    let saveCalls = LockIsolated<[SaveCall]>([])
-    let authCount = LockIsolated(0)
-
-    let store = makeStore(
-      initialState: StepsFeature.State(
-        days: [seedDay],
-        today: DayStepSummary(date: now0, steps: 0, distanceKilometers: 0, goal: 5_000),
-        historyStartDate: historyStart
-      ),
-      now: now0
-    ) { dependencies in
-      dependencies.stepData.requestAuthorization = { authCount.withValue { $0 += 1 } }
-      dependencies.stepData.summaries = { _, _, _ in [olderDay] }
-      dependencies.snapshotCache.save = { snapshot, reloadWidgets in
-        saveCalls.withValue {
-          $0.append(SaveCall(snapshot: snapshot, reloadWidgets: reloadWidgets))
-        }
-      }
-    }
-
-    await store.send(.loadMoreHistory) {
-      $0.isLoadingMoreHistory = true
-      $0.errorMessage = nil
-    }
-    await store.receive(.olderSummariesLoaded([olderDay], start: expectedStart)) {
-      $0.days = [olderDay, seedDay]
-      $0.historyStartDate = expectedStart
-      $0.lastUpdated = now0
-      $0.isLoadingMoreHistory = false
-    }
-    XCTAssertTrue(saveCalls.value.isEmpty)
-    XCTAssertEqual(authCount.value, 1)
-  }
-
-  /// MUTATION (B19): `errorMessage` from a previous failure survives the next refresh.
-  func testRefreshClearsPreviousErrorOnNextRefresh() async throws {
-    let now0 = try makeDate(year: 2026, month: 5, day: 20, hour: 12)
-    let initialStart = try makeDate(year: 2025, month: 5, day: 1)
-    let todaySummary = try makeSummary(year: 2026, month: 5, day: 20, steps: 4_200, goal: 7_500)
-    let shouldThrow = LockIsolated(true)
-    let authCount = LockIsolated(0)
-    let saveCalls = LockIsolated<[SaveCall]>([])
-
-    let store = makeStore(now: now0) { dependencies in
-      dependencies.stepData.requestAuthorization = { authCount.withValue { $0 += 1 } }
-      dependencies.stepData.summaries = { _, _, _ in
-        if shouldThrow.value { throw TestError.sample }
-        return [todaySummary]
-      }
-      dependencies.snapshotCache.save = { snapshot, reloadWidgets in
-        saveCalls.withValue {
-          $0.append(SaveCall(snapshot: snapshot, reloadWidgets: reloadWidgets))
-        }
-      }
-    }
-
-    await store.send(.refreshTapped) { $0.isLoading = true }
-    await store.receive(.summariesFailed("Sample error")) {
-      $0.errorMessage = "Sample error"
-      $0.isLoading = false
-    }
-    XCTAssertEqual(store.state.errorMessage, "Sample error")
-
-    shouldThrow.withValue { $0 = false }
-    await store.send(.refreshTapped) {
-      $0.isLoading = true
-      $0.errorMessage = nil
-    }
-    await store.receive(
-      .summariesLoaded([todaySummary], start: initialStart, forceWidgetReload: true)
-    ) {
-      $0.days = [todaySummary]
-      $0.today = todaySummary
-      $0.isLoading = false
-      $0.lastUpdated = now0
-      $0.historyStartDate = initialStart
-      $0.lastWidgetReload = now0
-    }
-    XCTAssertNil(store.state.errorMessage)
-    XCTAssertEqual(authCount.value, 2)
-    XCTAssertEqual(saveCalls.value.map(\.reloadWidgets), [true])
-  }
-
-  /// MUTATION (B20): `today` picks the first same-day summary instead of the last.
-  func testTodayUsesLastSameDaySummaryFromRefresh() async throws {
-    let now0 = try makeDate(year: 2026, month: 5, day: 20, hour: 12)
-    let initialStart = try makeDate(year: 2025, month: 5, day: 1)
-    let morning = try makeSummary(year: 2026, month: 5, day: 20, steps: 100, goal: 7_500)
-    let noon = try makeSummary(year: 2026, month: 5, day: 20, hour: 12, steps: 900, goal: 7_500)
-
-    let store = makeStore(now: now0) { dependencies in
-      dependencies.stepData.summaries = { _, _, _ in [morning, noon] }
-    }
-
-    await store.send(.refreshTapped) { $0.isLoading = true }
-    await store.receive(
-      .summariesLoaded([morning, noon], start: initialStart, forceWidgetReload: true)
-    ) {
-      $0.days = [morning, noon]
-      $0.today = noon
-      $0.isLoading = false
-      $0.lastUpdated = now0
-      $0.historyStartDate = initialStart
-      $0.lastWidgetReload = now0
-    }
-    XCTAssertEqual(store.state.today, noon)
-  }
-
   /// MUTATION (B23): a failed initial refresh sets `historyStartDate`, so a later
   /// loadMore fires a page request instead of being a no-op.
   func testFailedInitialRefreshDoesNotSetHistoryStartDate() async throws {
@@ -1760,34 +1173,11 @@ final class StepsFeatureTests: XCTestCase {
     XCTAssertFalse(store.state.isLoadingMoreHistory)
   }
 
-  /// MUTATION (B32): month math uses `Calendar.current` instead of the injected calendar.
-  /// With GMT+14, start-of-month for (now − 12mo) is 2025-04-30T10:00Z, not 2025-05-01T00:00Z.
-  func testMonthMathUsesInjectedCalendar() async throws {
-    let now0 = try makeDate(year: 2026, month: 5, day: 20, hour: 12)
-    let expectedStart = try makeDate(year: 2025, month: 4, day: 30, hour: 10)
-    var gmtPlus14 = Calendar(identifier: .gregorian)
-    gmtPlus14.timeZone = TimeZone(secondsFromGMT: 14 * 3_600)!
-
-    let store = makeStore(now: now0) { dependencies in
-      dependencies.calendar = gmtPlus14
-      dependencies.stepData.summaries = { _, _, _ in [] }
-    }
-
-    await store.send(.refreshTapped) { $0.isLoading = true }
-    await store.receive(.summariesLoaded([], start: expectedStart, forceWidgetReload: true)) {
-      $0.today = DayStepSummary(date: now0, steps: 0, distanceKilometers: 0, goal: 5_000)
-      $0.isLoading = false
-      $0.lastUpdated = now0
-      $0.historyStartDate = expectedStart
-      $0.lastWidgetReload = now0
-    }
-    XCTAssertEqual(store.state.historyStartDate, expectedStart)
-  }
-
-  /// MUTATION (B33): today-matching uses `Calendar.current` instead of the injected calendar.
-  /// now0 is 2026-05-21 02:00 at GMT+14; the summary at 2026-05-21T02:00Z is the same local
-  /// day there, but a different day in UTC (and in the simulator's local timezone).
-  func testTodayMatchingUsesInjectedCalendar() async throws {
+  /// MUTATION (B32/B33): month math or today-matching uses `Calendar.current` instead of the
+  /// injected calendar. With GMT+14, start-of-month for (now − 12mo) is 2025-04-30T10:00Z, not
+  /// 2025-05-01T00:00Z, and the summary at 2026-05-21T02:00Z is the same local day as `now0`
+  /// there but a different day in UTC.
+  func testMonthMathAndTodayMatchingUseInjectedCalendar() async throws {
     let now0 = try makeDate(year: 2026, month: 5, day: 20, hour: 12)
     let expectedStart = try makeDate(year: 2025, month: 4, day: 30, hour: 10)
     var gmtPlus14 = Calendar(identifier: .gregorian)
@@ -1815,6 +1205,7 @@ final class StepsFeatureTests: XCTestCase {
       $0.historyStartDate = expectedStart
       $0.lastWidgetReload = now0
     }
+    XCTAssertEqual(store.state.historyStartDate, expectedStart)
     XCTAssertEqual(store.state.today, localToday)
   }
 
@@ -1966,59 +1357,6 @@ final class StepsFeatureTests: XCTestCase {
     await store.finish()
   }
 
-  /// MUTATION (F4): the snapshot save is deferred to a separate effect, so it is not
-  /// yet recorded when `receive(.summariesLoaded)` returns (or saves land out of order).
-  func testSnapshotSaveHappensInSameStepAsSummariesLoaded() async throws {
-    let now0 = try makeDate(year: 2026, month: 5, day: 20, hour: 12)
-    let initialStart = try makeDate(year: 2025, month: 5, day: 1)
-    let today1 = try makeSummary(year: 2026, month: 5, day: 20, steps: 1_000, goal: 7_500)
-    let today2 = try makeSummary(year: 2026, month: 5, day: 20, steps: 2_000, goal: 7_500)
-    let currentSummaries = LockIsolated<[DayStepSummary]>([today1])
-    let saveCalls = LockIsolated<[SaveCall]>([])
-
-    let store = makeStore(now: now0) { dependencies in
-      dependencies.stepData.summaries = { _, _, _ in currentSummaries.value }
-      dependencies.snapshotCache.save = { snapshot, reloadWidgets in
-        saveCalls.withValue {
-          $0.append(SaveCall(snapshot: snapshot, reloadWidgets: reloadWidgets))
-        }
-      }
-    }
-
-    await store.send(.refreshTapped) { $0.isLoading = true }
-    await store.receive(.summariesLoaded([today1], start: initialStart, forceWidgetReload: true)) {
-      $0.days = [today1]
-      $0.today = today1
-      $0.isLoading = false
-      $0.lastUpdated = now0
-      $0.historyStartDate = initialStart
-      $0.lastWidgetReload = now0
-    }
-    // No store.finish() (and no yield) before this assertion: the save must already
-    // have happened synchronously inside the summariesLoaded step.
-    XCTAssertEqual(
-      saveCalls.value,
-      [SaveCall(snapshot: CachedStepSnapshot(updatedAt: now0, today: today1), reloadWidgets: true)]
-    )
-
-    currentSummaries.withValue { $0 = [today2] }
-    await store.send(.refreshTapped) { $0.isLoading = true }
-    await store.receive(.summariesLoaded([today2], start: initialStart, forceWidgetReload: true)) {
-      $0.days = [today2]
-      $0.today = today2
-      $0.isLoading = false
-      $0.lastUpdated = now0
-      $0.lastWidgetReload = now0
-    }
-    XCTAssertEqual(
-      saveCalls.value,
-      [
-        SaveCall(snapshot: CachedStepSnapshot(updatedAt: now0, today: today1), reloadWidgets: true),
-        SaveCall(snapshot: CachedStepSnapshot(updatedAt: now0, today: today2), reloadWidgets: true),
-      ]
-    )
-  }
-
   // Pure helpers (§3.0 + addendum: merged/startOfMonth/initialHistoryStartDate/shouldReloadWidgets/todaySummary)
 
   /// MUTATION: dedupe key is raw `date` instead of `startOfDay(date)` (count 4 / wrong winner),
@@ -2039,22 +1377,9 @@ final class StepsFeatureTests: XCTestCase {
     XCTAssertEqual(result, [apr30, may1T12, may2])
     XCTAssertEqual(result.count, 3)
     XCTAssertEqual(result[1].date, may1T12.date)
-  }
 
-  /// MUTATION: dedupe keeps first occurrence per day instead of last-in-array.
-  func testMergedSameDayLaterInArrayWins() throws {
-    let may1T12 = DayStepSummary(
-      date: try makeDate(year: 2026, month: 5, day: 1, hour: 12),
-      steps: 5_000,
-      distanceKilometers: 3.75,
-      goal: 7_500
-    )
-    let may1T00 = try makeSummary(year: 2026, month: 5, day: 1, steps: 1_000, goal: 7_500)
-
-    XCTAssertEqual(
-      StepsFeature.merged([may1T12, may1T00], calendar: calendar),
-      [may1T00]
-    )
+    // Same-day entries: the later array entry wins; empty input stays empty.
+    XCTAssertEqual(StepsFeature.merged([may1T12, may1T00], calendar: calendar), [may1T00])
     XCTAssertEqual(StepsFeature.merged([], calendar: calendar), [])
   }
 

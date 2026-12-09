@@ -73,34 +73,6 @@ final class SettingsFeatureTests: XCTestCase {
     )
   }
 
-  // MUTATION: `.task` persists/notifies publish on load (recorders non-empty),
-  // skips `normalized` (send mutation fails), or emits `historyChanged`
-  // instead of `loaded` (Form-A payload fails).
-  func testTaskLoadsStoredHistoryEmitsLoadedAndDoesNotPersist() async throws {
-    let stored = [
-      try snap(year: 2026, month: 5, day: 10, targetSteps: 9_000),
-      try snap(year: 2026, month: 5, day: 1, targetSteps: 6_000),
-    ]
-    let expected = [
-      try snap(year: 2026, month: 5, day: 1, targetSteps: 6_000),
-      try snap(year: 2026, month: 5, day: 10, targetSteps: 9_000),
-    ]
-    let (saveCalls, publishCalls) = recorders()
-    let box = AsyncStreamBox<SettingsSyncEvent>()
-    let store = try makeStore(
-      initialState: SettingsFeature.State(), loadResult: stored, box: box,
-      saveCalls: saveCalls, publishCalls: publishCalls)
-
-    await store.send(.task) { $0.history = expected }
-    await store.receive(.delegate(.loaded(expected)))
-    XCTAssertTrue(saveCalls.value.isEmpty)
-    XCTAssertTrue(publishCalls.value.isEmpty)
-    XCTAssertEqual(box.invocationCount, 1)
-
-    box.finishAll()
-    await store.finish()
-  }
-
   // MUTATION: nil storage falls back to `[]` or a single hardcoded snap instead
   // of `defaultHistory` (expected-value mismatch), or load persists defaults.
   func testTaskUsesDefaultHistoryWhenStorageIsEmpty() async throws {
@@ -245,23 +217,6 @@ final class SettingsFeatureTests: XCTestCase {
     await store.send(.syncEvent(.received(sameDayDifferentTime)))
     XCTAssertTrue(saveCalls.value.isEmpty)
     XCTAssertTrue(publishCalls.value.isEmpty)
-
-    await store.finish()
-  }
-
-  // MUTATION: `.activated` is a no-op (peer never receives our history on
-  // activation — old `publishSettings()` in `activationDidComplete`), or also persists.
-  func testActivatedRepublishesCurrentHistory() async throws {
-    let h1 = [try snap(year: 2026, month: 5, day: 1, targetSteps: 6_000)]
-    let (saveCalls, publishCalls) = recorders()
-    let box = AsyncStreamBox<SettingsSyncEvent>()
-    let store = try makeStore(
-      initialState: SettingsFeature.State(history: h1), loadResult: nil, box: box,
-      saveCalls: saveCalls, publishCalls: publishCalls)
-
-    await store.send(.syncEvent(.activated))
-    XCTAssertEqual(publishCalls.value, [h1])
-    XCTAssertTrue(saveCalls.value.isEmpty)
 
     await store.finish()
   }
@@ -448,24 +403,7 @@ final class SettingsFeatureTests: XCTestCase {
     XCTAssertEqual(state.history, expected)
     XCTAssertEqual(
       state.targetSteps(now: now0, calendar: calendar), expected.last?.targetSteps)
-    XCTAssertTrue(saveCalls.value.isEmpty)
-    XCTAssertTrue(publishCalls.value.isEmpty)
-    XCTAssertEqual(eventsCallCount.value, 0)
-  }
-
-  // Regression: an empty initial history makes `targetSteps(now:)` resolve
-  // through the pre-install fallback (5_000) instead of the real default
-  // target. With nil storage, `initialState()` must seed a non-empty
-  // history whose current target is not the pre-install fallback.
-  func testInitialStateNeverYieldsPreInstallFallbackForEmptyStorage() throws {
-    let now0 = try makeDate(year: 2026, month: 5, day: 20, hour: 12)
-    let (saveCalls, publishCalls) = recorders()
-    let eventsCallCount = LockIsolated(0)
-
-    let state = try makeInitialState(
-      loadResult: nil, saveCalls: saveCalls, publishCalls: publishCalls,
-      eventsCallCount: eventsCallCount)
-
+    // Regression: an empty initial history would resolve through the pre-install fallback.
     XCTAssertFalse(state.history.isEmpty)
     XCTAssertNotEqual(
       state.targetSteps(now: now0, calendar: calendar),

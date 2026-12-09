@@ -115,21 +115,6 @@ final class SettingsSyncClientTests: XCTestCase {
     XCTAssertTrue(fake.updatedContexts.isEmpty)
   }
 
-  // MUTATION: yields received/activated for `.inactive`/`.notPaired` completions.
-  func testNonActivatedCompletionYieldsNothing() async throws {
-    let h1 = [try snap(year: 2026, month: 5, day: 1, targetSteps: 6_000)]
-    let fake = FakeSettingsSyncSession()
-    fake.activationState = .inactive
-    let adapter = SettingsSyncAdapter(session: fake, publishesSettings: true)
-
-    // Even with a decodable context, a non-activated completion yields nothing.
-    adapter.activationDidComplete(.inactive, receivedContext: try context(h1))
-
-    let iterator = adapter.client.events().makeAsyncIterator()
-    await assertStreamEnded(iterator, client: adapter.client)
-    XCTAssertTrue(fake.updatedContexts.isEmpty)
-  }
-
   // MUTATION: force-cast/force-decode crashes on (b)–(d), or yields
   // `.received([])` for junk.
   func testDidReceiveApplicationContextYieldsOnlyValidHistories() async throws {
@@ -269,6 +254,17 @@ final class SettingsSyncClientTests: XCTestCase {
     let first = await iterator.next()
     XCTAssertEqual(first, .activated)
     await assertStreamEnded(iterator, client: adapter.client)
+
+    // Same outcome when the context at activation is undecodable.
+    let undecodableFake = FakeSettingsSyncSession()
+    undecodableFake.activationState = .activated
+    let undecodableAdapter = SettingsSyncAdapter(session: undecodableFake, publishesSettings: true)
+    undecodableAdapter.activationDidComplete(
+      .activated, receivedContext: ["settingsHistory": Data("nope".utf8)])
+    var undecodableIterator = undecodableAdapter.client.events().makeAsyncIterator()
+    let undecodableFirst = await undecodableIterator.next()
+    XCTAssertEqual(undecodableFirst, .activated)
+    await assertStreamEnded(undecodableIterator, client: undecodableAdapter.client)
   }
 
   // Plan 2 E11: MUTATION: a non-activated completion yields an event (the
@@ -278,24 +274,11 @@ final class SettingsSyncClientTests: XCTestCase {
     fake.activationState = .inactive
     let adapter = SettingsSyncAdapter(session: fake, publishesSettings: true)
 
-    adapter.activationDidComplete(.inactive, receivedContext: [:])
-    adapter.activationDidComplete(.activated, receivedContext: [:])
-
-    var iterator = adapter.client.events().makeAsyncIterator()
-    let first = await iterator.next()
-    XCTAssertEqual(first, .activated)
-    await assertStreamEnded(iterator, client: adapter.client)
-  }
-
-  // Plan 2 E3: MUTATION: undecodable received context at activation is
-  // force-decoded (crash), yields `.received([])`, or suppresses `.activated`.
-  func testActivationWithUndecodableContextDeliversOnlyActivated() async throws {
-    let fake = FakeSettingsSyncSession()
-    fake.activationState = .activated
-    let adapter = SettingsSyncAdapter(session: fake, publishesSettings: true)
-
+    // Even with a decodable context, a non-activated completion yields nothing.
     adapter.activationDidComplete(
-      .activated, receivedContext: ["settingsHistory": Data("nope".utf8)])
+      .inactive,
+      receivedContext: try context([try snap(year: 2026, month: 5, day: 1, targetSteps: 6_000)]))
+    adapter.activationDidComplete(.activated, receivedContext: [:])
 
     var iterator = adapter.client.events().makeAsyncIterator()
     let first = await iterator.next()

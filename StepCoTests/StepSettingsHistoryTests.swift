@@ -65,26 +65,25 @@ final class StepSettingsHistoryTests: XCTestCase {
       StepSettingsHistory.settings(
         for: try makeDate(year: 2026, month: 3, day: 1), in: history, calendar: calendar),
       try snap(year: 2026, month: 2, day: 1, targetSteps: 9_000))
+    // Time of day is ignored: late on the effective day still resolves to it, and late the
+    // day before still resolves to the previous snapshot.
+    XCTAssertEqual(
+      StepSettingsHistory.settings(
+        for: try makeDate(year: 2026, month: 2, day: 1, hour: 23), in: history,
+        calendar: calendar
+      ).targetSteps,
+      9_000)
+    XCTAssertEqual(
+      StepSettingsHistory.settings(
+        for: try makeDate(year: 2026, month: 1, day: 31, hour: 23), in: history,
+        calendar: calendar
+      ).targetSteps,
+      6_000)
     XCTAssertEqual(
       StepSettingsHistory.settings(
         for: try makeDate(year: 2025, month: 6, day: 15, hour: 23, minute: 30), in: [],
         calendar: calendar),
       try snap(year: 2025, month: 6, day: 15, targetSteps: 5_000))
-  }
-
-  // MUTATION: dedupe keeps first occurrence per day, or does not
-  // `startOfDay`-normalize `effectiveDate` (both entries survive / date keeps 09:00).
-  func testNormalizedSameDaySnapshotsKeepLatest() throws {
-    let input = [
-      try snap(year: 2026, month: 1, day: 10, hour: 9, targetSteps: 5_000),
-      try snap(year: 2026, month: 1, day: 10, hour: 18, targetSteps: 10_000),
-    ]
-
-    let result = StepSettingsHistory.normalized(input, calendar: calendar)
-
-    XCTAssertEqual(result.count, 1)
-    XCTAssertEqual(
-      result, [try snap(year: 2026, month: 1, day: 10, targetSteps: 10_000)])
   }
 
   // MUTATION: returns input order, or winner is max-time-of-day instead of
@@ -195,10 +194,8 @@ final class StepSettingsHistoryTests: XCTestCase {
     XCTAssertEqual(periods[2].startDate, try makeDate(year: 2026, month: 1, day: 3))
     XCTAssertNil(periods[2].endDate)
     XCTAssertTrue(periods[2].isCurrent)
-  }
 
-  // MUTATION: emits the pre-install period even for empty history (count 1).
-  func testDisplayHistoryEmptyHistoryIsEmpty() {
+    // Empty history has no periods (no pre-install period either).
     XCTAssertEqual(StepSettingsHistory.displayHistory([]), [])
   }
 
@@ -224,54 +221,9 @@ final class StepSettingsHistoryTests: XCTestCase {
         ])
       XCTAssertEqual(
         history.map(\.targetSteps), [7_500, 6_000, 8_000, 5_000, 9_000, 6_500, 10_000])
-    #else
+      // Literal pin of the normalized form (duplicate 5/13 keeps the last entry, 10_000).
       XCTAssertEqual(
-        history, [try snap(year: 2026, month: 5, day: 20, targetSteps: 7_500)])
-    #endif
-  }
-
-  // MUTATION: compares raw instants instead of `startOfDay` on both sides.
-  func testSettingsForDateIgnoresTimeOfDay() throws {
-    let history = [try snap(year: 2026, month: 5, day: 10, targetSteps: 8_000)]
-
-    XCTAssertEqual(
-      StepSettingsHistory.settings(
-        for: try makeDate(year: 2026, month: 5, day: 10, hour: 23), in: history,
-        calendar: calendar
-      ).targetSteps,
-      8_000)
-    XCTAssertEqual(
-      StepSettingsHistory.settings(
-        for: try makeDate(year: 2026, month: 5, day: 9, hour: 23), in: history,
-        calendar: calendar
-      ).targetSteps,
-      5_000)
-  }
-
-  // Plan 2 H4 (legacy quirk pin): MUTATION: winner is max-time-of-day instead
-  // of last-in-array (result would be 10_000).
-  func testNormalizedKeepsLastArrayEntryWithinADay() throws {
-    let history = [
-      try snap(year: 2026, month: 1, day: 10, hour: 18, targetSteps: 10_000),
-      try snap(year: 2026, month: 1, day: 10, hour: 9, targetSteps: 5_000),
-    ]
-
-    XCTAssertEqual(
-      StepSettingsHistory.normalized(history, calendar: calendar),
-      [try snap(year: 2026, month: 1, day: 10, targetSteps: 5_000)])
-  }
-
-  // Plan 2 H8 (literal pin, not computed via production functions):
-  // MUTATION: simulator default-history offsets/targets changed, or
-  // normalization keeps the wrong duplicate-day entry (6_500 vs 10_000).
-  func testDefaultHistoryNormalizedMatchesLiteralExpectedHistory() throws {
-    #if targetEnvironment(simulator)
-      let now0 = try makeDate(year: 2026, month: 5, day: 20, hour: 12)
-
-      XCTAssertEqual(
-        StepSettingsHistory.normalized(
-          StepSettingsHistory.defaultHistory(now: now0, calendar: calendar),
-          calendar: calendar),
+        StepSettingsHistory.normalized(history, calendar: calendar),
         [
           try snap(year: 2026, month: 3, day: 20, targetSteps: 7_500),
           try snap(year: 2026, month: 3, day: 28, targetSteps: 6_000),
@@ -280,6 +232,9 @@ final class StepSettingsHistoryTests: XCTestCase {
           try snap(year: 2026, month: 5, day: 3, targetSteps: 9_000),
           try snap(year: 2026, month: 5, day: 13, targetSteps: 10_000),
         ])
+    #else
+      XCTAssertEqual(
+        history, [try snap(year: 2026, month: 5, day: 20, targetSteps: 7_500)])
     #endif
   }
 }
