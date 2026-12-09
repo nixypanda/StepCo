@@ -46,6 +46,7 @@ nix run nixpkgs#just -- generate
 nix run nixpkgs#just -- test
 nix run nixpkgs#just -- test-ios-unit
 nix run nixpkgs#just -- build
+nix run nixpkgs#just -- build-ios-ipa
 nix run nixpkgs#just -- dev-ios
 nix run nixpkgs#just -- dev-watch
 nix run nixpkgs#just -- dev-paired
@@ -58,6 +59,7 @@ Recipes defined in the current `justfile`:
 - `build`
 - `build-ios`
 - `build-watch`
+- `build-ios-ipa`
 - `test`
 - `test-ios-unit`
 - `dev-ios`
@@ -92,6 +94,8 @@ Never share a derived-data folder between the iOS `StepCo` scheme (build/test) a
 Do not use `-target ... -sdk watchsimulator`: target-based builds do not resolve Swift package dependencies (TCA), so they fail with `Unable to resolve module dependency`.
 
 `dev-watch` installs from `.build/DerivedDataWatch/Build/Products/Debug-watchsimulator/StepCoWatch.app`. `dev-paired` installs the watch app from `.build/DerivedData/Build/Products/Debug-watchsimulator/StepCoWatch.app` (built as a dependency of the iOS scheme), so keep it aligned with the iOS scheme build output.
+
+`build-ios-ipa` archives and exports a signed Release `.ipa` to `.build/ipa/StepCo.ipa` using automatic signing for team `CR2269QVDK`. It uses its own `.build/ipa/DerivedData` folder.
 
 ## Swift Package Linking
 

@@ -22,6 +22,19 @@ nix run nixpkgs#just -- generate
 The iOS recipes use the `iPhone 13 mini` simulator; the watch recipes use
 `Apple Watch Series 11 (46mm)`.
 
+## Signed IPA
+
+Build the signed Release `.ipa` for real devices with:
+
+```sh
+nix run nixpkgs#just -- build-ios-ipa
+```
+
+The default export method is `debugging`. Use
+`build-ios-ipa --export-method release-testing` for ad-hoc/registered-device
+distribution, or `--dry-run` to inspect the commands without building. Output
+is written to `.build/ipa/StepCo.ipa`.
+
 After generating, open `StepCo.xcodeproj`, set your development team, and enable these capabilities for the matching bundle identifiers:
 
 - HealthKit for `StepCo` and `StepCoWatch`
