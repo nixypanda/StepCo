@@ -35,6 +35,16 @@ The default export method is `debugging`. Use
 distribution, or `--dry-run` to inspect the commands without building. Output
 is written to `.build/ipa/StepCo.ipa`.
 
+### Install with GatePass
+
+```sh
+nix run nixpkgs#just -- build-ios-ipa --no-watch
+```
+
+Drop the IPA into GatePass, which then renews the app automatically. `--no-watch`
+leaves out the watch app: GatePass renames bundle IDs but misses the watch widget,
+and iOS rejects the install with `AppexBundleIDNotPrefixed`.
+
 ## Run on a real Apple Watch
 
 ```sh

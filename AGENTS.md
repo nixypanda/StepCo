@@ -144,6 +144,7 @@ HealthKit is used for:
 Settings are historical. Changing target steps applies from today forward; past days use the settings snapshot active on that day.
 
 Widgets read the latest cached `CachedStepSnapshot` from app group `group.com.nixypanda.StepCo`.
+GatePass re-signing renames that group to `group.com.nixypanda.StepCo.<TEAM>`, so `AppGroup` in `Cache.swift` resolves the name at runtime. Never hardcode the group name in Swift code. GatePass installs also need an IPA built with `build-ios-ipa --no-watch`.
 Widget reloads are throttled during live updates with a 60-second interval unless a refresh forces a reload.
 
 ## Known Caveats

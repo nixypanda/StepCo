@@ -177,6 +177,18 @@ def clear_cached_profiles() -> None:
             path.unlink()
 
 
+def remove_watch_app() -> None:
+    """Drop the watch app from the archive; the export step signs what is left.
+
+    Sideloading tools that rename bundle IDs can miss the widget nested inside
+    the watch app, and iOS then rejects the install.
+    """
+    watch_dir = ARCHIVE / "Products" / "Applications" / f"{SCHEME}.app" / "Watch"
+    if not watch_dir.is_dir():
+        raise BuildError(f"No watch app to remove at {watch_dir}.")
+    shutil.rmtree(watch_dir)
+
+
 def run(command: list[str], dev_dir: str) -> None:
     subprocess.run(command, check=True, env=apple_env(dev_dir))
 
@@ -213,6 +225,10 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
         help=f"signed export method (default: {DEFAULT_EXPORT_METHOD})",
     )
     parser.add_argument(
+        "--no-watch", action="store_true",
+        help="leave out the watch app (for sideloading tools that re-sign)",
+    )
+    parser.add_argument(
         "--dry-run", action="store_true", help="print commands, run none",
     )
     args = parser.parse_args(argv)
@@ -234,6 +250,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Output: {IPA}")
     print(f"DEVELOPER_DIR: {dev_dir}")
     print(f"Signing: automatic (team {TEAM}), export method {export_method}")
+    print(f"Watch app: {'left out' if args.no_watch else 'included'}")
     print("Macro validation: skipped (-skipMacroValidation).")
 
     try:
@@ -243,8 +260,10 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         prepare_output(export_method)
         clear_cached_profiles()
-        for command in commands:
-            run(command, dev_dir)
+        run(archive_command(), dev_dir)
+        if args.no_watch:
+            remove_watch_app()
+        run(export_command(EXPORT_OPTIONS), dev_dir)
         finalize_signed_export()
         verify_ipa()
     except (BuildError, subprocess.CalledProcessError, OSError) as error:
