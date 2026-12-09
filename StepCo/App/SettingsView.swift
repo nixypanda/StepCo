@@ -1,10 +1,10 @@
+import ComposableArchitecture
 import SwiftUI
 
 struct SettingsView: View {
-  @ObservedObject var settings: StepSettingsStore
-  let didChange: () -> Void
+  let store: StoreOf<SettingsFeature>
 
-  @State private var targetSteps = StepSettingsStore.defaultTargetSteps
+  @State private var targetSteps = StepSettingsHistory.defaultTargetSteps
   @State private var isHistoryExpanded = false
 
   var body: some View {
@@ -19,7 +19,7 @@ struct SettingsView: View {
         Section {
           DisclosureGroup(isExpanded: $isHistoryExpanded) {
             VStack(spacing: 12) {
-              ForEach(settings.displayHistory) { period in
+              ForEach(store.state.displayHistory()) { period in
                 StepSettingsHistoryRow(period: period)
               }
             }
@@ -36,11 +36,10 @@ struct SettingsView: View {
       }
       .navigationTitle("Settings")
       .onAppear {
-        targetSteps = settings.targetSteps
+        targetSteps = store.state.targetSteps(now: Date(), calendar: .current)
       }
       .onChange(of: targetSteps) { _, newValue in
-        settings.update(targetSteps: newValue)
-        didChange()
+        store.send(.targetStepsChanged(newValue))
       }
     }
   }
@@ -92,4 +91,21 @@ private struct StepSettingsHistoryRow: View {
     formatter.dateFormat = "d MMM"
     return formatter
   }()
+}
+
+#Preview {
+  SettingsView(
+    store: Store(initialState: previewSettingsState()) {
+      SettingsFeature()
+    } withDependencies: {
+      $0.settingsStorage = .previewValue
+      $0.settingsSync = .previewValue
+    }
+  )
+}
+
+private func previewSettingsState() -> SettingsFeature.State {
+  var state = SettingsFeature.State()
+  state.history = StepSettingsHistory.defaultHistory(now: .now, calendar: .current)
+  return state
 }

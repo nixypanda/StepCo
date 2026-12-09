@@ -1,19 +1,21 @@
+import ComposableArchitecture
 import SwiftUI
 
 @main
 struct StepCoApp: App {
-  @StateObject private var settings: StepSettingsStore
-  @StateObject private var settingsSync: StepSettingsSync
-
-  init() {
-    let settings = StepSettingsStore()
-    _settings = StateObject(wrappedValue: settings)
-    _settingsSync = StateObject(wrappedValue: StepSettingsSync(settings: settings))
+  static let store = Store(
+    initialState: AppFeature.State(settings: SettingsFeature.initialState())
+  ) {
+    AppFeature()
   }
 
   var body: some Scene {
     WindowGroup {
-      ContentView(settings: settings)
+      if isTesting {
+        EmptyView()
+      } else {
+        ContentView(store: Self.store)
+      }
     }
   }
 }

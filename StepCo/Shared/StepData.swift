@@ -77,7 +77,7 @@ enum StepDemoData {
       date: Date(),
       steps: todaySteps,
       distanceKilometers: distanceKilometers(for: todaySteps),
-      goal: StepSettingsStore.defaultTargetSteps
+      goal: StepSettingsHistory.defaultTargetSteps
     )
     return CachedStepSnapshot(updatedAt: Date(), today: today)
   }

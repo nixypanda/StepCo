@@ -1,18 +1,19 @@
+import ComposableArchitecture
 import SwiftUI
 
 struct DashboardView: View {
-  @ObservedObject var repository: StepRepository
+  let store: StoreOf<StepsFeature>
 
   var body: some View {
     NavigationStack {
       VStack(alignment: .leading, spacing: 28) {
-        TodaySummaryCard(summary: repository.today, lastUpdated: repository.lastUpdated)
+        TodaySummaryCard(summary: store.today, lastUpdated: store.lastUpdated)
 
         if !recentDays.days.isEmpty {
           RecentDaysSection(summary: recentDays)
         }
 
-        if let errorMessage = repository.errorMessage {
+        if let errorMessage = store.errorMessage {
           ContentUnavailableView(
             "Health data unavailable", systemImage: "heart.text.square",
             description: Text(errorMessage))
@@ -24,20 +25,18 @@ struct DashboardView: View {
       .toolbar {
         ToolbarItem(placement: .topBarTrailing) {
           Button {
-            Task {
-              await repository.refresh()
-            }
+            store.send(.refreshTapped)
           } label: {
             Image(systemName: "arrow.clockwise")
           }
-          .disabled(repository.isLoading)
+          .disabled(store.isLoading)
         }
       }
     }
   }
 
   private var recentDays: RecentDaysSummary {
-    RecentDaysSummary(days: repository.days)
+    RecentDaysSummary(days: store.days)
   }
 }
 
@@ -174,4 +173,25 @@ private struct RecentDayItem: View {
     let ratio = Double(day.steps) / Double(maximumSteps)
     return max(32, availableHeight * min(max(ratio, 0), 1))
   }
+}
+
+#Preview {
+  DashboardView(
+    store: Store(initialState: previewStepsState()) {
+      StepsFeature()
+    } withDependencies: {
+      $0.stepData = .previewValue
+      $0.snapshotCache = .previewValue
+    }
+  )
+}
+
+private func previewStepsState() -> StepsFeature.State {
+  var state = StepsFeature.State()
+  state.days = [
+    DayStepSummary(date: .now, steps: 5_500, distanceKilometers: 4.12, goal: 7_500)
+  ]
+  state.today = state.days[0]
+  state.lastUpdated = .now
+  return state
 }

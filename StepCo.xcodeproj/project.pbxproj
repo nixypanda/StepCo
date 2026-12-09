@@ -9,41 +9,73 @@
 /* Begin PBXBuildFile section */
 		02B15BA74F30B227D04E6623 /* StepCoWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 42E215D85D7506565A40435D /* StepCoWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		03F4D5C1E842F1D8B82212A5 /* StepCoWatchWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 966A21D027F2DA27B4E235D2 /* StepCoWatchWidget.swift */; };
+		07E26606BB2F35E2A54AD5DE /* Dependencies in Frameworks */ = {isa = PBXBuildFile; productRef = DE737934E39F31776C47D5A0 /* Dependencies */; };
+		0875F528B554B52383CD3700 /* ConcurrencyExtras in Frameworks */ = {isa = PBXBuildFile; productRef = 750DF7C04205FA5983BAD0B5 /* ConcurrencyExtras */; };
 		08CF7E1E04B44B5079E42690 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61680140718F04D46C41334D /* Settings.swift */; };
 		0AB2D24766C7A3899BF2F994 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61680140718F04D46C41334D /* Settings.swift */; };
-		1473E5BB4EB0847C8FBFB148 /* SettingsSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EC2E0B4F231A9E87987D7ED /* SettingsSync.swift */; };
 		1714FF9FBD3513CE98F087CF /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13C7A1C4B5968F5BAB76053E /* Models.swift */; };
+		1AC9E115B339E27867BCFB55 /* StepsFeatureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E490718F57C1DEF9E3FBAF2 /* StepsFeatureTests.swift */; };
+		1D548EFA33B4B812A791683B /* SettingsStorageClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37BD46330BB266936B3E69DF /* SettingsStorageClient.swift */; };
 		22C7F4D793E2A77F2D82C0EC /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13C7A1C4B5968F5BAB76053E /* Models.swift */; };
-		26892EDBADDA3A2AEC98FD16 /* SettingsSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EC2E0B4F231A9E87987D7ED /* SettingsSync.swift */; };
 		27C533728798482A0FAD1C27 /* StepSnapshotCacheTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D569C9E9B5B4A98F2CD90AF /* StepSnapshotCacheTests.swift */; };
 		32296AD53C0F38D656CFC5AE /* StepData.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0AE8E66B407C5649733167 /* StepData.swift */; };
+		3CB5F3C928D977D579261319 /* StepsFeature.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48351150B37B0B610B951615 /* StepsFeature.swift */; };
 		3FF4CE37D1B43B4A5EDA7F0F /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA258630AD50CAEFE77CC028 /* ContentView.swift */; };
+		413F0A6A6E23246ABBEF60D2 /* SnapshotCacheClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89E522BE733B41D5243B5AEE /* SnapshotCacheClient.swift */; };
 		4B05BE46451B20326C17FF00 /* CalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13F6BD1B26C7808B74CE7A2A /* CalendarView.swift */; };
+		50D6990D83B9EC7ECE5054C8 /* DependenciesMacros in Frameworks */ = {isa = PBXBuildFile; productRef = 33B6A6181684BF2A96F44105 /* DependenciesMacros */; };
 		57DA715E405E27AB0A5FECF3 /* StepData.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0AE8E66B407C5649733167 /* StepData.swift */; };
+		5836A50FC24357803C1EA46B /* StepsFeature.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48351150B37B0B610B951615 /* StepsFeature.swift */; };
 		5C5473D5C9485D6051043DC0 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61680140718F04D46C41334D /* Settings.swift */; };
-		613238569F9A6F0044979D18 /* Repository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82ACEBA1EDBF1C34E661FD3D /* Repository.swift */; };
-		686FFD1DC818A3B6B10BC2EB /* Repository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82ACEBA1EDBF1C34E661FD3D /* Repository.swift */; };
+		60BA62E4ADA42FBB31982378 /* ComposableArchitecture in Frameworks */ = {isa = PBXBuildFile; productRef = 3F532FE244CA9AB8B0623E32 /* ComposableArchitecture */; };
+		6358560089245B0ABA50AE6F /* Dependencies in Frameworks */ = {isa = PBXBuildFile; productRef = 1ACC19F51E2A15F754737EEC /* Dependencies */; };
 		6A0638912103391A206305EA /* Cache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A451735DDA462152634F5C0 /* Cache.swift */; };
-		749BFD11709F988F06AF20B0 /* StepRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23D1CFE924DE034B00D4FB9B /* StepRepositoryTests.swift */; };
+		6D70749D9CBA80D143007BF7 /* ConcurrencyExtras in Frameworks */ = {isa = PBXBuildFile; productRef = F630085FE78CA1A8C00E509C /* ConcurrencyExtras */; };
+		6D8E8ED65BBBAA134DD3FF4A /* ComposableArchitecture in Frameworks */ = {isa = PBXBuildFile; productRef = A166041FCC08B2A5B87B824B /* ComposableArchitecture */; };
+		724E593081C0DF4735903DA6 /* IssueReporting in Frameworks */ = {isa = PBXBuildFile; productRef = 288AAF6BF53E63AB8AC40A4A /* IssueReporting */; };
+		731F581A1101BDDEA6E36C3A /* DependenciesMacros in Frameworks */ = {isa = PBXBuildFile; productRef = 0FC3D3921FA5BBD9992D72F5 /* DependenciesMacros */; };
+		7354295AFCB9AEB602461AFE /* SettingsSyncClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AF21BEAC4DF1A52673541E1 /* SettingsSyncClient.swift */; };
 		77BD253A1A2A93669BB86BAD /* StepDataServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 365B6BA56D87905C50DACCED /* StepDataServiceTests.swift */; };
-		851DE94B8AE83F47EB6134F5 /* StepSettingsSyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DF7DB647825399FF75E50F8 /* StepSettingsSyncTests.swift */; };
+		7BDE0A71305BB669755944FE /* AppFeature.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E3169267D43382C869032F0 /* AppFeature.swift */; };
+		7E3601D1FF3E629B53348131 /* StepDataClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB60673592AFC7FD741F46F5 /* StepDataClientTests.swift */; };
+		82C5E9294CC6262B13F452CC /* IssueReporting in Frameworks */ = {isa = PBXBuildFile; productRef = 95E32AC4B24DD02D28C16C78 /* IssueReporting */; };
 		87A228EB092214BCD08CE2C3 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61680140718F04D46C41334D /* Settings.swift */; };
 		894C541643B797FBBD66C289 /* StepData.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0AE8E66B407C5649733167 /* StepData.swift */; };
+		89EA71CE5DF735A4DE20B518 /* SettingsStorageClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39D2903392D8B82483EA1659 /* SettingsStorageClientTests.swift */; };
 		8A70F97CE78D0C26BA6F6C75 /* StepCoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB2E884A714AB8A8C5800E5 /* StepCoApp.swift */; };
+		8C6E5108DEFCCD306B1BC5A6 /* AppFeature.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E3169267D43382C869032F0 /* AppFeature.swift */; };
 		8CA40A0B6BFDD9403501BA39 /* Cache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A451735DDA462152634F5C0 /* Cache.swift */; };
 		8ED39CF6D7049070100801F7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D0FBAFD997B6EAC8D823CEED /* Assets.xcassets */; };
 		9005C44E89DF16CE9BBEE547 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED73360CF04CAEF201DC9247 /* DashboardView.swift */; };
+		9236D72778A92F234A04D74E /* SettingsSyncClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AF21BEAC4DF1A52673541E1 /* SettingsSyncClient.swift */; };
+		93AB1D382DD00F461450FE3A /* DependenciesMacros in Frameworks */ = {isa = PBXBuildFile; productRef = 148CA321F62285AB325610C5 /* DependenciesMacros */; };
+		94E5A71B575CBD4973619879 /* StepSettingsHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 836BDA41928F1345596C545A /* StepSettingsHistoryTests.swift */; };
 		965FB4496E6DF8702A6FAF0A /* WatchDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDB7C13438FE95D0BE5740F9 /* WatchDashboardView.swift */; };
 		9CE97E614FD3215DE4DDDC87 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 682D8FCC2A5ED44EA77C5AC1 /* Assets.xcassets */; };
+		A030A7DBA5DEC0B275DB2FCE /* SettingsFeature.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0AE54701BFD072D90F5206 /* SettingsFeature.swift */; };
 		A17CEE3869C992E0E42E182F /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0E7943682EB1B2928AADDF0 /* SettingsView.swift */; };
+		A88BBD800CBC79AB59DDB03A /* SnapshotCacheClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89E522BE733B41D5243B5AEE /* SnapshotCacheClient.swift */; };
+		B1858AB2F04A4DF2C2FDFA36 /* CasePaths in Frameworks */ = {isa = PBXBuildFile; productRef = 60D0684284A0D2744704E261 /* CasePaths */; };
+		B3CC1229BF89903467E989C8 /* ConcurrencyExtras in Frameworks */ = {isa = PBXBuildFile; productRef = 34A0158EF5426136273D8E14 /* ConcurrencyExtras */; };
 		B43D65486C1B1F2A53466F46 /* Cache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A451735DDA462152634F5C0 /* Cache.swift */; };
 		B64F5021A59932E7E59B9180 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13C7A1C4B5968F5BAB76053E /* Models.swift */; };
 		BFA97B08298AC173AB0EFDB0 /* StepCoWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07BE0997F463E188F808D84D /* StepCoWatchApp.swift */; };
-		C3A892AF9CA7206952283EE8 /* StepSettingsStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A147981BF8C84BED27C782B /* StepSettingsStoreTests.swift */; };
+		CB6A92380C58DCB01CE2177B /* StepDataClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFFE0AA0300E3E6B16E1A751 /* StepDataClient.swift */; };
+		CFF6A528282A2C8B6B21EEC8 /* AppFeatureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54F8DB82D229764F35111FB1 /* AppFeatureTests.swift */; };
+		D96D5651B3D9CFC9D01D1C3E /* SettingsSyncClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACBEBCDA62D73B023F645BC5 /* SettingsSyncClientTests.swift */; };
 		DF5D79A76F9024BBD3F4BF8E /* StepSummaryModelsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89290F15C53B5C13E9A656AB /* StepSummaryModelsTests.swift */; };
+		E1F0A3E6730155DABA98D32C /* StepDataClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFFE0AA0300E3E6B16E1A751 /* StepDataClient.swift */; };
 		E2A6456A8A6AB615B3FD50E4 /* Cache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A451735DDA462152634F5C0 /* Cache.swift */; };
 		E5B87EAFE45378E865093586 /* StepCoWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 53E2C907A59A82331ED61E75 /* StepCoWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		E63C1C224071746AFB0AE3EB /* Dependencies in Frameworks */ = {isa = PBXBuildFile; productRef = 891219305FEDB835AC067447 /* Dependencies */; };
+		E73955C910832CD4F91532FF /* SettingsFeatureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8B50B52FF848E1CF3461325 /* SettingsFeatureTests.swift */; };
 		E90B4D5D863263F17666829D /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13C7A1C4B5968F5BAB76053E /* Models.swift */; };
+		EAC307873D04D4ECF528AB96 /* CasePaths in Frameworks */ = {isa = PBXBuildFile; productRef = 6587551725A0D32D62B230AE /* CasePaths */; };
+		EBCD39699A0C60DEB7D3F6A5 /* AppGroupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27D31C64E533B274E7A88337 /* AppGroupTests.swift */; };
+		EF87EF1F34D3E1210F5263A4 /* SettingsStorageClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37BD46330BB266936B3E69DF /* SettingsStorageClient.swift */; };
+		F257FD3166E4370AE1F5F00A /* SettingsFeature.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0AE54701BFD072D90F5206 /* SettingsFeature.swift */; };
+		F5229DD3F4E27A5C84476539 /* CasePaths in Frameworks */ = {isa = PBXBuildFile; productRef = 9349AD4DE7CF19F6016D2C5F /* CasePaths */; };
+		F60F392C36DBA5A235B81998 /* ComposableArchitecture in Frameworks */ = {isa = PBXBuildFile; productRef = BC8F7DA7DDB7F1F7B2C00980 /* ComposableArchitecture */; };
 		F905CF1AB643C483515A4C2F /* StepCoWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C4FC52E406710AC3E8DEE2F /* StepCoWidget.swift */; };
 		F96F23BD107233AD05D46284 /* StepData.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0AE8E66B407C5649733167 /* StepData.swift */; };
 		FB7EBE0CB65B4D0BB3DB3E3D /* StepCoWatchWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A19E7867DD0849A5D5029F71 /* StepCoWatchWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -119,30 +151,37 @@
 /* Begin PBXFileReference section */
 		07BE0997F463E188F808D84D /* StepCoWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepCoWatchApp.swift; sourceTree = "<group>"; };
 		0C093A49D0AF62B27C3C631A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
-		0EC2E0B4F231A9E87987D7ED /* SettingsSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSync.swift; sourceTree = "<group>"; };
 		13C7A1C4B5968F5BAB76053E /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		13F6BD1B26C7808B74CE7A2A /* CalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarView.swift; sourceTree = "<group>"; };
 		16C9236006B43229175743C3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
-		1DF7DB647825399FF75E50F8 /* StepSettingsSyncTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepSettingsSyncTests.swift; sourceTree = "<group>"; };
-		23D1CFE924DE034B00D4FB9B /* StepRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepRepositoryTests.swift; sourceTree = "<group>"; };
+		27D31C64E533B274E7A88337 /* AppGroupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroupTests.swift; sourceTree = "<group>"; };
 		2E3325B1BAA814456AD426B3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		365B6BA56D87905C50DACCED /* StepDataServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepDataServiceTests.swift; sourceTree = "<group>"; };
+		37BD46330BB266936B3E69DF /* SettingsStorageClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStorageClient.swift; sourceTree = "<group>"; };
+		39D2903392D8B82483EA1659 /* SettingsStorageClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStorageClientTests.swift; sourceTree = "<group>"; };
 		40BD1F8A956635B46BD4EE96 /* StepCoTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = StepCoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		42E215D85D7506565A40435D /* StepCoWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StepCoWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		48351150B37B0B610B951615 /* StepsFeature.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepsFeature.swift; sourceTree = "<group>"; };
 		53E2C907A59A82331ED61E75 /* StepCoWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = StepCoWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		54F8DB82D229764F35111FB1 /* AppFeatureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppFeatureTests.swift; sourceTree = "<group>"; };
 		5BC895235FB93D61A5AB1DF4 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		5E3169267D43382C869032F0 /* AppFeature.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppFeature.swift; sourceTree = "<group>"; };
 		61680140718F04D46C41334D /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
 		682D8FCC2A5ED44EA77C5AC1 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		6A147981BF8C84BED27C782B /* StepSettingsStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepSettingsStoreTests.swift; sourceTree = "<group>"; };
 		6C4FC52E406710AC3E8DEE2F /* StepCoWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepCoWidget.swift; sourceTree = "<group>"; };
+		7AF21BEAC4DF1A52673541E1 /* SettingsSyncClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSyncClient.swift; sourceTree = "<group>"; };
 		7D569C9E9B5B4A98F2CD90AF /* StepSnapshotCacheTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepSnapshotCacheTests.swift; sourceTree = "<group>"; };
-		82ACEBA1EDBF1C34E661FD3D /* Repository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Repository.swift; sourceTree = "<group>"; };
+		7E490718F57C1DEF9E3FBAF2 /* StepsFeatureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepsFeatureTests.swift; sourceTree = "<group>"; };
+		836BDA41928F1345596C545A /* StepSettingsHistoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepSettingsHistoryTests.swift; sourceTree = "<group>"; };
 		89290F15C53B5C13E9A656AB /* StepSummaryModelsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepSummaryModelsTests.swift; sourceTree = "<group>"; };
+		89E522BE733B41D5243B5AEE /* SnapshotCacheClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotCacheClient.swift; sourceTree = "<group>"; };
 		8A451735DDA462152634F5C0 /* Cache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cache.swift; sourceTree = "<group>"; };
 		966A21D027F2DA27B4E235D2 /* StepCoWatchWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepCoWatchWidget.swift; sourceTree = "<group>"; };
 		A19E7867DD0849A5D5029F71 /* StepCoWatchWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = StepCoWatchWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0AE8E66B407C5649733167 /* StepData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepData.swift; sourceTree = "<group>"; };
 		AA258630AD50CAEFE77CC028 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		ACBEBCDA62D73B023F645BC5 /* SettingsSyncClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSyncClientTests.swift; sourceTree = "<group>"; };
+		AD0AE54701BFD072D90F5206 /* SettingsFeature.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsFeature.swift; sourceTree = "<group>"; };
 		B03350C07FA575C7A4EC34AF /* StepCoWatchWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = StepCoWatchWidget.entitlements; sourceTree = "<group>"; };
 		B4AEDE479715EBFC820EE48E /* StepCoWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = StepCoWidget.entitlements; sourceTree = "<group>"; };
 		BBB2E884A714AB8A8C5800E5 /* StepCoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepCoApp.swift; sourceTree = "<group>"; };
@@ -153,7 +192,51 @@
 		E0E7943682EB1B2928AADDF0 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		ED73360CF04CAEF201DC9247 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
 		F421D6130C857C1CF30F9B4E /* StepCo.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = StepCo.entitlements; sourceTree = "<group>"; };
+		F8B50B52FF848E1CF3461325 /* SettingsFeatureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsFeatureTests.swift; sourceTree = "<group>"; };
+		FB60673592AFC7FD741F46F5 /* StepDataClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepDataClientTests.swift; sourceTree = "<group>"; };
+		FFFE0AA0300E3E6B16E1A751 /* StepDataClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepDataClient.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		3CD51DDE160B2C8488EC46CD /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6D8E8ED65BBBAA134DD3FF4A /* ComposableArchitecture in Frameworks */,
+				6358560089245B0ABA50AE6F /* Dependencies in Frameworks */,
+				50D6990D83B9EC7ECE5054C8 /* DependenciesMacros in Frameworks */,
+				0875F528B554B52383CD3700 /* ConcurrencyExtras in Frameworks */,
+				EAC307873D04D4ECF528AB96 /* CasePaths in Frameworks */,
+				724E593081C0DF4735903DA6 /* IssueReporting in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4963F6D45D102F777E14C62F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F60F392C36DBA5A235B81998 /* ComposableArchitecture in Frameworks */,
+				07E26606BB2F35E2A54AD5DE /* Dependencies in Frameworks */,
+				731F581A1101BDDEA6E36C3A /* DependenciesMacros in Frameworks */,
+				B3CC1229BF89903467E989C8 /* ConcurrencyExtras in Frameworks */,
+				B1858AB2F04A4DF2C2FDFA36 /* CasePaths in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8DD374245C9FE3118BA51844 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				60BA62E4ADA42FBB31982378 /* ComposableArchitecture in Frameworks */,
+				E63C1C224071746AFB0AE3EB /* Dependencies in Frameworks */,
+				93AB1D382DD00F461450FE3A /* DependenciesMacros in Frameworks */,
+				6D70749D9CBA80D143007BF7 /* ConcurrencyExtras in Frameworks */,
+				F5229DD3F4E27A5C84476539 /* CasePaths in Frameworks */,
+				82C5E9294CC6262B13F452CC /* IssueReporting in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		02B5720307EBA9FA7E766826 /* Shared */ = {
@@ -161,10 +244,10 @@
 			children = (
 				8A451735DDA462152634F5C0 /* Cache.swift */,
 				13C7A1C4B5968F5BAB76053E /* Models.swift */,
-				82ACEBA1EDBF1C34E661FD3D /* Repository.swift */,
 				61680140718F04D46C41334D /* Settings.swift */,
-				0EC2E0B4F231A9E87987D7ED /* SettingsSync.swift */,
 				AA0AE8E66B407C5649733167 /* StepData.swift */,
+				3B21060FB3CF7D3BA6ABD11E /* Clients */,
+				B545E5E3AD6AEFA9947BD562 /* Features */,
 			);
 			name = Shared;
 			path = StepCo/Shared;
@@ -173,14 +256,30 @@
 		175E146416ABB74C9338620C /* StepCoTests */ = {
 			isa = PBXGroup;
 			children = (
+				54F8DB82D229764F35111FB1 /* AppFeatureTests.swift */,
+				27D31C64E533B274E7A88337 /* AppGroupTests.swift */,
+				F8B50B52FF848E1CF3461325 /* SettingsFeatureTests.swift */,
+				39D2903392D8B82483EA1659 /* SettingsStorageClientTests.swift */,
+				ACBEBCDA62D73B023F645BC5 /* SettingsSyncClientTests.swift */,
+				FB60673592AFC7FD741F46F5 /* StepDataClientTests.swift */,
 				365B6BA56D87905C50DACCED /* StepDataServiceTests.swift */,
-				23D1CFE924DE034B00D4FB9B /* StepRepositoryTests.swift */,
-				6A147981BF8C84BED27C782B /* StepSettingsStoreTests.swift */,
-				1DF7DB647825399FF75E50F8 /* StepSettingsSyncTests.swift */,
+				836BDA41928F1345596C545A /* StepSettingsHistoryTests.swift */,
+				7E490718F57C1DEF9E3FBAF2 /* StepsFeatureTests.swift */,
 				7D569C9E9B5B4A98F2CD90AF /* StepSnapshotCacheTests.swift */,
 				89290F15C53B5C13E9A656AB /* StepSummaryModelsTests.swift */,
 			);
 			path = StepCoTests;
+			sourceTree = "<group>";
+		};
+		3B21060FB3CF7D3BA6ABD11E /* Clients */ = {
+			isa = PBXGroup;
+			children = (
+				37BD46330BB266936B3E69DF /* SettingsStorageClient.swift */,
+				7AF21BEAC4DF1A52673541E1 /* SettingsSyncClient.swift */,
+				89E522BE733B41D5243B5AEE /* SnapshotCacheClient.swift */,
+				FFFE0AA0300E3E6B16E1A751 /* StepDataClient.swift */,
+			);
+			path = Clients;
 			sourceTree = "<group>";
 		};
 		47DC01DBF28D42C15C68E9C1 /* App */ = {
@@ -247,6 +346,16 @@
 			path = StepCo/WatchApp;
 			sourceTree = "<group>";
 		};
+		B545E5E3AD6AEFA9947BD562 /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				5E3169267D43382C869032F0 /* AppFeature.swift */,
+				AD0AE54701BFD072D90F5206 /* SettingsFeature.swift */,
+				48351150B37B0B610B951615 /* StepsFeature.swift */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
 		EDEAD3E6488060F2CC91BE2A /* StepCoWatchWidget */ = {
 			isa = PBXGroup;
 			children = (
@@ -283,6 +392,7 @@
 			buildPhases = (
 				D3070B42AEDF4C5DCFDC6141 /* Sources */,
 				79648DB35C470E59329886DF /* Resources */,
+				3CD51DDE160B2C8488EC46CD /* Frameworks */,
 				9E149DB4B770CA8826E84DCA /* Embed Foundation Extensions */,
 			);
 			buildRules = (
@@ -292,6 +402,12 @@
 			);
 			name = StepCoWatch;
 			packageProductDependencies = (
+				A166041FCC08B2A5B87B824B /* ComposableArchitecture */,
+				1ACC19F51E2A15F754737EEC /* Dependencies */,
+				33B6A6181684BF2A96F44105 /* DependenciesMacros */,
+				750DF7C04205FA5983BAD0B5 /* ConcurrencyExtras */,
+				6587551725A0D32D62B230AE /* CasePaths */,
+				288AAF6BF53E63AB8AC40A4A /* IssueReporting */,
 			);
 			productName = StepCoWatch;
 			productReference = 42E215D85D7506565A40435D /* StepCoWatch.app */;
@@ -320,6 +436,7 @@
 			buildPhases = (
 				9F8D00DB57F135C146547C13 /* Sources */,
 				30959DF89C9D2BDDF8905F1D /* Resources */,
+				8DD374245C9FE3118BA51844 /* Frameworks */,
 				D9B935AABBBD45FE413CCA57 /* Embed Foundation Extensions */,
 				73B8E65AAAECBB325E992253 /* Embed Watch Content */,
 			);
@@ -331,6 +448,12 @@
 			);
 			name = StepCo;
 			packageProductDependencies = (
+				3F532FE244CA9AB8B0623E32 /* ComposableArchitecture */,
+				891219305FEDB835AC067447 /* Dependencies */,
+				148CA321F62285AB325610C5 /* DependenciesMacros */,
+				F630085FE78CA1A8C00E509C /* ConcurrencyExtras */,
+				9349AD4DE7CF19F6016D2C5F /* CasePaths */,
+				95E32AC4B24DD02D28C16C78 /* IssueReporting */,
 			);
 			productName = StepCo;
 			productReference = BFDC658576A9F1C39730B4F8 /* StepCo.app */;
@@ -341,6 +464,7 @@
 			buildConfigurationList = 9DE52700686681EE3E54D479 /* Build configuration list for PBXNativeTarget "StepCoTests" */;
 			buildPhases = (
 				9DCA49FC77D57725AE6D3995 /* Sources */,
+				4963F6D45D102F777E14C62F /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -349,6 +473,11 @@
 			);
 			name = StepCoTests;
 			packageProductDependencies = (
+				BC8F7DA7DDB7F1F7B2C00980 /* ComposableArchitecture */,
+				DE737934E39F31776C47D5A0 /* Dependencies */,
+				0FC3D3921FA5BBD9992D72F5 /* DependenciesMacros */,
+				34A0158EF5426136273D8E14 /* ConcurrencyExtras */,
+				60D0684284A0D2744704E261 /* CasePaths */,
 			);
 			productName = StepCoTests;
 			productReference = 40BD1F8A956635B46BD4EE96 /* StepCoTests.xctest */;
@@ -395,6 +524,13 @@
 			);
 			mainGroup = 591E0D8B8057FB723FCE7FF0;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				4C77B53756B138DE94D4EA4A /* XCRemoteSwiftPackageReference "swift-case-paths" */,
+				89FA6652ADF39DF3D0E687D1 /* XCRemoteSwiftPackageReference "swift-composable-architecture" */,
+				2AB9F208C4573F439C943A54 /* XCRemoteSwiftPackageReference "swift-concurrency-extras" */,
+				6B2717B77D8A26F3058FD3BB /* XCRemoteSwiftPackageReference "swift-dependencies" */,
+				3E8AC5145D84FA6B76B64E16 /* XCRemoteSwiftPackageReference "swift-issue-reporting" */,
+			);
 			preferredProjectObjectVersion = 77;
 			projectDirPath = "";
 			projectRoot = "";
@@ -432,12 +568,17 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CFF6A528282A2C8B6B21EEC8 /* AppFeatureTests.swift in Sources */,
+				EBCD39699A0C60DEB7D3F6A5 /* AppGroupTests.swift in Sources */,
+				E73955C910832CD4F91532FF /* SettingsFeatureTests.swift in Sources */,
+				89EA71CE5DF735A4DE20B518 /* SettingsStorageClientTests.swift in Sources */,
+				D96D5651B3D9CFC9D01D1C3E /* SettingsSyncClientTests.swift in Sources */,
+				7E3601D1FF3E629B53348131 /* StepDataClientTests.swift in Sources */,
 				77BD253A1A2A93669BB86BAD /* StepDataServiceTests.swift in Sources */,
-				749BFD11709F988F06AF20B0 /* StepRepositoryTests.swift in Sources */,
-				C3A892AF9CA7206952283EE8 /* StepSettingsStoreTests.swift in Sources */,
-				851DE94B8AE83F47EB6134F5 /* StepSettingsSyncTests.swift in Sources */,
+				94E5A71B575CBD4973619879 /* StepSettingsHistoryTests.swift in Sources */,
 				27C533728798482A0FAD1C27 /* StepSnapshotCacheTests.swift in Sources */,
 				DF5D79A76F9024BBD3F4BF8E /* StepSummaryModelsTests.swift in Sources */,
+				1AC9E115B339E27867BCFB55 /* StepsFeatureTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -445,17 +586,22 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				8C6E5108DEFCCD306B1BC5A6 /* AppFeature.swift in Sources */,
 				E2A6456A8A6AB615B3FD50E4 /* Cache.swift in Sources */,
 				4B05BE46451B20326C17FF00 /* CalendarView.swift in Sources */,
 				3FF4CE37D1B43B4A5EDA7F0F /* ContentView.swift in Sources */,
 				9005C44E89DF16CE9BBEE547 /* DashboardView.swift in Sources */,
 				B64F5021A59932E7E59B9180 /* Models.swift in Sources */,
-				686FFD1DC818A3B6B10BC2EB /* Repository.swift in Sources */,
 				87A228EB092214BCD08CE2C3 /* Settings.swift in Sources */,
-				1473E5BB4EB0847C8FBFB148 /* SettingsSync.swift in Sources */,
+				A030A7DBA5DEC0B275DB2FCE /* SettingsFeature.swift in Sources */,
+				1D548EFA33B4B812A791683B /* SettingsStorageClient.swift in Sources */,
+				7354295AFCB9AEB602461AFE /* SettingsSyncClient.swift in Sources */,
 				A17CEE3869C992E0E42E182F /* SettingsView.swift in Sources */,
+				A88BBD800CBC79AB59DDB03A /* SnapshotCacheClient.swift in Sources */,
 				8A70F97CE78D0C26BA6F6C75 /* StepCoApp.swift in Sources */,
 				894C541643B797FBBD66C289 /* StepData.swift in Sources */,
+				CB6A92380C58DCB01CE2177B /* StepDataClient.swift in Sources */,
+				5836A50FC24357803C1EA46B /* StepsFeature.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -487,13 +633,18 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7BDE0A71305BB669755944FE /* AppFeature.swift in Sources */,
 				B43D65486C1B1F2A53466F46 /* Cache.swift in Sources */,
 				22C7F4D793E2A77F2D82C0EC /* Models.swift in Sources */,
-				613238569F9A6F0044979D18 /* Repository.swift in Sources */,
 				5C5473D5C9485D6051043DC0 /* Settings.swift in Sources */,
-				26892EDBADDA3A2AEC98FD16 /* SettingsSync.swift in Sources */,
+				F257FD3166E4370AE1F5F00A /* SettingsFeature.swift in Sources */,
+				EF87EF1F34D3E1210F5263A4 /* SettingsStorageClient.swift in Sources */,
+				9236D72778A92F234A04D74E /* SettingsSyncClient.swift in Sources */,
+				413F0A6A6E23246ABBEF60D2 /* SnapshotCacheClient.swift in Sources */,
 				BFA97B08298AC173AB0EFDB0 /* StepCoWatchApp.swift in Sources */,
 				F96F23BD107233AD05D46284 /* StepData.swift in Sources */,
+				E1F0A3E6730155DABA98D32C /* StepDataClient.swift in Sources */,
+				3CB5F3C928D977D579261319 /* StepsFeature.swift in Sources */,
 				965FB4496E6DF8702A6FAF0A /* WatchDashboardView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -547,6 +698,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = StepCo/WatchApp/StepCoWatch.entitlements;
 				INFOPLIST_FILE = StepCo/WatchApp/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = com.nixypanda.StepCo.watchkitapp;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
@@ -642,6 +794,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = StepCo/WatchApp/StepCoWatch.entitlements;
 				INFOPLIST_FILE = StepCo/WatchApp/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = com.nixypanda.StepCo.watchkitapp;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
@@ -869,6 +1022,137 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		2AB9F208C4573F439C943A54 /* XCRemoteSwiftPackageReference "swift-concurrency-extras" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/pointfreeco/swift-concurrency-extras";
+			requirement = {
+				kind = exactVersion;
+				version = 1.4.3;
+			};
+		};
+		3E8AC5145D84FA6B76B64E16 /* XCRemoteSwiftPackageReference "swift-issue-reporting" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/pointfreeco/swift-issue-reporting";
+			requirement = {
+				kind = exactVersion;
+				version = 2.1.2;
+			};
+		};
+		4C77B53756B138DE94D4EA4A /* XCRemoteSwiftPackageReference "swift-case-paths" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/pointfreeco/swift-case-paths";
+			requirement = {
+				kind = exactVersion;
+				version = 1.10.0;
+			};
+		};
+		6B2717B77D8A26F3058FD3BB /* XCRemoteSwiftPackageReference "swift-dependencies" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/pointfreeco/swift-dependencies";
+			requirement = {
+				kind = exactVersion;
+				version = 1.17.2;
+			};
+		};
+		89FA6652ADF39DF3D0E687D1 /* XCRemoteSwiftPackageReference "swift-composable-architecture" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/pointfreeco/swift-composable-architecture";
+			requirement = {
+				kind = exactVersion;
+				version = 1.26.2;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		0FC3D3921FA5BBD9992D72F5 /* DependenciesMacros */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 6B2717B77D8A26F3058FD3BB /* XCRemoteSwiftPackageReference "swift-dependencies" */;
+			productName = DependenciesMacros;
+		};
+		148CA321F62285AB325610C5 /* DependenciesMacros */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 6B2717B77D8A26F3058FD3BB /* XCRemoteSwiftPackageReference "swift-dependencies" */;
+			productName = DependenciesMacros;
+		};
+		1ACC19F51E2A15F754737EEC /* Dependencies */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 6B2717B77D8A26F3058FD3BB /* XCRemoteSwiftPackageReference "swift-dependencies" */;
+			productName = Dependencies;
+		};
+		288AAF6BF53E63AB8AC40A4A /* IssueReporting */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 3E8AC5145D84FA6B76B64E16 /* XCRemoteSwiftPackageReference "swift-issue-reporting" */;
+			productName = IssueReporting;
+		};
+		33B6A6181684BF2A96F44105 /* DependenciesMacros */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 6B2717B77D8A26F3058FD3BB /* XCRemoteSwiftPackageReference "swift-dependencies" */;
+			productName = DependenciesMacros;
+		};
+		34A0158EF5426136273D8E14 /* ConcurrencyExtras */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2AB9F208C4573F439C943A54 /* XCRemoteSwiftPackageReference "swift-concurrency-extras" */;
+			productName = ConcurrencyExtras;
+		};
+		3F532FE244CA9AB8B0623E32 /* ComposableArchitecture */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 89FA6652ADF39DF3D0E687D1 /* XCRemoteSwiftPackageReference "swift-composable-architecture" */;
+			productName = ComposableArchitecture;
+		};
+		60D0684284A0D2744704E261 /* CasePaths */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C77B53756B138DE94D4EA4A /* XCRemoteSwiftPackageReference "swift-case-paths" */;
+			productName = CasePaths;
+		};
+		6587551725A0D32D62B230AE /* CasePaths */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C77B53756B138DE94D4EA4A /* XCRemoteSwiftPackageReference "swift-case-paths" */;
+			productName = CasePaths;
+		};
+		750DF7C04205FA5983BAD0B5 /* ConcurrencyExtras */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2AB9F208C4573F439C943A54 /* XCRemoteSwiftPackageReference "swift-concurrency-extras" */;
+			productName = ConcurrencyExtras;
+		};
+		891219305FEDB835AC067447 /* Dependencies */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 6B2717B77D8A26F3058FD3BB /* XCRemoteSwiftPackageReference "swift-dependencies" */;
+			productName = Dependencies;
+		};
+		9349AD4DE7CF19F6016D2C5F /* CasePaths */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C77B53756B138DE94D4EA4A /* XCRemoteSwiftPackageReference "swift-case-paths" */;
+			productName = CasePaths;
+		};
+		95E32AC4B24DD02D28C16C78 /* IssueReporting */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 3E8AC5145D84FA6B76B64E16 /* XCRemoteSwiftPackageReference "swift-issue-reporting" */;
+			productName = IssueReporting;
+		};
+		A166041FCC08B2A5B87B824B /* ComposableArchitecture */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 89FA6652ADF39DF3D0E687D1 /* XCRemoteSwiftPackageReference "swift-composable-architecture" */;
+			productName = ComposableArchitecture;
+		};
+		BC8F7DA7DDB7F1F7B2C00980 /* ComposableArchitecture */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 89FA6652ADF39DF3D0E687D1 /* XCRemoteSwiftPackageReference "swift-composable-architecture" */;
+			productName = ComposableArchitecture;
+		};
+		DE737934E39F31776C47D5A0 /* Dependencies */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 6B2717B77D8A26F3058FD3BB /* XCRemoteSwiftPackageReference "swift-dependencies" */;
+			productName = Dependencies;
+		};
+		F630085FE78CA1A8C00E509C /* ConcurrencyExtras */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2AB9F208C4573F439C943A54 /* XCRemoteSwiftPackageReference "swift-concurrency-extras" */;
+			productName = ConcurrencyExtras;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 52FCE53707EB4366BAEFB31A /* Project object */;
 }
