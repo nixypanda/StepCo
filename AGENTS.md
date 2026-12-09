@@ -77,6 +77,8 @@ Recipes defined in the current `justfile`:
 
 The iOS build uses the generated `StepCo` scheme and builds into `.build/DerivedData`.
 
+The justfile resolves simulator names to UDIDs with `scripts/simulator_udid.py`. `xcodebuild` resolves `name=` against the latest installed runtime, and the iPhone 13 mini only exists on an older runtime, so name-only destinations fail. Pass the resolved ID to both `xcodebuild` and `simctl`.
+
 All `xcodebuild` calls pass `-skipMacroValidation -skipPackagePluginValidation` so TCA's macros and package plugins load without interactive validation.
 
 The watch build uses the `StepCoWatch` scheme with a generic destination (no simulator device needed) and its OWN derived-data folder:
