@@ -26,6 +26,7 @@ SCHEME = "StepCo"
 CONFIGURATION = "Release"
 DESTINATION = "generic/platform=iOS"
 TEAM = "CR2269QVDK"
+BUNDLE_ID = "com.nixypanda.StepCo"
 
 OUTPUT_DIR = ROOT / ".build" / "ipa"
 DERIVED_DATA = OUTPUT_DIR / "DerivedData"
@@ -33,6 +34,7 @@ ARCHIVE = OUTPUT_DIR / "StepCo.xcarchive"
 EXPORT_DIR = OUTPUT_DIR / "export"
 EXPORT_OPTIONS = OUTPUT_DIR / "ExportOptions.plist"
 IPA = OUTPUT_DIR / "StepCo.ipa"
+PROFILES_DIR = Path.home() / "Library/Developer/Xcode/UserData/Provisioning Profiles"
 
 DRY_RUN_ENV = "STEPCO_IOS_IPA_DRY_RUN"
 DEVELOPER_DIR_ENV = "STEPCO_XCODE_DEVELOPER_DIR"
@@ -145,6 +147,36 @@ def prepare_output(method: str) -> None:
     EXPORT_OPTIONS.write_bytes(plistlib.dumps(export_options(method)))
 
 
+def is_managed_app_profile(path: Path) -> bool:
+    """Whether Xcode created this profile for one of the StepCo targets."""
+    decoded = subprocess.run(
+        ["/usr/bin/security", "cms", "-D", "-i", str(path)],
+        capture_output=True,
+    )
+    try:
+        profile = plistlib.loads(decoded.stdout)
+    except (plistlib.InvalidFileException, ValueError):
+        return False
+    app_id = profile.get("Entitlements", {}).get("application-identifier", "")
+    prefix = f"{TEAM}.{BUNDLE_ID}"
+    return profile.get("IsXcodeManaged") is True and (
+        app_id == prefix or app_id.startswith(f"{prefix}.")
+    )
+
+
+def clear_cached_profiles() -> None:
+    """Make the archive step recreate the StepCo provisioning profiles.
+
+    Cached profiles go stale when a device is added to the team. The export
+    step then tries to repair them, which fails on Xcode 27.2 with "Unknown
+    value: DEVELOPMENT_MANAGED". The archive step recreates missing profiles
+    without that error.
+    """
+    for path in PROFILES_DIR.glob("*.mobileprovision"):
+        if is_managed_app_profile(path):
+            path.unlink()
+
+
 def run(command: list[str], dev_dir: str) -> None:
     subprocess.run(command, check=True, env=apple_env(dev_dir))
 
@@ -210,6 +242,7 @@ def main(argv: list[str] | None = None) -> int:
                 print("[dry-run]", " ".join(command))
             return 0
         prepare_output(export_method)
+        clear_cached_profiles()
         for command in commands:
             run(command, dev_dir)
         finalize_signed_export()

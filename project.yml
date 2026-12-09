@@ -157,6 +157,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.nixypanda.StepCo.watchkitapp
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Needed on watchOS < 26 to find the embedded libswiftCompatibilitySpan.dylib.
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
   StepCoWatchWidget:
     type: app-extension
     platform: watchOS

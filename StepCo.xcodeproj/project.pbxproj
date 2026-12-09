@@ -694,6 +694,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = StepCo/WatchApp/StepCoWatch.entitlements;
 				INFOPLIST_FILE = StepCo/WatchApp/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = com.nixypanda.StepCo.watchkitapp;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
@@ -789,6 +790,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = StepCo/WatchApp/StepCoWatch.entitlements;
 				INFOPLIST_FILE = StepCo/WatchApp/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = com.nixypanda.StepCo.watchkitapp;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;

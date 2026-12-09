@@ -49,6 +49,7 @@ nix run nixpkgs#just -- build
 nix run nixpkgs#just -- build-ios-ipa
 nix run nixpkgs#just -- dev-ios
 nix run nixpkgs#just -- dev-watch
+nix run nixpkgs#just -- dev-watch-device
 nix run nixpkgs#just -- dev-paired
 ```
 
@@ -64,6 +65,7 @@ Recipes defined in the current `justfile`:
 - `test-ios-unit`
 - `dev-ios`
 - `dev-watch`
+- `dev-watch-device`
 - `dev-paired`
 - `format`
 - `format-swift`
@@ -95,7 +97,11 @@ Do not use `-target ... -sdk watchsimulator`: target-based builds do not resolve
 
 `dev-watch` installs from `.build/DerivedDataWatch/Build/Products/Debug-watchsimulator/StepCoWatch.app`. `dev-paired` installs the watch app from `.build/DerivedData/Build/Products/Debug-watchsimulator/StepCoWatch.app` (built as a dependency of the iOS scheme), so keep it aligned with the iOS scheme build output.
 
-`build-ios-ipa` archives and exports a signed Release `.ipa` to `.build/ipa/StepCo.ipa` using automatic signing for team `CR2269QVDK`. It uses its own `.build/ipa/DerivedData` folder.
+`build-ios-ipa` archives and exports a signed Release `.ipa` to `.build/ipa/StepCo.ipa` using automatic signing for team `CR2269QVDK`. It uses its own `.build/ipa/DerivedData` folder. The script first clears StepCo's cached Xcode-managed provisioning profiles, because the export step cannot repair profiles that predate a newly registered device (`Unknown value: DEVELOPMENT_MANAGED`).
+
+`dev-watch-device` builds into `.build/DerivedDataWatchDevice`, then installs and launches on the paired physical Apple Watch with retries (`scripts/install_watch.py`).
+
+`StepCoWatch` sets `LD_RUNPATH_SEARCH_PATHS` to include `@executable_path/Frameworks`. Without it the app crashes at launch on watchOS versions before 26, which need the embedded `libswiftCompatibilitySpan.dylib`.
 
 ## Swift Package Linking
 

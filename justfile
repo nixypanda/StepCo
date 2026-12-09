@@ -10,6 +10,7 @@ ios_scheme := "StepCo"
 watch_scheme := "StepCoWatch"
 ios_derived_data := ".build/DerivedData"
 watch_derived_data := ".build/DerivedDataWatch"
+watch_device_derived_data := ".build/DerivedDataWatchDevice"
 developer_dir := `xcode-select -p`
 
 # Resolve simulators to UDIDs: xcodebuild resolves name=... against the latest
@@ -96,6 +97,23 @@ dev-watch: build-watch
     just open-simulator
     xcrun simctl install "{{watch_simulator_id}}" "{{watch_derived_data}}/Build/Products/Debug-watchsimulator/StepCoWatch.app"
     xcrun simctl launch "{{watch_simulator_id}}" com.nixypanda.StepCo.watchkitapp
+
+# Build, install, and launch the watch app on a paired physical Apple Watch.
+dev-watch-device:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    python3 scripts/install_watch.py --find
+    # The generic destination keeps the build independent of the Wi-Fi link.
+    xcodebuild build \
+      -project "{{project}}" \
+      -scheme "{{watch_scheme}}" \
+      -configuration Debug \
+      -destination "generic/platform=watchOS" \
+      -derivedDataPath "{{watch_device_derived_data}}" \
+      -skipMacroValidation \
+      -skipPackagePluginValidation \
+      -allowProvisioningUpdates
+    python3 scripts/install_watch.py --app "{{watch_device_derived_data}}/Build/Products/Debug-watchos/StepCoWatch.app"
 
 # Pair, boot, install, and launch the iPhone mini and watch.
 dev-paired: build-ios

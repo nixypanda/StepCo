@@ -35,6 +35,16 @@ The default export method is `debugging`. Use
 distribution, or `--dry-run` to inspect the commands without building. Output
 is written to `.build/ipa/StepCo.ipa`.
 
+## Run on a real Apple Watch
+
+```sh
+nix run nixpkgs#just -- dev-watch-device
+```
+
+The watch must be paired in Device Hub with Developer Mode on. Keep it awake, near
+the Mac, and on the same Wi-Fi. If it keeps failing to connect, turn off Bluetooth
+in the iPhone's Settings during the install.
+
 After generating, open `StepCo.xcodeproj`, set your development team, and enable these capabilities for the matching bundle identifiers:
 
 - HealthKit for `StepCo` and `StepCoWatch`
