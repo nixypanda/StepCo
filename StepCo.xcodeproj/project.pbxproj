@@ -13,6 +13,7 @@
 		0875F528B554B52383CD3700 /* ConcurrencyExtras in Frameworks */ = {isa = PBXBuildFile; productRef = 750DF7C04205FA5983BAD0B5 /* ConcurrencyExtras */; };
 		08CF7E1E04B44B5079E42690 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61680140718F04D46C41334D /* Settings.swift */; };
 		0AB2D24766C7A3899BF2F994 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61680140718F04D46C41334D /* Settings.swift */; };
+		13A240AFCE24EEC96ADB72F7 /* SettingsViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4305B2AD325ADB47C53FE79 /* SettingsViewTests.swift */; };
 		1714FF9FBD3513CE98F087CF /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13C7A1C4B5968F5BAB76053E /* Models.swift */; };
 		1AC9E115B339E27867BCFB55 /* StepsFeatureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E490718F57C1DEF9E3FBAF2 /* StepsFeatureTests.swift */; };
 		1D548EFA33B4B812A791683B /* SettingsStorageClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37BD46330BB266936B3E69DF /* SettingsStorageClient.swift */; };
@@ -190,6 +191,7 @@
 		D0FBAFD997B6EAC8D823CEED /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		D5386535CE668815DA9A48AA /* StepCoWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = StepCoWatch.entitlements; sourceTree = "<group>"; };
 		E0E7943682EB1B2928AADDF0 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		E4305B2AD325ADB47C53FE79 /* SettingsViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewTests.swift; sourceTree = "<group>"; };
 		ED73360CF04CAEF201DC9247 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
 		F421D6130C857C1CF30F9B4E /* StepCo.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = StepCo.entitlements; sourceTree = "<group>"; };
 		F8B50B52FF848E1CF3461325 /* SettingsFeatureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsFeatureTests.swift; sourceTree = "<group>"; };
@@ -261,6 +263,7 @@
 				F8B50B52FF848E1CF3461325 /* SettingsFeatureTests.swift */,
 				39D2903392D8B82483EA1659 /* SettingsStorageClientTests.swift */,
 				ACBEBCDA62D73B023F645BC5 /* SettingsSyncClientTests.swift */,
+				E4305B2AD325ADB47C53FE79 /* SettingsViewTests.swift */,
 				FB60673592AFC7FD741F46F5 /* StepDataClientTests.swift */,
 				365B6BA56D87905C50DACCED /* StepDataServiceTests.swift */,
 				836BDA41928F1345596C545A /* StepSettingsHistoryTests.swift */,
@@ -573,6 +576,7 @@
 				E73955C910832CD4F91532FF /* SettingsFeatureTests.swift in Sources */,
 				89EA71CE5DF735A4DE20B518 /* SettingsStorageClientTests.swift in Sources */,
 				D96D5651B3D9CFC9D01D1C3E /* SettingsSyncClientTests.swift in Sources */,
+				13A240AFCE24EEC96ADB72F7 /* SettingsViewTests.swift in Sources */,
 				7E3601D1FF3E629B53348131 /* StepDataClientTests.swift in Sources */,
 				77BD253A1A2A93669BB86BAD /* StepDataServiceTests.swift in Sources */,
 				94E5A71B575CBD4973619879 /* StepSettingsHistoryTests.swift in Sources */,

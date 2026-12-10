@@ -4,15 +4,21 @@ import SwiftUI
 struct SettingsView: View {
   let store: StoreOf<SettingsFeature>
 
-  @State private var targetSteps = StepSettingsHistory.defaultTargetSteps
   @State private var isHistoryExpanded = false
+
+  private var targetSteps: Binding<Int> {
+    Binding(
+      get: { store.state.targetSteps(now: Date(), calendar: .current) },
+      set: { store.send(.targetStepsChanged($0)) }
+    )
+  }
 
   var body: some View {
     NavigationStack {
       Form {
         Section {
-          Stepper(value: $targetSteps, in: 1_000...50_000, step: 500) {
-            LabeledContent("Target steps", value: "\(targetSteps.stepText)")
+          Stepper(value: targetSteps, in: 1_000...50_000, step: 500) {
+            LabeledContent("Target steps", value: "\(targetSteps.wrappedValue.stepText)")
           }
         }
 
@@ -35,12 +41,6 @@ struct SettingsView: View {
         }
       }
       .navigationTitle("Settings")
-      .onAppear {
-        targetSteps = store.state.targetSteps(now: Date(), calendar: .current)
-      }
-      .onChange(of: targetSteps) { _, newValue in
-        store.send(.targetStepsChanged(newValue))
-      }
     }
   }
 }

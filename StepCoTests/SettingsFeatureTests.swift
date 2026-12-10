@@ -63,6 +63,30 @@ final class SettingsFeatureTests: XCTestCase {
     }
   }
 
+  private func makeRelaunchStore(
+    now: Date,
+    storage: SettingsStorageClient,
+    box: AsyncStreamBox<SettingsSyncEvent>,
+    publishCalls: LockIsolated<[[StepSettingsSnapshot]]>
+  ) -> TestStore<SettingsFeature.State, SettingsFeature.Action> {
+    let calendar = calendar
+    return TestStore(initialState: SettingsFeature.State()) {
+      SettingsFeature()
+    } withDependencies: { dependencies in
+      dependencies.calendar = calendar
+      dependencies.date.now = now
+      dependencies.stepData.requestAuthorization = {}
+      dependencies.stepData.summaries = { _, _, _ in [] }
+      dependencies.stepData.observeChanges = { AsyncThrowingStream { _ in } }
+      dependencies.snapshotCache.save = { _, _ in }
+      dependencies.settingsStorage = storage
+      dependencies.settingsSync.events = { box.make() }
+      dependencies.settingsSync.publish = { history in
+        publishCalls.withValue { $0.append(history) }
+      }
+    }
+  }
+
   private func recorders() -> (
     saveCalls: LockIsolated<[[StepSettingsSnapshot]]>,
     publishCalls: LockIsolated<[[StepSettingsSnapshot]]>
@@ -73,8 +97,8 @@ final class SettingsFeatureTests: XCTestCase {
     )
   }
 
-  // MUTATION: nil storage falls back to `[]` or a single hardcoded snap instead
-  // of `defaultHistory` (expected-value mismatch), or load persists defaults.
+  // MUTATION: nil storage falls back to something other than `defaultHistory`,
+  // `.task` does not persist the normalized default exactly once, or `.task` publishes.
   func testTaskUsesDefaultHistoryWhenStorageIsEmpty() async throws {
     let now0 = try makeDate(year: 2026, month: 5, day: 20, hour: 12)
     let expected = StepSettingsHistory.normalized(
@@ -87,11 +111,50 @@ final class SettingsFeatureTests: XCTestCase {
 
     await store.send(.task) { $0.history = expected }
     await store.receive(.delegate(.loaded(expected)))
-    XCTAssertTrue(saveCalls.value.isEmpty)
+    XCTAssertEqual(saveCalls.value, [expected])
     XCTAssertTrue(publishCalls.value.isEmpty)
 
     box.finishAll()
     await store.finish()
+  }
+
+  // MUTATION: `.task` does not persist the normalized default on first launch,
+  // so a next-day relaunch recomputes a shifted default instead of loading it.
+  func testDefaultHistoryPersistedOnFirstLaunchIsLoadedUnchangedOnNextDayRelaunch() async throws {
+    let suiteName = "com.nixypanda.StepCo.SettingsFeatureRelaunchTests.\(UUID().uuidString)"
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+    defer { defaults.removePersistentDomain(forName: suiteName) }
+    let storage = SettingsStorageClient.live(defaults: defaults)
+    XCTAssertNil(storage.load())
+
+    let dayN = try makeDate(year: 2026, month: 5, day: 20, hour: 12)
+    let dayNPlus1 = try makeDate(year: 2026, month: 5, day: 21, hour: 12)
+    let expected = StepSettingsHistory.normalized(
+      StepSettingsHistory.defaultHistory(now: dayN, calendar: calendar), calendar: calendar)
+    let publishCalls = LockIsolated<[[StepSettingsSnapshot]]>([])
+
+    let firstBox = AsyncStreamBox<SettingsSyncEvent>()
+    let firstStore = makeRelaunchStore(
+      now: dayN, storage: storage, box: firstBox, publishCalls: publishCalls)
+    await firstStore.send(.task) { $0.history = expected }
+    await firstStore.receive(.delegate(.loaded(expected)))
+    XCTAssertEqual(storage.load(), expected)
+    firstBox.finishAll()
+    await firstStore.finish()
+
+    let secondBox = AsyncStreamBox<SettingsSyncEvent>()
+    let secondStore = makeRelaunchStore(
+      now: dayNPlus1, storage: storage, box: secondBox, publishCalls: publishCalls)
+    await secondStore.send(.task) { $0.history = expected }
+    await secondStore.receive(.delegate(.loaded(expected)))
+    XCTAssertEqual(storage.load(), expected)
+    let firstEntry = try XCTUnwrap(expected.first)
+    XCTAssertEqual(
+      secondStore.state.targetSteps(now: firstEntry.effectiveDate, calendar: calendar),
+      firstEntry.targetSteps)
+    XCTAssertTrue(publishCalls.value.isEmpty)
+    secondBox.finishAll()
+    await secondStore.finish()
   }
 
   // MUTATION: edit does not persist, does not publish, or emits `loaded` —
@@ -284,7 +347,7 @@ final class SettingsFeatureTests: XCTestCase {
   }
 
   // Plan 2 P1 variant: MUTATION: `.task` keeps the first duplicate-day entry
-  // (9_000) instead of the last stored one (9_500), or persists on load.
+  // (9_000) instead of the last stored one (9_500), or persists when a stored history is present.
   func testTaskLoadsStoredHistoryWithDuplicateDayKeepsLastEntry() async throws {
     let stored = [
       try snap(year: 2026, month: 5, day: 10, targetSteps: 9_000),

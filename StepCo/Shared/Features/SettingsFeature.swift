@@ -63,12 +63,17 @@ struct SettingsFeature {
     Reduce { state, action in
       switch action {
       case .task:
+        let storedHistory = settingsStorage.load()
         let loadedHistory = StepSettingsHistory.normalized(
-          settingsStorage.load()
-            ?? StepSettingsHistory.defaultHistory(now: now, calendar: calendar),
+          storedHistory ?? StepSettingsHistory.defaultHistory(now: now, calendar: calendar),
           calendar: calendar
         )
         state.history = loadedHistory
+
+        // Persist the default so the install date stays fixed across launches.
+        if storedHistory == nil {
+          settingsStorage.save(loadedHistory)
+        }
 
         let events = settingsSync.events
         return .concatenate(
