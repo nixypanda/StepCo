@@ -13,10 +13,10 @@ struct DashboardView: View {
           RecentDaysSection(summary: recentDays)
         }
 
-        if let errorMessage = store.errorMessage {
+        if let error = store.error {
           ContentUnavailableView(
             "Health data unavailable", systemImage: "heart.text.square",
-            description: Text(errorMessage))
+            description: Text(error.displayMessage))
         }
       }
       .padding()
@@ -35,13 +35,13 @@ struct DashboardView: View {
     }
   }
 
-  private var recentDays: RecentDaysSummary {
-    RecentDaysSummary(days: store.days)
+  private var recentDays: RecentDaysProjection {
+    RecentDaysProjection(days: store.days)
   }
 }
 
 private struct TodaySummaryCard: View {
-  let summary: DayStepSummary
+  let summary: DailyActivity
   let lastUpdated: Date?
 
   var body: some View {
@@ -56,7 +56,7 @@ private struct TodaySummaryCard: View {
       ProgressView(
         value: summary.progress,
         label: { Text("Daily target") },
-        currentValueLabel: { Text("\(summary.goal.stepText) steps") }
+        currentValueLabel: { Text("\(summary.goal.targetSteps.stepText) steps") }
       )
       .stepTint(summary.level)
       .controlSize(.large)
@@ -79,7 +79,7 @@ private struct TodaySummaryCard: View {
 }
 
 private struct RecentDaysSection: View {
-  let summary: RecentDaysSummary
+  let summary: RecentDaysProjection
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
@@ -110,7 +110,7 @@ private struct RecentDaysSection: View {
 private struct WeeklyTargetSummary: View {
   let target: Int
   let percent: Int
-  let level: StepGoalLevel
+  let level: GoalLevel
 
   var body: some View {
     VStack(alignment: .trailing, spacing: 4) {
@@ -133,7 +133,7 @@ private struct WeeklyTargetSummary: View {
 }
 
 private struct RecentDayItem: View {
-  let day: DayStepSummary
+  let day: DailyActivity
   let maximumSteps: Int
 
   var body: some View {
@@ -157,7 +157,7 @@ private struct RecentDayItem: View {
         }
       }
 
-      Text(StepFormatters.weekdaySymbol.string(from: day.date))
+      Text(StepFormatters.weekdaySymbol.string(from: day.day.date))
         .font(.caption)
         .foregroundStyle(.secondary)
         .lineLimit(1)
@@ -180,18 +180,26 @@ private struct RecentDayItem: View {
     store: Store(initialState: previewStepsState()) {
       StepsFeature()
     } withDependencies: {
-      $0.stepData = .previewValue
+      $0.activity = .previewValue
       $0.snapshotCache = .previewValue
     }
   )
 }
 
 private func previewStepsState() -> StepsFeature.State {
-  var state = StepsFeature.State()
-  state.days = [
-    DayStepSummary(date: .now, steps: 5_500, distanceKilometers: 4.12, goal: 7_500)
+  let now = Date()
+  let today = DailyActivity(
+    day: CalendarDay(now),
+    steps: 5_500,
+    distanceKilometers: 4.12,
+    goal: .defaultGoal
+  )
+  var state = StepsFeature.State(today: today)
+  state.rawDays = [
+    RawDailyActivity(
+      day: today.day, steps: today.steps, distanceKilometers: today.distanceKilometers)
   ]
-  state.today = state.days[0]
-  state.lastUpdated = .now
+  state.days = [today]
+  state.lastUpdated = now
   return state
 }

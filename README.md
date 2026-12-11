@@ -60,4 +60,4 @@ After generating, open `StepCo.xcodeproj`, set your development team, and enable
 - HealthKit for `StepCo` and `StepCoWatch`
 - App Groups using `group.com.nixypanda.StepCo` for all targets
 
-The current folder did not have an Xcode project or project generator installed, so the source tree and manifest are checked in directly.
+The Xcode project is generated from `project.yml` with XcodeGen (`nix run nixpkgs#just -- generate`); edit `project.yml`, not the generated project.

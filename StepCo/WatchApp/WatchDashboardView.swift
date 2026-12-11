@@ -41,13 +41,26 @@ struct WatchDashboardView: View {
 
 #Preview {
   WatchDashboardView(
-    store: Store(initialState: AppFeature.State()) {
+    store: Store(initialState: previewAppState()) {
       AppFeature()
     } withDependencies: {
-      $0.stepData = .previewValue
+      $0.activity = .previewValue
       $0.settingsStorage = .previewValue
       $0.snapshotCache = .previewValue
       $0.settingsSync = .previewValue
     }
   )
+}
+
+private func previewAppState() -> AppFeature.State {
+  let now = Date()
+  let history = GoalHistory.defaultInitial(now: now, calendar: .current)
+  let currentGoal = history.current(now: now, calendar: .current).goal
+  return AppFeature.State(
+    settings: SettingsFeature.State(history: history, currentGoal: currentGoal),
+    steps: StepsFeature.State(
+      goalHistory: history,
+      today: DailyActivity(
+        day: CalendarDay(now, calendar: .current), steps: 0, distanceKilometers: 0,
+        goal: currentGoal)))
 }

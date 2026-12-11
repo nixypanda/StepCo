@@ -1,9 +1,8 @@
+import ComposableArchitecture
 import SwiftUI
 
 struct CalendarView: View {
-  let days: [DayStepSummary]
-  let loadMoreHistory: () -> Void
-  private let calendar = Calendar.current
+  let store: StoreOf<StepsFeature>
 
   var body: some View {
     NavigationStack {
@@ -13,7 +12,7 @@ struct CalendarView: View {
             MonthSection(summary: month)
               .task(id: month.month) {
                 guard month.month == months.last?.month else { return }
-                loadMoreHistory()
+                store.send(.loadMoreHistory)
               }
           }
         }
@@ -23,20 +22,22 @@ struct CalendarView: View {
     }
   }
 
-  private var months: [MonthlyStepSummary] {
-    MonthlyStepSummary.summaries(from: days, calendar: calendar)
+  private var months: [MonthlyActivity] {
+    MonthlyActivity.summaries(from: store.days)
   }
 }
 
 private struct MonthSection: View {
-  let summary: MonthlyStepSummary
+  let summary: MonthlyActivity
 
   private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 7)
 
   var body: some View {
+    let weekdaySymbols = summary.weekdaySymbols()
+
     VStack(alignment: .leading, spacing: 12) {
       HStack {
-        Text(StepFormatters.monthTitle.string(from: summary.month))
+        Text(StepFormatters.monthTitle.string(from: summary.month.date))
           .font(.headline)
         Spacer()
         Text("\(summary.totalSteps.stepText) steps")
@@ -44,14 +45,14 @@ private struct MonthSection: View {
       }
 
       LazyVGrid(columns: columns, spacing: 14) {
-        ForEach(summary.weekdaySymbols.indices, id: \.self) { index in
-          Text(summary.weekdaySymbols[index])
+        ForEach(weekdaySymbols.indices, id: \.self) { index in
+          Text(weekdaySymbols[index])
             .font(.caption)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity)
         }
 
-        ForEach(0..<summary.leadingBlankCount, id: \.self) { _ in
+        ForEach(0..<summary.leadingBlankCount(), id: \.self) { _ in
           Color.clear
             .frame(height: 42)
         }
@@ -64,7 +65,7 @@ private struct MonthSection: View {
               .minimumScaleFactor(0.7)
               .lineLimit(1)
 
-            Text(StepFormatters.dayNumber.string(from: day.date))
+            Text(StepFormatters.dayNumber.string(from: day.day.date))
               .font(.caption2)
               .foregroundStyle(.secondary)
           }
@@ -78,5 +79,12 @@ private struct MonthSection: View {
 }
 
 #Preview {
-  CalendarView(days: [], loadMoreHistory: {})
+  CalendarView(
+    store: Store(initialState: StepsFeature.State()) {
+      StepsFeature()
+    } withDependencies: {
+      $0.activity = .previewValue
+      $0.snapshotCache = .previewValue
+    }
+  )
 }

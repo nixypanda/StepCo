@@ -8,7 +8,7 @@ struct SettingsView: View {
 
   private var targetSteps: Binding<Int> {
     Binding(
-      get: { store.state.targetSteps(now: Date(), calendar: .current) },
+      get: { store.currentTargetSteps },
       set: { store.send(.targetStepsChanged($0)) }
     )
   }
@@ -17,7 +17,7 @@ struct SettingsView: View {
     NavigationStack {
       Form {
         Section {
-          Stepper(value: targetSteps, in: 1_000...50_000, step: 500) {
+          Stepper(value: targetSteps, in: StepGoal.validRange, step: 500) {
             LabeledContent("Target steps", value: "\(targetSteps.wrappedValue.stepText)")
           }
         }
@@ -25,8 +25,8 @@ struct SettingsView: View {
         Section {
           DisclosureGroup(isExpanded: $isHistoryExpanded) {
             VStack(spacing: 12) {
-              ForEach(store.state.displayHistory()) { period in
-                StepSettingsHistoryRow(period: period)
+              ForEach(store.state.displayPeriods()) { period in
+                GoalPeriodRow(period: period)
               }
             }
             .padding(.vertical, 6)
@@ -45,15 +45,15 @@ struct SettingsView: View {
   }
 }
 
-private struct StepSettingsHistoryRow: View {
-  let period: StepSettingsPeriod
+private struct GoalPeriodRow: View {
+  let period: GoalPeriod
 
   var body: some View {
     HStack(alignment: .firstTextBaseline) {
       VStack(alignment: .leading, spacing: 2) {
         Text(title)
           .font(.subheadline)
-        Text("\(period.targetSteps.stepText) steps")
+        Text("\(period.goal.targetSteps.stepText) steps")
           .font(.caption)
           .foregroundStyle(.secondary)
       }
@@ -73,24 +73,18 @@ private struct StepSettingsHistoryRow: View {
       return "Current"
     }
 
-    let end = period.endDate.map(Self.formattedDate) ?? "Current"
+    let end = period.endDate.map { Self.formattedDate($0.date) } ?? "Current"
 
     guard let startDate = period.startDate else {
       return "Before \(end)"
     }
 
-    return "\(Self.formattedDate(startDate)) to \(end)"
+    return "\(Self.formattedDate(startDate.date)) to \(end)"
   }
 
   private static func formattedDate(_ date: Date) -> String {
-    dateFormatter.string(from: date)
+    StepFormatters.dayMonth.string(from: date)
   }
-
-  private static let dateFormatter: DateFormatter = {
-    let formatter = DateFormatter()
-    formatter.dateFormat = "d MMM"
-    return formatter
-  }()
 }
 
 #Preview {
@@ -105,7 +99,9 @@ private struct StepSettingsHistoryRow: View {
 }
 
 private func previewSettingsState() -> SettingsFeature.State {
-  var state = SettingsFeature.State()
-  state.history = StepSettingsHistory.defaultHistory(now: .now, calendar: .current)
-  return state
+  let now = Date()
+  let history = GoalHistory.defaultInitial(now: now, calendar: .current)
+  return SettingsFeature.State(
+    history: history,
+    currentGoal: history.current(now: now, calendar: .current).goal)
 }

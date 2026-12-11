@@ -13,18 +13,18 @@ struct StepCoWidgetProvider: TimelineProvider {
 
   func getSnapshot(in context: Context, completion: @escaping (StepCoWidgetEntry) -> Void) {
     completion(
-      StepCoWidgetEntry(date: Date(), snapshot: StepSnapshotCache.load() ?? sampleSnapshot))
+      StepCoWidgetEntry(date: Date(), snapshot: WidgetSnapshotStore.live.load() ?? sampleSnapshot))
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<StepCoWidgetEntry>) -> Void)
   {
-    let entry = StepCoWidgetEntry(date: Date(), snapshot: StepSnapshotCache.load())
+    let entry = StepCoWidgetEntry(date: Date(), snapshot: WidgetSnapshotStore.live.load())
     let next = Calendar.current.date(byAdding: .minute, value: 30, to: Date()) ?? Date()
     completion(Timeline(entries: [entry], policy: .after(next)))
   }
 
   private var sampleSnapshot: CachedStepSnapshot {
-    StepDemoData.sampleSnapshot()
+    DemoSample.snapshot()
   }
 }
 

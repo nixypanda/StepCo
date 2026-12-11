@@ -31,7 +31,10 @@ targets:
     platform: iOS
     sources:
       - StepCo/App
-      - StepCo/Shared
+      - StepCo/Core
+      - StepCo/Application
+      - StepCo/Infrastructure
+      - StepCo/Presentation
     resources:
       - StepCo/App/Assets.xcassets
     info:
@@ -99,10 +102,11 @@ targets:
     platform: iOS
     sources:
       - StepCoWidget
-      - StepCo/Shared/Models.swift
-      - StepCo/Shared/Settings.swift
-      - StepCo/Shared/StepData.swift
-      - StepCo/Shared/Cache.swift
+      - StepCo/Core
+      - StepCo/Presentation
+      - StepCo/Infrastructure/WidgetSnapshotStore.swift
+      - StepCo/Infrastructure/AppGroupProvider.swift
+      - StepCo/Infrastructure/DemoSample.swift
     info:
       path: StepCoWidget/Info.plist
       properties:
@@ -122,7 +126,10 @@ targets:
     platform: watchOS
     sources:
       - StepCo/WatchApp
-      - StepCo/Shared
+      - StepCo/Core
+      - StepCo/Application
+      - StepCo/Infrastructure
+      - StepCo/Presentation
     resources:
       - StepCo/WatchApp/Assets.xcassets
     info:
@@ -164,10 +171,11 @@ targets:
     platform: watchOS
     sources:
       - StepCoWatchWidget
-      - StepCo/Shared/Models.swift
-      - StepCo/Shared/Settings.swift
-      - StepCo/Shared/StepData.swift
-      - StepCo/Shared/Cache.swift
+      - StepCo/Core
+      - StepCo/Presentation
+      - StepCo/Infrastructure/WidgetSnapshotStore.swift
+      - StepCo/Infrastructure/AppGroupProvider.swift
+      - StepCo/Infrastructure/DemoSample.swift
     info:
       path: StepCoWatchWidget/Info.plist
       properties:

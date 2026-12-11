@@ -13,19 +13,20 @@ struct StepCoWatchWidgetProvider: TimelineProvider {
 
   func getSnapshot(in context: Context, completion: @escaping (StepCoWatchWidgetEntry) -> Void) {
     completion(
-      StepCoWatchWidgetEntry(date: Date(), snapshot: StepSnapshotCache.load() ?? sampleSnapshot))
+      StepCoWatchWidgetEntry(
+        date: Date(), snapshot: WidgetSnapshotStore.live.load() ?? sampleSnapshot))
   }
 
   func getTimeline(
     in context: Context, completion: @escaping (Timeline<StepCoWatchWidgetEntry>) -> Void
   ) {
-    let entry = StepCoWatchWidgetEntry(date: Date(), snapshot: StepSnapshotCache.load())
+    let entry = StepCoWatchWidgetEntry(date: Date(), snapshot: WidgetSnapshotStore.live.load())
     let next = Calendar.current.date(byAdding: .minute, value: 30, to: Date()) ?? Date()
     completion(Timeline(entries: [entry], policy: .after(next)))
   }
 
   private var sampleSnapshot: CachedStepSnapshot {
-    StepDemoData.sampleSnapshot()
+    DemoSample.snapshot()
   }
 }
 
@@ -35,7 +36,12 @@ struct StepCoWatchWidgetView: View {
   var body: some View {
     let summary =
       entry.snapshot?.today
-      ?? DayStepSummary(date: Date(), steps: 0, distanceKilometers: 0, goal: 7_500)
+      ?? DailyActivity(
+        day: CalendarDay(Date()),
+        steps: 0,
+        distanceKilometers: 0,
+        goal: .defaultGoal
+      )
 
     Gauge(
       value: summary.progress,

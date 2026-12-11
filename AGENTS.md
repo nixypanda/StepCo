@@ -20,20 +20,26 @@ Source layout:
 
 - `StepCo/App`: iOS SwiftUI app views and app entry point
 - `StepCo/WatchApp`: watchOS SwiftUI app views and app entry point
-- `StepCo/Shared`: shared app/watch/widget model, settings history, HealthKit, tint, and cache code
-- `StepCo/Shared/Features`: TCA reducers
-- `StepCo/Shared/Clients`: TCA dependency clients
+- `StepCo/Core`: pure domain model (goal history, daily activity, projections, typed errors); compiled into the app, watch, and widget targets
+- `StepCo/Application/Ports`: port protocols (`ActivitySource`, `GoalHistoryRepository`, `GoalSyncSource`, `WidgetSnapshotStoring`)
+- `StepCo/Application/Clients`: TCA `@DependencyClient` adapters over the ports (`\.activity`, `\.settingsStorage`, `\.settingsSync`, `\.snapshotCache`)
+- `StepCo/Application/Features`: TCA reducers (`AppFeature`, `SettingsFeature`, `StepsFeature`)
+- `StepCo/Infrastructure`: concrete adapters (HealthKit/demo activity sources, `UserDefaults` goal repository + codec, WatchConnectivity sync, app-group widget snapshot store, demo samples)
+- `StepCo/Presentation`: formatting and color helpers shared by app/watch/widgets
 - `StepCoWidget`: iOS WidgetKit widget
 - `StepCoWatchWidget`: watchOS WidgetKit widget/complication
 - `StepCoTests`: XCTest + TCA `TestStore` coverage for shared behavior
 
 Architecture:
 
+- Layering: `Core` (pure domain, Foundation only — no SwiftUI/TCA/HealthKit/WatchConnectivity/UserDefaults); `Application` (ports, clients, features) and `Infrastructure` (concrete adapters, must not import TCA) depend on Core; `Presentation` (formatting/colors) depends on Core only; app/watch views and widgets sit on top. Infrastructure implements the Application ports; Clients adapt ports to TCA dependencies.
 - The app uses The Composable Architecture (TCA 1.26.2). One `AppFeature` reducer is shared by the iOS app and the watch app, and composes `SettingsFeature` and `StepsFeature`.
-- Views receive a `StoreOf<...>` (scoped for child views), read state through the store, and send actions to it. Reducers own all state changes and effects.
-- Side effects go through `@Dependency` clients: `\.stepData`, `\.settingsStorage`, `\.snapshotCache`, `\.settingsSync`. Each client is a struct of `@Sendable` closures conforming to `DependencyKey`, with live and preview values.
-- `StepCo/Shared/Settings.swift` holds pure settings-history logic (`StepSettingsHistory`); it is shared with the widgets.
-- Files compiled into the widget targets must NOT import TCA: `StepCo/Shared/Models.swift`, `Settings.swift`, `StepData.swift`, `Cache.swift`. Keep them TCA-free and compiling standalone with only each other.
+- Views receive a `StoreOf<...>` (scoped for child views), read state through the store, and send actions to it. Reducers own all state changes and effects; views do not call `Date()`/`Calendar.current` for goal or period computation (they use `SettingsFeature.State.currentTargetSteps` / `displayPeriods()`).
+- Side effects go through `@Dependency` clients: `\.activity`, `\.settingsStorage`, `\.settingsSync`, `\.snapshotCache`. Each client is a struct of `@Sendable` closures conforming to `DependencyKey`, with live and preview values.
+- Composition-root seeding: both `@main` apps seed `SettingsFeature.State` and `StepsFeature.State` from `UserDefaultsGoalRepository.live.loadOrSeed()` at launch (capturing one `now` in `makeStore()`), so `currentGoal`/`today` are correct before the first `task`; the reducer still reloads via `\.settingsStorage` on `task` and recomputes with `@Dependency(\.date.now)`/`\.calendar` thereafter. State inits take explicit seeded values (no wall-clock reads).
+- Core APIs default calendar params to `.current` for shell/preview callers; Application reducers must pass injected calendar (they do).
+- Goal changes re-enrich without refetch: `SettingsFeature` forwards `historyChanged` to `StepsFeature`, which re-applies `GoalHistory` to retained `RawDailyActivity` via `GoalApplicator.enrich` and saves a fresh widget snapshot; there is no HealthKit refetch on goal change.
+- Widget targets compile only: their own source dir, `StepCo/Core`, `StepCo/Presentation`, and explicitly `StepCo/Infrastructure/WidgetSnapshotStore.swift`, `AppGroupProvider.swift`, `DemoSample.swift`. They must NOT import TCA (nor pull in Application/Infrastructure files beyond those three).
 - Swift language mode is 5.9.
 
 ## Commands
@@ -139,13 +145,13 @@ HealthKit is used for:
 - `stepCount`
 - `distanceWalkingRunning`
 
-`StepDataClient` wraps HealthKit on device and `DemoStepDataService` on simulator.
+`ActivityClient` (live via `ActivitySourceFactory`) wraps `HealthKitActivitySource` on device and `DemoActivitySource` on simulator; both return `RawDailyActivity` and `GoalApplicator` enriches them with the `GoalHistory` goal active on each day. Errors reach state as typed `StepTrackingError` (`healthDataUnavailable` / `authorizationDenied` / `unknown(String)`), displayed via `StepTrackingError.displayMessage`.
 
-Settings are historical. Changing target steps applies from today forward; past days use the settings snapshot active on that day.
+Settings are historical (`GoalHistory` of `GoalSnapshot`s in Core). Changing target steps applies from today forward via `GoalHistory.updating(goal:now:calendar:)`; past days use the goal snapshot active on that day. Persistence is `UserDefaultsGoalRepository` + `GoalHistoryCodec` (legacy `[{effectiveDate, targetSteps}]` payloads still decode as a fallback); watch sync carries the same `GoalHistory` via `WatchConnectivityGoalSync` (`GoalSyncEvent.received`/`activated`).
 
-Widgets read the latest cached `CachedStepSnapshot` from app group `group.com.nixypanda.StepCo`.
-GatePass re-signing renames that group to `group.com.nixypanda.StepCo.<TEAM>`, so `AppGroup` in `Cache.swift` resolves the name at runtime. Never hardcode the group name in Swift code. GatePass installs also need an IPA built with `build-ios-ipa --no-watch`.
-Widget reloads are throttled during live updates with a 60-second interval unless a refresh forces a reload.
+Widgets read the latest cached `CachedStepSnapshot` (with a legacy-shape decode fallback in `WidgetSnapshotStore`) from app group `group.com.nixypanda.StepCo`.
+GatePass re-signing renames that group to `group.com.nixypanda.StepCo.<TEAM>`, so `AppGroup` (Core) resolved through `AppGroupProvider` at access time resolves the name at runtime. Never hardcode the group name in Swift code. GatePass installs also need an IPA built with `build-ios-ipa --no-watch`.
+Widget reloads are throttled during live updates with a 60-second interval (`WidgetReloadPolicy`) unless a refresh forces a reload.
 
 ## Known Caveats
 
