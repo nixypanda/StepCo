@@ -7,10 +7,15 @@ struct DashboardView: View {
   var body: some View {
     NavigationStack {
       VStack(alignment: .leading, spacing: 28) {
-        TodaySummaryCard(summary: store.today, lastUpdated: store.lastUpdated)
+        if store.showsActivityPlaceholder {
+          TodaySummarySkeleton()
+          RecentDaysSkeleton()
+        } else {
+          TodaySummaryCard(summary: store.today, lastUpdated: store.lastUpdated)
 
-        if !recentDays.days.isEmpty {
-          RecentDaysSection(summary: recentDays)
+          if !recentDays.days.isEmpty {
+            RecentDaysSection(summary: recentDays)
+          }
         }
 
         if let error = store.error {
@@ -82,6 +87,42 @@ private struct TodaySummaryCard: View {
   }
 }
 
+private struct TodaySummarySkeleton: View {
+  var body: some View {
+    VStack(alignment: .leading, spacing: 18) {
+      SkeletonBlock(width: 28, height: 28)
+
+      Text("00,000 steps")
+        .font(.system(.largeTitle, design: .rounded, weight: .bold))
+
+      VStack(alignment: .leading, spacing: 8) {
+        HStack(alignment: .firstTextBaseline) {
+          Text("0,000 to go")
+            .font(.subheadline.weight(.semibold))
+          Spacer(minLength: 8)
+          Text("Goal 00,000")
+            .font(.subheadline)
+        }
+        SkeletonBlock(height: 12, cornerRadius: 6)
+      }
+      .frame(maxWidth: .infinity)
+
+      HStack {
+        Label(
+          "0.00 km",
+          systemImage: "point.topleft.down.curvedto.point.bottomright.up")
+        Spacer()
+        Text("0 min ago")
+      }
+      .font(.subheadline)
+      .foregroundStyle(.secondary)
+    }
+    .padding()
+    .cardBackground(.gray)
+    .skeleton()
+  }
+}
+
 private struct RecentDaysSection: View {
   let summary: RecentDaysProjection
 
@@ -108,6 +149,57 @@ private struct RecentDaysSection: View {
     .padding()
     .cardBackground(summary.level.color)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+  }
+}
+
+private struct RecentDaysSkeleton: View {
+  private let ratios: [CGFloat] = [0.55, 0.8, 0.4, 0.95, 0.65, 0.5, 0.75]
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 12) {
+      // Inner .unredacted() wins over the outer .redacted() from .skeleton().
+      Text("Recent days")
+        .font(.headline)
+        .unredacted()
+
+      HStack(alignment: .bottom, spacing: 16) {
+        HStack(alignment: .bottom, spacing: 8) {
+          ForEach(ratios.indices, id: \.self) { index in
+            VStack(spacing: 8) {
+              GeometryReader { proxy in
+                VStack {
+                  Spacer(minLength: 0)
+                  SkeletonBlock(
+                    width: 24,
+                    height: max(32, proxy.size.height * ratios[index]),
+                    cornerRadius: 8)
+                }
+              }
+
+              Text("M")
+                .font(.caption)
+                .frame(height: 14)
+            }
+            .frame(maxWidth: .infinity)
+          }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+
+        VStack(alignment: .trailing, spacing: 4) {
+          Text("00%")
+            .font(.title3.weight(.bold))
+          Text("Target 00,000")
+            .font(.caption)
+        }
+        .frame(width: 72, alignment: .trailing)
+        .padding(.bottom, 22)
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+    }
+    .padding()
+    .cardBackground(.gray)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .skeleton()
   }
 }
 
@@ -177,6 +269,17 @@ private struct RecentDayItem: View {
     let ratio = Double(day.steps) / Double(maximumSteps)
     return max(32, availableHeight * min(max(ratio, 0), 1))
   }
+}
+
+#Preview("Loading") {
+  DashboardView(
+    store: Store(initialState: StepsFeature.State()) {
+      StepsFeature()
+    } withDependencies: {
+      $0.activity = .previewValue
+      $0.snapshotCache = .previewValue
+    }
+  )
 }
 
 #Preview {

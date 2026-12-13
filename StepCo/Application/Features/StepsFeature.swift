@@ -18,6 +18,12 @@ struct StepsFeature {
     var historyStartDate: CalendarDay?
     var lastWidgetReload: Date?
 
+    /// True once at least one summaries fetch has succeeded this session.
+    var hasLoadedActivity: Bool { lastUpdated != nil }
+
+    /// Initial-load skeletons: no data yet and no error to show instead.
+    var showsActivityPlaceholder: Bool { !hasLoadedActivity && error == nil }
+
     init(
       goalHistory: GoalHistory = GoalHistory(),
       today: DailyActivity = DailyActivity(

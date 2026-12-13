@@ -155,6 +155,7 @@ final class StepsFeatureTests: XCTestCase {
     XCTAssertEqual(
       rawCalls.value,
       [StepsRawCall(start: initialStart.date, end: now0)])
+    XCTAssertTrue(store.state.showsActivityPlaceholder)
 
     await store.receive(
       .summariesLoaded([rawToday], start: initialStart, forceWidgetReload: true)
@@ -167,6 +168,7 @@ final class StepsFeatureTests: XCTestCase {
       $0.historyStartDate = initialStart
       $0.lastWidgetReload = now0
     }
+    XCTAssertFalse(store.state.showsActivityPlaceholder)
     XCTAssertEqual(
       saveCalls.value,
       [
@@ -174,6 +176,42 @@ final class StepsFeatureTests: XCTestCase {
           snapshot: CachedStepSnapshot(updatedAt: now0, today: enrichedToday),
           reloadWidgets: true)
       ])
+  }
+
+  /// MUTATION: `showsActivityPlaceholder` is keyed on `isLoading` (would
+  /// flash skeletons over loaded data on refresh/health change), ignores
+  /// `error`, or `hasLoadedActivity` is not exactly `lastUpdated != nil`.
+  func testShowsActivityPlaceholder() {
+    var state = makeStepsState()
+    XCTAssertFalse(state.hasLoadedActivity)
+    XCTAssertTrue(state.showsActivityPlaceholder)  // fresh launch
+
+    state.isLoading = true
+    XCTAssertTrue(state.showsActivityPlaceholder)  // first fetch in flight
+
+    state.error = .authorizationDenied
+    XCTAssertFalse(state.hasLoadedActivity)
+    XCTAssertFalse(state.showsActivityPlaceholder)  // error wins before first load
+
+    state.isLoading = false
+    XCTAssertFalse(state.hasLoadedActivity)
+    XCTAssertFalse(state.showsActivityPlaceholder)  // error wins, idle or loading
+
+    state.error = nil  // retry: beginRefresh clears error
+    XCTAssertTrue(state.showsActivityPlaceholder)  // skeleton returns on retry
+
+    state.lastUpdated = Fixtures.now  // days intentionally []: pins lastUpdated, not days.isEmpty
+    state.isLoading = true
+    XCTAssertTrue(state.hasLoadedActivity)
+    XCTAssertFalse(state.showsActivityPlaceholder)  // refresh over loaded data
+
+    state.error = .healthDataUnavailable
+    XCTAssertTrue(state.hasLoadedActivity)  // loaded stays loaded despite later error
+    XCTAssertFalse(state.showsActivityPlaceholder)
+
+    state.isLoading = false
+    XCTAssertTrue(state.hasLoadedActivity)  // loaded stays loaded despite later error
+    XCTAssertFalse(state.showsActivityPlaceholder)
   }
 
   // S2 replacement (old `testRefreshPassesSettingsHistoryToSummaries`

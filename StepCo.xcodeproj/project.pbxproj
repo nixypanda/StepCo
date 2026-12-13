@@ -142,6 +142,7 @@
 		CCF83EB25FCF83147DE92C63 /* GoalHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 699F4EB9B3BD623DC7DD1E0C /* GoalHistory.swift */; };
 		D326903BE58453C5964FA64C /* ActivitySource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 040B4CF6DB044F963B7FFDF0 /* ActivitySource.swift */; };
 		D876554C5DC0520B3ED601A1 /* StepTrackingError.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6FF52FC82AF104283DDBD8F /* StepTrackingError.swift */; };
+		DAC52E92DD5C573F56B94AF2 /* Skeleton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FAF68543D4332BD6103F005 /* Skeleton.swift */; };
 		DC76C4776BCD6941643CC724 /* GoalHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 699F4EB9B3BD623DC7DD1E0C /* GoalHistory.swift */; };
 		DD24BA37417945E2E9A4EC26 /* ActivitySourceFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E6EFC3181E24264DD114740 /* ActivitySourceFactory.swift */; };
 		E23278F75E528C49AD9E299F /* CachedStepSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCFBB6760D3B4D772B9232F7 /* CachedStepSnapshot.swift */; };
@@ -288,6 +289,7 @@
 		97025DA5EEED0ACA9E8AED9B /* CardStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardStyle.swift; sourceTree = "<group>"; };
 		9B29481321221FCDA4F5358B /* GoalHistoryRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalHistoryRepository.swift; sourceTree = "<group>"; };
 		9D7C8FDB64EC22DDD3508C08 /* SettingsFeature.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsFeature.swift; sourceTree = "<group>"; };
+		9FAF68543D4332BD6103F005 /* Skeleton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Skeleton.swift; sourceTree = "<group>"; };
 		A19E7867DD0849A5D5029F71 /* StepCoWatchWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = StepCoWatchWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A4B0DF3B656C66BA9A9834E8 /* SettingsStorageClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStorageClient.swift; sourceTree = "<group>"; };
 		A6FF52FC82AF104283DDBD8F /* StepTrackingError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepTrackingError.swift; sourceTree = "<group>"; };
@@ -427,6 +429,7 @@
 				ED73360CF04CAEF201DC9247 /* DashboardView.swift */,
 				0C093A49D0AF62B27C3C631A /* Info.plist */,
 				E0E7943682EB1B2928AADDF0 /* SettingsView.swift */,
+				9FAF68543D4332BD6103F005 /* Skeleton.swift */,
 				F421D6130C857C1CF30F9B4E /* StepCo.entitlements */,
 				BBB2E884A714AB8A8C5800E5 /* StepCoApp.swift */,
 			);
@@ -888,6 +891,7 @@
 				1FB6E3D19A41F795FAE7F59D /* SettingsStorageClient.swift in Sources */,
 				30605F6A67D7AE26C94B2F50 /* SettingsSyncClient.swift in Sources */,
 				A17CEE3869C992E0E42E182F /* SettingsView.swift in Sources */,
+				DAC52E92DD5C573F56B94AF2 /* Skeleton.swift in Sources */,
 				4AC4E23D03321BA2F1ACD0EE /* SnapshotCacheClient.swift in Sources */,
 				8A70F97CE78D0C26BA6F6C75 /* StepCoApp.swift in Sources */,
 				9D661CC7E07EA560EAD2601B /* StepColors.swift in Sources */,

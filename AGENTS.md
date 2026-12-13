@@ -134,6 +134,7 @@ HealthKit usage strings also live in `project.yml`.
 - Cards use `cardBackground(_:)` (level tint at 8%, 20pt continuous corners); the dashboard bar uses `CapsuleProgressViewStyle` and shows steps to go.
 - UI should stay close to native SwiftUI defaults: `TabView`, `NavigationStack`, `Form`, `ScrollView`, `ProgressView`, `Gauge`, system colors/icons.
 - Distance is kilometers only.
+- Initial loads show gray redacted skeleton cards (Today, Recent days, Calendar months) gated on `StepsFeature.State.showsActivityPlaceholder` (`lastUpdated == nil && error == nil`); refreshes never show skeletons; Calendar shows one skeleton month while paging older history.
 - Color logic:
   - `< half goal`: red
   - `>= half goal && < goal`: orange
