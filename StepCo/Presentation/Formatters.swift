@@ -58,6 +58,21 @@ extension DailyActivity {
 
     return "\(steps)"
   }
+
+  /// "4,500 to go", "Goal reached", or "Goal reached · +1,230".
+  var goalStatusText: String {
+    guard goal.targetSteps > 0 else { return "No goal set" }
+    if remainingSteps > 0 {
+      return "\(remainingSteps.stepText) to go"
+    }
+    let surplus = steps - goal.targetSteps
+    return surplus > 0 ? "Goal reached · +\(surplus.stepText)" : "Goal reached"
+  }
+
+  /// "Goal 10,000"
+  var goalText: String {
+    "Goal \(goal.targetSteps.stepText)"
+  }
 }
 
 extension MonthlyActivity {

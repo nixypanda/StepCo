@@ -53,13 +53,17 @@ private struct TodaySummaryCard: View {
       Text("\(summary.steps.stepText) steps")
         .font(.system(.largeTitle, design: .rounded, weight: .bold))
 
-      ProgressView(
-        value: summary.progress,
-        label: { Text("Daily target") },
-        currentValueLabel: { Text("\(summary.goal.targetSteps.stepText) steps") }
-      )
+      ProgressView(value: summary.progress) {
+        Text(summary.goalStatusText)
+          .font(.subheadline.weight(.semibold))
+          .foregroundStyle(summary.level.color)
+      } currentValueLabel: {
+        Text(summary.goalText)
+          .font(.subheadline)
+          .foregroundStyle(.secondary)
+      }
+      .progressViewStyle(.capsule)
       .stepTint(summary.level)
-      .controlSize(.large)
 
       HStack {
         Label(
@@ -74,7 +78,7 @@ private struct TodaySummaryCard: View {
       .foregroundStyle(.secondary)
     }
     .padding()
-    .background(summary.level.color.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+    .cardBackground(summary.level.color)
   }
 }
 
@@ -102,7 +106,7 @@ private struct RecentDaysSection: View {
       }
     }
     .padding()
-    .background(summary.level.color.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+    .cardBackground(summary.level.color)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
   }
 }
@@ -142,7 +146,7 @@ private struct RecentDayItem: View {
         VStack {
           Spacer(minLength: 0)
 
-          RoundedRectangle(cornerRadius: 6)
+          RoundedRectangle(cornerRadius: 8, style: .continuous)
             .fill(day.level.color)
             .frame(width: 24, height: barHeight(in: proxy.size.height))
             .overlay(alignment: .top) {
@@ -186,11 +190,22 @@ private struct RecentDayItem: View {
   )
 }
 
-private func previewStepsState() -> StepsFeature.State {
+#Preview("Goal met") {
+  DashboardView(
+    store: Store(initialState: previewStepsState(steps: 11_240)) {
+      StepsFeature()
+    } withDependencies: {
+      $0.activity = .previewValue
+      $0.snapshotCache = .previewValue
+    }
+  )
+}
+
+private func previewStepsState(steps: Int = 5_500) -> StepsFeature.State {
   let now = Date()
   let today = DailyActivity(
     day: CalendarDay(now),
-    steps: 5_500,
+    steps: steps,
     distanceKilometers: 4.12,
     goal: .defaultGoal
   )

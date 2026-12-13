@@ -131,6 +131,7 @@ HealthKit usage strings also live in `project.yml`.
 ## Product Decisions
 
 - Dashboard uses a horizontal `ProgressView`, not the large circular mockup ring.
+- Cards use `cardBackground(_:)` (level tint at 8%, 20pt continuous corners); the dashboard bar uses `CapsuleProgressViewStyle` and shows steps to go.
 - UI should stay close to native SwiftUI defaults: `TabView`, `NavigationStack`, `Form`, `ScrollView`, `ProgressView`, `Gauge`, system colors/icons.
 - Distance is kilometers only.
 - Color logic:

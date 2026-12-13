@@ -74,7 +74,7 @@ private struct MonthSection: View {
       }
     }
     .padding()
-    .background(summary.level.color.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+    .cardBackground(summary.level.color)
   }
 }
 

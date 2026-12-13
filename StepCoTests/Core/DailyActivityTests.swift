@@ -47,6 +47,18 @@ final class DailyActivityTests: XCTestCase {
       Fixtures.daily(day, 7_500, 7_500).progress, 1.0, accuracy: 1e-12)
   }
 
+  // MUTATION: remainingSteps is off by one at the goal (9_999 -> 0/2), goes
+  // negative past the goal, or ignores the goal.
+  func testRemainingSteps() {
+    let day = Fixtures.day(2026, 5, 20)
+
+    XCTAssertEqual(Fixtures.daily(day, 5_500, 10_000).remainingSteps, 4_500)
+    XCTAssertEqual(Fixtures.daily(day, 9_999, 10_000).remainingSteps, 1)
+    XCTAssertEqual(Fixtures.daily(day, 0, 10_000).remainingSteps, 10_000)
+    XCTAssertEqual(Fixtures.daily(day, 10_000, 10_000).remainingSteps, 0)
+    XCTAssertEqual(Fixtures.daily(day, 11_240, 10_000).remainingSteps, 0)
+  }
+
   // MUTATION: `DailyActivity.level` diverges from `GoalLevel.level` rules.
   func testDailyActivityLevelMirrorsGoalLevelRules() {
     let day = Fixtures.day(2026, 5, 20)

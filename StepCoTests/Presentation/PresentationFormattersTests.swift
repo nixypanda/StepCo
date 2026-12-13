@@ -37,6 +37,27 @@ final class PresentationFormattersTests: XCTestCase {
     XCTAssertEqual((7_500).stepText, "7,500")
   }
 
+  // MUTATION: status text shows a negative "to go" (or "0 to go"), drops the
+  // surplus or its grouping, uses the wrong separator, or drops grouping.
+  func testGoalStatusText() {
+    XCTAssertEqual(Fixtures.daily(day, 5_500, 10_000).goalStatusText, "4,500 to go")
+    XCTAssertEqual(Fixtures.daily(day, 9_999, 10_000).goalStatusText, "1 to go")
+    XCTAssertEqual(Fixtures.daily(day, 0, 10_000).goalStatusText, "10,000 to go")
+    XCTAssertEqual(Fixtures.daily(day, 10_000, 10_000).goalStatusText, "Goal reached")
+    XCTAssertEqual(
+      Fixtures.daily(day, 11_240, 10_000).goalStatusText, "Goal reached · +1,240")
+    XCTAssertEqual(
+      Fixtures.daily(day, 10_001, 10_000).goalStatusText, "Goal reached · +1")
+  }
+
+  // MUTATION: goalText derives its number from steps/remainingSteps instead
+  // of the goal, or drops the "Goal " prefix or grouping separator.
+  func testGoalText() {
+    XCTAssertEqual(Fixtures.daily(day, 0, 10_000).goalText, "Goal 10,000")
+    XCTAssertEqual(Fixtures.daily(day, 5_500, 10_000).goalText, "Goal 10,000")
+    XCTAssertEqual(Fixtures.daily(day, 11_240, 7_500).goalText, "Goal 7,500")
+  }
+
   // SwiftUI `Color` is not `Equatable`, so colors are compared by the
   // RGBA components of their `UIColor`/`CGColor` resolution, resolved
   // through the identical conversion on both sides.

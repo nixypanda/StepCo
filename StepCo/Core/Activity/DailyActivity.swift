@@ -45,6 +45,11 @@ struct DailyActivity: Identifiable, Codable, Equatable, Hashable, Sendable {
     return min(max(Double(steps) / Double(goal.targetSteps), 0), 1)
   }
 
+  /// Steps still needed to reach the goal; 0 once the goal is met (never negative).
+  var remainingSteps: Int {
+    max(goal.targetSteps - steps, 0)
+  }
+
   var level: GoalLevel {
     GoalLevel.level(steps: steps, goal: goal)
   }
