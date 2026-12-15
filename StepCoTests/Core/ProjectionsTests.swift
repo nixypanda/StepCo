@@ -3,18 +3,13 @@ import XCTest
 
 @testable import StepCo
 
-/// Ported from the old `StepSummaryModelsTests` onto `RecentDaysProjection`
-/// and `MonthlyActivity`.
 final class ProjectionsTests: XCTestCase {
   private var calendar: Calendar { Fixtures.utcCalendar }
 
-  // MUTATION: keeps the first seven days instead of the latest seven, or
-  // returns them descending.
   func testRecentDaysKeepsLatestSevenDaysAscending() {
     let days = (1...9).reversed().map { day in
       Fixtures.daily(Fixtures.day(2026, 1, day), day * 1_000, 10_000)
     }
-
     let projection = RecentDaysProjection(days: days)
 
     XCTAssertEqual(
@@ -46,23 +41,15 @@ final class ProjectionsTests: XCTestCase {
     XCTAssertEqual(projection.level, .belowHalf)
   }
 
-  // MUTATION: percent truncates instead of rounding (12.5 -> 12) or is
-  // computed per-day and averaged.
   func testRecentDaysPercentRoundsToNearest() {
-    XCTAssertEqual(
-      RecentDaysProjection(days: [
-        Fixtures.daily(Fixtures.day(2026, 1, 1), 1_250, 10_000)
-      ]).percent,
-      13)
-    XCTAssertEqual(
-      RecentDaysProjection(days: [
-        Fixtures.daily(Fixtures.day(2026, 1, 1), 625, 10_000)
-      ]).percent,
-      6)
+    for (steps, percent) in [(1_250, 13), (625, 6)] {
+      let projection = RecentDaysProjection(days: [
+        Fixtures.daily(Fixtures.day(2026, 1, 1), steps, 10_000)
+      ])
+      XCTAssertEqual(projection.percent, percent)
+    }
   }
 
-  // MUTATION: level is the best/last per-day level instead of the aggregate
-  // (the 6_000 day alone is approaching, but 6_000/20_000 is below half).
   func testRecentDaysLevelUsesAggregateNotPerDay() {
     let projection = RecentDaysProjection(days: [
       Fixtures.daily(Fixtures.day(2026, 1, 1), 6_000, 10_000),
@@ -97,29 +84,26 @@ final class ProjectionsTests: XCTestCase {
   }
 
   func testMonthlyActivityComputesMetLevel() {
-    let monthly = MonthlyActivity(
-      month: Fixtures.day(2026, 1, 1),
-      days: [
-        Fixtures.daily(Fixtures.day(2026, 1, 1), 5_000, 5_000),
-        Fixtures.daily(Fixtures.day(2026, 1, 2), 6_000, 5_000),
-      ])
-
+    let monthly = monthlyActivity(steps: [5_000, 6_000])
     XCTAssertEqual(monthly.totalSteps, 11_000)
     XCTAssertEqual(monthly.totalGoal, 10_000)
     XCTAssertEqual(monthly.level, .met)
   }
 
   func testMonthlyActivityComputesApproachingLevelFromAggregate() {
-    let monthly = MonthlyActivity(
-      month: Fixtures.day(2026, 1, 1),
-      days: [
-        Fixtures.daily(Fixtures.day(2026, 1, 1), 3_000, 5_000),
-        Fixtures.daily(Fixtures.day(2026, 1, 2), 3_000, 5_000),
-      ])
-
+    let monthly = monthlyActivity(steps: [3_000, 3_000])
     XCTAssertEqual(monthly.totalSteps, 6_000)
     XCTAssertEqual(monthly.totalGoal, 10_000)
     XCTAssertEqual(monthly.level, .approachingGoal)
+  }
+
+  private func monthlyActivity(steps: [Int]) -> MonthlyActivity {
+    MonthlyActivity(
+      month: Fixtures.day(2026, 1, 1),
+      days: [
+        Fixtures.daily(Fixtures.day(2026, 1, 1), steps[0], 5_000),
+        Fixtures.daily(Fixtures.day(2026, 1, 2), steps[1], 5_000),
+      ])
   }
 
   func testMonthlyActivityInitSortsDaysAndEmptyGroupsToNothing() {

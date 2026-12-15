@@ -3,8 +3,6 @@ import XCTest
 
 @testable import StepCo
 
-/// Ported verbatim from the old root `AppGroupTests` onto the landed
-/// `StepCo/Core/AppGroup.resolve`.
 final class AppGroupTests: XCTestCase {
   private let original = "group.com.nixypanda.StepCo"
   private let renamed = "group.com.nixypanda.StepCo.TEAM123456"

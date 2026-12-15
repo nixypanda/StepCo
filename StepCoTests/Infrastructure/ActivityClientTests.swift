@@ -3,19 +3,6 @@ import XCTest
 
 @testable import StepCo
 
-/// Tests for `ActivityClient.live(service:)` (Application client) + the
-/// simulator `ActivitySourceFactory` smoke, driven through a fake
-/// `ActivitySource`. The old goal-mapping summaries tests are deleted here:
-/// `rawSummaries` returns raw activity with no per-date goals to map —
-/// per-date enrichment is pinned by Core's `GoalApplicator` tests (C1) and
-/// by `StepsFeatureTests.testRefreshEnrichesEachDayWithGoalOnThatDate`.
-///
-/// The latch signal comes from `StepCoTests/Support` (`SignalBox`); the
-/// `FakeActivitySource` below is local to this file.
-///
-/// No HealthKit seam test: landed `HealthKitActivitySource` exposes no pure
-/// mapping function to unit-test without instantiating `HKHealthStore`, so
-/// that gap is reported rather than covered here.
 private struct ActivityRawCall: Equatable {
   let start: Date
   let end: Date
@@ -27,8 +14,6 @@ final class ActivityClientTests: XCTestCase {
     ActivityClient.live(service: { fake })
   }
 
-  // MUTATION: client never forwards to the source, or forwards the wrong
-  // range, or returns transformed (goal-mapped) summaries.
   func testRawSummariesForwardsRangeAndReturnsSourceRawDays() async throws {
     let fake = FakeActivitySource()
     let start = Fixtures.day(2026, 1, 1).date
@@ -47,8 +32,6 @@ final class ActivityClientTests: XCTestCase {
     XCTAssertEqual(fake.rawCalls, [ActivityRawCall(start: start, end: end)])
   }
 
-  // MUTATION: bridge swallows/remaps the source error, or calls the
-  // source more than once per `rawSummaries` invocation.
   func testRawSummariesPropagatesTypedErrorAndRecordsOneCall() async throws {
     let fake = FakeActivitySource()
     fake.rawError = StepTrackingError.healthDataUnavailable
@@ -65,8 +48,6 @@ final class ActivityClientTests: XCTestCase {
     XCTAssertEqual(fake.rawCalls, [ActivityRawCall(start: start, end: end)])
   }
 
-  // MUTATION: authorization not forwarded to the source, forwarded more
-  // than once per call, or its (typed) error swallowed/remapped.
   func testRequestAuthorizationForwardsCountAndTypedError() async throws {
     let fake = FakeActivitySource()
     let client = makeClient(fake)
@@ -87,10 +68,6 @@ final class ActivityClientTests: XCTestCase {
     XCTAssertEqual(fake.authorizationCallCount, 3)
   }
 
-  // MUTATION: bridge does not forward `onChange` yields (first signal never
-  // arrives), or stream termination does not cancel the source task
-  // (cancelled signal never arrives), or yields continue after cancellation
-  // (forwarded count exceeds 1).
   func testObserveChangesForwardsSourceCallbacksAndCancelsSourceTask() async throws {
     let fake = FakeActivitySource()
     fake.backgroundBehavior = .suspendUntilCancelled
@@ -109,7 +86,6 @@ final class ActivityClientTests: XCTestCase {
       }
     }
 
-    // Deterministically wait until the bridge subscribed to the source.
     var startedIterator = fake.startedSignal.stream().makeAsyncIterator()
     let started: Void? = await startedIterator.next()
     XCTAssertNotNil(started)
@@ -129,15 +105,12 @@ final class ActivityClientTests: XCTestCase {
     let cancelled: Void? = await cancelledIterator.next()
     XCTAssertNotNil(cancelled)
 
-    // A late source callback after cancellation must not be forwarded.
     if let handler = fake.onChangeHandler {
       await handler()
     }
     XCTAssertEqual(forwardedCount.value, 1)
   }
 
-  // MUTATION: bridge swallows the source error (stream finishes cleanly or
-  // parks forever instead of finishing throwing with that error).
   func testObserveChangesFinishesThrowingSourceError() async {
     let fake = FakeActivitySource()
     fake.backgroundBehavior = .throwImmediately
@@ -163,8 +136,6 @@ final class ActivityClientTests: XCTestCase {
     task.cancel()
   }
 
-  // Smoke: on simulator the factory vends the demo source and the live
-  // client resolves raw days with positive steps/distance (no throw).
   func testSimulatorFactoryAndLiveClientReturnRawDays() async throws {
     #if targetEnvironment(simulator)
       let source = ActivitySourceFactory.live()
@@ -207,9 +178,7 @@ private final class FakeActivitySource: ActivitySource {
 
   func requestAuthorization() async throws {
     authorizationCallCount += 1
-    if let authorizationError {
-      throw authorizationError
-    }
+    if let authorizationError { throw authorizationError }
   }
 
   func observeChanges(onChange: @escaping @MainActor () async -> Void) async throws {
@@ -219,9 +188,7 @@ private final class FakeActivitySource: ActivitySource {
     case .returnImmediately:
       return
     case .throwImmediately:
-      if let backgroundError {
-        throw backgroundError
-      }
+      if let backgroundError { throw backgroundError }
     case .suspendUntilCancelled:
       do {
         try await Task.sleep(nanoseconds: UInt64.max)
@@ -235,9 +202,7 @@ private final class FakeActivitySource: ActivitySource {
     -> [RawDailyActivity]
   {
     rawCalls.append(ActivityRawCall(start: startDate, end: endDate))
-    if let rawError {
-      throw rawError
-    }
+    if let rawError { throw rawError }
     return rawResult
   }
 }
