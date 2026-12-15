@@ -1,26 +1,20 @@
-import XCTest
+import Foundation
+import Testing
 
 @testable import StepCo
 
-final class WidgetSnapshotStoreTests: XCTestCase {
-  private var suiteName: String!
-  private var defaults: UserDefaults!
-  private var store: WidgetSnapshotStore!
+final class WidgetSnapshotStoreTests {
+  private let suiteName: String
+  private let defaults: UserDefaults
+  private let store: WidgetSnapshotStore
 
-  override func setUpWithError() throws {
-    try super.setUpWithError()
+  init() throws {
     suiteName = "com.nixypanda.StepCo.WidgetSnapshotStoreTests.\(UUID().uuidString)"
-    defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+    defaults = try #require(UserDefaults(suiteName: suiteName))
     store = WidgetSnapshotStore(defaults: defaults)
   }
 
-  override func tearDownWithError() throws {
-    defaults.removePersistentDomain(forName: suiteName)
-    defaults = nil
-    store = nil
-    suiteName = nil
-    try super.tearDownWithError()
-  }
+  deinit { defaults.removePersistentDomain(forName: suiteName) }
 
   /// `load()` renormalizes `today.day` from the fixture's UTC day into `.current`.
   private var loadedSnapshot: CachedStepSnapshot {
@@ -44,40 +38,40 @@ final class WidgetSnapshotStoreTests: XCTestCase {
         goal: Fixtures.goal(9_000)))
   }
 
-  func testSaveThenLoadRoundTripsAndWritesDirectlyDecodableSnapshot() throws {
+  @Test func saveThenLoadRoundTripsAndWritesDirectlyDecodableSnapshot() throws {
     store.save(snapshot, reloadWidgets: false)
 
-    XCTAssertEqual(store.load(), loadedSnapshot)
-    let stored = try XCTUnwrap(defaults.data(forKey: "cachedStepSnapshot"))
-    XCTAssertEqual(WidgetSnapshotStore.key, "cachedStepSnapshot")
-    XCTAssertEqual(try JSONDecoder().decode(CachedStepSnapshot.self, from: stored), snapshot)
+    #expect(store.load() == loadedSnapshot)
+    let stored = try #require(defaults.data(forKey: "cachedStepSnapshot"))
+    #expect(WidgetSnapshotStore.key == "cachedStepSnapshot")
+    #expect(try JSONDecoder().decode(CachedStepSnapshot.self, from: stored) == snapshot)
   }
 
-  func testLoadReturnsNilWhenMissing() {
-    XCTAssertNil(defaults.data(forKey: "cachedStepSnapshot"))
-    XCTAssertNil(store.load())
+  @Test func loadReturnsNilWhenMissing() {
+    #expect(defaults.data(forKey: "cachedStepSnapshot") == nil)
+    #expect(store.load() == nil)
   }
 
-  func testLoadReturnsNilForInvalidStoredData() {
+  @Test func loadReturnsNilForInvalidStoredData() {
     defaults.set(Data("invalid".utf8), forKey: "cachedStepSnapshot")
 
-    XCTAssertNil(store.load())
+    #expect(store.load() == nil)
   }
 
-  func testSaveReloadFlagControlsWidgetReload() {
+  @Test func saveReloadFlagControlsWidgetReload() {
     let spy = SpyWidgetTimelineReloader()
     let spyStore = WidgetSnapshotStore(defaults: defaults, reloader: spy)
 
     spyStore.save(snapshot, reloadWidgets: false)
-    XCTAssertEqual(spy.reloadCount, 0)
-    XCTAssertEqual(spyStore.load(), loadedSnapshot)
+    #expect(spy.reloadCount == 0)
+    #expect(spyStore.load() == loadedSnapshot)
 
     spyStore.save(snapshot, reloadWidgets: true)
-    XCTAssertEqual(spy.reloadCount, 1)
-    XCTAssertEqual(spyStore.load(), loadedSnapshot)
+    #expect(spy.reloadCount == 1)
+    #expect(spyStore.load() == loadedSnapshot)
   }
 
-  func testLoadDecodesLegacyJSONLiteral() {
+  @Test func loadDecodesLegacyJSONLiteral() {
     let legacyJSON =
       #"{"updatedAt":788918400,"today":{"date":788918400,"steps":4200,"distanceKilometers":3.15,"goal":9000}}"#
     defaults.set(Data(legacyJSON.utf8), forKey: "cachedStepSnapshot")
@@ -89,22 +83,22 @@ final class WidgetSnapshotStoreTests: XCTestCase {
         steps: 4_200,
         distanceKilometers: 3.15,
         goal: Fixtures.goal(9_000)))
-    XCTAssertEqual(store.load(), expected)
+    #expect(store.load() == expected)
   }
 
   /// New-format out-of-range goals fail to nil; legacy ones map to the default goal.
-  func testLoadOutOfRangeGoals() {
+  @Test func loadOutOfRangeGoals() {
     let newLiteral =
       #"{"updatedAt":788918400,"today":{"day":{"date":788918400},"steps":4200,"distanceKilometers":3.15,"goal":999}}"#
     defaults.set(Data(newLiteral.utf8), forKey: "cachedStepSnapshot")
-    XCTAssertNil(store.load())
+    #expect(store.load() == nil)
 
     let legacyLiteral =
       #"{"updatedAt":788918400,"today":{"date":788918400,"steps":4200,"distanceKilometers":3.15,"goal":999}}"#
     defaults.set(Data(legacyLiteral.utf8), forKey: "cachedStepSnapshot")
     let loaded = store.load()
-    XCTAssertEqual(loaded?.today.goal, .defaultGoal)
-    XCTAssertEqual(loaded?.today.steps, 4_200)
+    #expect(loaded?.today.goal == .defaultGoal)
+    #expect(loaded?.today.steps == 4_200)
   }
 }
 

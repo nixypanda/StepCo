@@ -1,68 +1,67 @@
 import Foundation
-import XCTest
+import Testing
 
 @testable import StepCo
 
-final class ProjectionsTests: XCTestCase {
+struct ProjectionsTests {
   private var calendar: Calendar { Fixtures.utcCalendar }
 
-  func testRecentDaysKeepsLatestSevenDaysAscending() {
+  @Test func recentDaysKeepsLatestSevenDaysAscending() {
     let days = (1...9).reversed().map { day in
       Fixtures.daily(Fixtures.day(2026, 1, day), day * 1_000, 10_000)
     }
     let projection = RecentDaysProjection(days: days)
 
-    XCTAssertEqual(
-      projection.days.map(\.day),
-      (3...9).map { Fixtures.day(2026, 1, $0) })
-    XCTAssertEqual(projection.maximumSteps, 9_000)
+    #expect(
+      projection.days.map(\.day)
+        == (3...9).map { Fixtures.day(2026, 1, $0) })
+    #expect(projection.maximumSteps == 9_000)
   }
 
-  func testRecentDaysComputesTotalsPercentAndLevel() {
+  @Test func recentDaysComputesTotalsPercentAndLevel() {
     let projection = RecentDaysProjection(days: [
       Fixtures.daily(Fixtures.day(2026, 1, 1), 5_000, 10_000),
       Fixtures.daily(Fixtures.day(2026, 1, 2), 8_000, 10_000),
     ])
 
-    XCTAssertEqual(projection.totalSteps, 13_000)
-    XCTAssertEqual(projection.totalGoal, 20_000)
-    XCTAssertEqual(projection.percent, 65)
-    XCTAssertEqual(projection.level, .approachingGoal)
+    #expect(projection.totalSteps == 13_000)
+    #expect(projection.totalGoal == 20_000)
+    #expect(projection.percent == 65)
+    #expect(projection.level == .approachingGoal)
   }
 
-  func testEmptyRecentDaysUsesZeroTotalsAndLowLevel() {
+  @Test func emptyRecentDaysUsesZeroTotalsAndLowLevel() {
     let projection = RecentDaysProjection(days: [])
 
-    XCTAssertTrue(projection.days.isEmpty)
-    XCTAssertEqual(projection.maximumSteps, 0)
-    XCTAssertEqual(projection.totalSteps, 0)
-    XCTAssertEqual(projection.totalGoal, 0)
-    XCTAssertEqual(projection.percent, 0)
-    XCTAssertEqual(projection.level, .belowHalf)
+    #expect(projection.days.isEmpty)
+    #expect(projection.maximumSteps == 0)
+    #expect(projection.totalSteps == 0)
+    #expect(projection.totalGoal == 0)
+    #expect(projection.percent == 0)
+    #expect(projection.level == .belowHalf)
   }
 
-  func testRecentDaysPercentRoundsToNearest() {
-    for (steps, percent) in [(1_250, 13), (625, 6)] {
-      let projection = RecentDaysProjection(days: [
-        Fixtures.daily(Fixtures.day(2026, 1, 1), steps, 10_000)
-      ])
-      XCTAssertEqual(projection.percent, percent)
-    }
+  @Test("Recent days percent rounds to nearest", arguments: zip([1_250, 625], [13, 6]))
+  func recentDaysPercentRoundsToNearest(steps: Int, percent: Int) {
+    let projection = RecentDaysProjection(days: [
+      Fixtures.daily(Fixtures.day(2026, 1, 1), steps, 10_000)
+    ])
+    #expect(projection.percent == percent)
   }
 
-  func testRecentDaysLevelUsesAggregateNotPerDay() {
+  @Test func recentDaysLevelUsesAggregateNotPerDay() {
     let projection = RecentDaysProjection(days: [
       Fixtures.daily(Fixtures.day(2026, 1, 1), 6_000, 10_000),
       Fixtures.daily(Fixtures.day(2026, 1, 2), 0, 10_000),
     ])
 
-    XCTAssertEqual(projection.totalSteps, 6_000)
-    XCTAssertEqual(projection.totalGoal, 20_000)
-    XCTAssertEqual(projection.percent, 30)
-    XCTAssertEqual(projection.level, .belowHalf)
+    #expect(projection.totalSteps == 6_000)
+    #expect(projection.totalGoal == 20_000)
+    #expect(projection.percent == 30)
+    #expect(projection.level == .belowHalf)
   }
 
-  func testMonthlySummariesGroupByMonthAndSortNewestFirst() {
+  @Test func monthlySummariesGroupByMonthAndSortNewestFirst() {
     let summaries = MonthlyActivity.summaries(
       from: [
         Fixtures.daily(Fixtures.day(2026, 1, 2), 2_000, 5_000),
@@ -72,29 +71,29 @@ final class ProjectionsTests: XCTestCase {
       calendar: calendar
     )
 
-    XCTAssertEqual(
-      summaries.map(\.month),
-      [Fixtures.day(2026, 2, 1), Fixtures.day(2026, 1, 1)])
-    XCTAssertEqual(
-      summaries[1].days.map(\.day),
-      [Fixtures.day(2026, 1, 1), Fixtures.day(2026, 1, 2)])
-    XCTAssertEqual(summaries[1].totalSteps, 3_000)
-    XCTAssertEqual(summaries[1].totalGoal, 10_000)
-    XCTAssertEqual(summaries[1].level, .belowHalf)
+    #expect(
+      summaries.map(\.month)
+        == [Fixtures.day(2026, 2, 1), Fixtures.day(2026, 1, 1)])
+    #expect(
+      summaries[1].days.map(\.day)
+        == [Fixtures.day(2026, 1, 1), Fixtures.day(2026, 1, 2)])
+    #expect(summaries[1].totalSteps == 3_000)
+    #expect(summaries[1].totalGoal == 10_000)
+    #expect(summaries[1].level == .belowHalf)
   }
 
-  func testMonthlyActivityComputesMetLevel() {
+  @Test func monthlyActivityComputesMetLevel() {
     let monthly = monthlyActivity(steps: [5_000, 6_000])
-    XCTAssertEqual(monthly.totalSteps, 11_000)
-    XCTAssertEqual(monthly.totalGoal, 10_000)
-    XCTAssertEqual(monthly.level, .met)
+    #expect(monthly.totalSteps == 11_000)
+    #expect(monthly.totalGoal == 10_000)
+    #expect(monthly.level == .met)
   }
 
-  func testMonthlyActivityComputesApproachingLevelFromAggregate() {
+  @Test func monthlyActivityComputesApproachingLevelFromAggregate() {
     let monthly = monthlyActivity(steps: [3_000, 3_000])
-    XCTAssertEqual(monthly.totalSteps, 6_000)
-    XCTAssertEqual(monthly.totalGoal, 10_000)
-    XCTAssertEqual(monthly.level, .approachingGoal)
+    #expect(monthly.totalSteps == 6_000)
+    #expect(monthly.totalGoal == 10_000)
+    #expect(monthly.level == .approachingGoal)
   }
 
   private func monthlyActivity(steps: [Int]) -> MonthlyActivity {
@@ -106,7 +105,7 @@ final class ProjectionsTests: XCTestCase {
       ])
   }
 
-  func testMonthlyActivityInitSortsDaysAndEmptyGroupsToNothing() {
+  @Test func monthlyActivityInitSortsDaysAndEmptyGroupsToNothing() {
     let monthly = MonthlyActivity(
       month: Fixtures.day(2026, 1, 1),
       days: [
@@ -114,9 +113,9 @@ final class ProjectionsTests: XCTestCase {
         Fixtures.daily(Fixtures.day(2026, 1, 1), 1_000, 5_000),
       ])
 
-    XCTAssertEqual(
-      monthly.days.map(\.day),
-      [Fixtures.day(2026, 1, 1), Fixtures.day(2026, 1, 2)])
-    XCTAssertEqual(MonthlyActivity.summaries(from: [], calendar: calendar), [])
+    #expect(
+      monthly.days.map(\.day)
+        == [Fixtures.day(2026, 1, 1), Fixtures.day(2026, 1, 2)])
+    #expect(MonthlyActivity.summaries(from: [], calendar: calendar) == [])
   }
 }

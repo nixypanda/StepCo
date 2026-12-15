@@ -1,6 +1,6 @@
 import ComposableArchitecture
 import Foundation
-import XCTest
+import IssueReporting
 
 @testable import StepCo
 
@@ -43,7 +43,7 @@ final class GatedRawSummaries: @unchecked Sendable {
 
   func resumeNext(with result: Result<[RawDailyActivity], any Error>) {
     guard !pending.value.isEmpty else {
-      XCTFail("resumeNext with no pending raw summaries call")
+      reportIssue("resumeNext with no pending raw summaries call")
       return
     }
     pending.withValue { $0.removeFirst().resume(with: result) }

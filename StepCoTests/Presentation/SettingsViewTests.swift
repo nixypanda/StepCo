@@ -1,12 +1,13 @@
 import ComposableArchitecture
 import SwiftUI
+import Testing
 import UIKit
-import XCTest
 
 @testable import StepCo
 
 @MainActor
-final class SettingsViewTests: XCTestCase {
+@Suite(.serialized)
+struct SettingsViewTests {
   private func makeStore(
     history: GoalHistory,
     saveCalls: LockIsolated<[GoalHistory]>,
@@ -35,21 +36,24 @@ final class SettingsViewTests: XCTestCase {
     }
   }
 
-  private func host(_ store: StoreOf<SettingsFeature>) async throws -> UIWindow {
-    let appeared = XCTestExpectation(description: "SettingsView appeared")
-    let windowScene = try XCTUnwrap(
+  private func withHostedSettings(
+    _ store: StoreOf<SettingsFeature>,
+    _ body: (UIWindow) async throws -> Void
+  ) async throws {
+    let appeared = SignalBox()
+    let windowScene = try #require(
       UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
     let window = UIWindow(windowScene: windowScene)
-    addTeardownBlock { @MainActor in
+    defer {
       window.isHidden = true
       window.rootViewController = nil
     }
     window.rootViewController = UIHostingController(
-      rootView: SettingsView(store: store).onAppear { appeared.fulfill() })
+      rootView: SettingsView(store: store).onAppear { appeared.signal() })
     window.makeKeyAndVisible()
-    await fulfillment(of: [appeared], timeout: 5)
+    for await _ in appeared.stream() { break }
     try await Task.sleep(nanoseconds: 500_000_000)
-    return window
+    try await body(window)
   }
 
   private func findStepper(in view: UIView) -> UIStepper? {
@@ -64,48 +68,52 @@ final class SettingsViewTests: XCTestCase {
     return nil
   }
 
-  func testOpeningSettingsDoesNotRecordGoalChange() async throws {
+  @Test
+  func openingSettingsDoesNotRecordGoalChange() async throws {
     let history = Fixtures.history([(Fixtures.day(2020, 1, 1), 8_000)])
     let saveCalls = LockIsolated<[GoalHistory]>([])
     let publishCalls = LockIsolated<[GoalHistory]>([])
     let store = makeStore(
       history: history, saveCalls: saveCalls, publishCalls: publishCalls)
 
-    let window = try await host(store)
-    _ = try XCTUnwrap(findStepper(in: window))
-    XCTAssertEqual(store.state.currentGoal, Fixtures.goal(8_000))
-    XCTAssertEqual(store.state.currentTargetSteps, 8_000)
-    XCTAssertEqual(store.state.history, history)
-    XCTAssertTrue(saveCalls.value.isEmpty)
-    XCTAssertTrue(publishCalls.value.isEmpty)
+    try await withHostedSettings(store) { window in
+      _ = try #require(findStepper(in: window))
+      #expect(store.state.currentGoal == Fixtures.goal(8_000))
+      #expect(store.state.currentTargetSteps == 8_000)
+      #expect(store.state.history == history)
+      #expect(saveCalls.value.isEmpty)
+      #expect(publishCalls.value.isEmpty)
+    }
   }
 
-  func testSteppingGoalRecordsOneChangeForToday() async throws {
+  @Test
+  func steppingGoalRecordsOneChangeForToday() async throws {
     let history = Fixtures.history([(Fixtures.day(2020, 1, 1), 8_000)])
     let saveCalls = LockIsolated<[GoalHistory]>([])
     let publishCalls = LockIsolated<[GoalHistory]>([])
-    let published = XCTestExpectation(description: "settings published")
+    let published = SignalBox()
     let store = makeStore(
       history: history, saveCalls: saveCalls, publishCalls: publishCalls,
-      onPublish: { published.fulfill() })
+      onPublish: { published.signal() })
 
-    let window = try await host(store)
-    XCTAssertEqual(store.state.currentGoal, Fixtures.goal(8_000))
+    try await withHostedSettings(store) { window in
+      #expect(store.state.currentGoal == Fixtures.goal(8_000))
 
-    let stepper = try XCTUnwrap(findStepper(in: window))
-    stepper.value += stepper.stepValue
-    stepper.sendActions(for: .valueChanged)
-    await fulfillment(of: [published], timeout: 5)
-    try await Task.sleep(nanoseconds: 100_000_000)
+      let stepper = try #require(findStepper(in: window))
+      stepper.value += stepper.stepValue
+      stepper.sendActions(for: .valueChanged)
+      for await _ in published.stream() { break }
+      try await Task.sleep(nanoseconds: 100_000_000)
 
-    let expected = Fixtures.history([
-      (Fixtures.day(2020, 1, 1), 8_000),
-      (Fixtures.day(2026, 5, 20), 8_500),
-    ])
-    XCTAssertEqual(saveCalls.value, [expected])
-    XCTAssertEqual(publishCalls.value, [expected])
-    XCTAssertEqual(store.state.history, expected)
-    XCTAssertEqual(store.state.currentGoal, Fixtures.goal(8_500))
-    XCTAssertEqual(store.state.currentTargetSteps, 8_500)
+      let expected = Fixtures.history([
+        (Fixtures.day(2020, 1, 1), 8_000),
+        (Fixtures.day(2026, 5, 20), 8_500),
+      ])
+      #expect(saveCalls.value == [expected])
+      #expect(publishCalls.value == [expected])
+      #expect(store.state.history == expected)
+      #expect(store.state.currentGoal == Fixtures.goal(8_500))
+      #expect(store.state.currentTargetSteps == 8_500)
+    }
   }
 }

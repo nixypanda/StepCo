@@ -11,7 +11,7 @@ This repo uses XcodeGen as the source of truth for the Xcode project.
 Targets:
 
 - `StepCo`: iOS app
-- `StepCoTests`: iOS XCTest unit-test bundle
+- `StepCoTests`: iOS Swift Testing unit-test bundle
 - `StepCoWidget`: iOS WidgetKit extension
 - `StepCoWatch`: watchOS app
 - `StepCoWatchWidget`: watchOS WidgetKit complication/widget
@@ -28,7 +28,7 @@ Source layout:
 - `StepCo/Presentation`: formatting and color helpers shared by app/watch/widgets
 - `StepCoWidget`: iOS WidgetKit widget
 - `StepCoWatchWidget`: watchOS WidgetKit widget/complication
-- `StepCoTests`: XCTest + TCA `TestStore` coverage for shared behavior
+- `StepCoTests`: Swift Testing + TCA `TestStore` coverage for shared behavior; support helpers report failures through IssueReporting `reportIssue`, and suites run in parallel by default
 
 Architecture:
 
@@ -111,7 +111,7 @@ Do not use `-target ... -sdk watchsimulator`: target-based builds do not resolve
 
 ## Swift Package Linking
 
-TCA is linked dynamically. Any module that app/test code references directly (not only through `import ComposableArchitecture`) must be declared as its own package product in `project.yml`, or the link step fails with `symbol(s) not found` once the test bundle is built. Currently declared for `StepCo`, `StepCoWatch` and `StepCoTests`: `ComposableArchitecture`, `Dependencies`, `DependenciesMacros`, `ConcurrencyExtras`, `CasePaths` (and `IssueReporting` for the two app targets, used by `isTesting`). Versions are pinned with `exactVersion` to match the resolved set.
+TCA is linked dynamically. Any module that app/test code references directly (not only through `import ComposableArchitecture`) must be declared as its own package product in `project.yml`, or the link step fails with `symbol(s) not found` once the test bundle is built. Currently declared for `StepCo`, `StepCoWatch` and `StepCoTests`: `ComposableArchitecture`, `Dependencies`, `DependenciesMacros`, `ConcurrencyExtras`, `CasePaths`, `IssueReporting` (used by `isTesting` in the two app targets and by test support helpers calling `reportIssue` in `StepCoTests`). Versions are pinned with `exactVersion` to match the resolved set.
 
 ## Important Plist/Manifest Details
 
@@ -157,8 +157,10 @@ Widget reloads are throttled during live updates with a 60-second interval (`Wid
 
 ## Known Caveats
 
-`just test` runs the `StepCoTests` XCTest bundle and then the full simulator build.
+`just test` runs the `StepCoTests` Swift Testing bundle and then the full simulator build.
 
-`just test-ios-unit` runs the `StepCoTests` XCTest bundle through `xcodebuild test` on the `StepCo` scheme.
+`just test-ios-unit` runs the `StepCoTests` Swift Testing bundle through `xcodebuild test` on the `StepCo` scheme.
+
+`StepCoTests` is a Swift Testing bundle using TCA `TestStore`; its support helpers report failures through IssueReporting `reportIssue`. Suites run in parallel by default (`SettingsViewTests` is `.serialized` because it hosts a real `UIWindow`).
 
 App group and HealthKit capabilities are declared in entitlements, but a real device/App Store build will still need the proper Apple developer team/capability setup.

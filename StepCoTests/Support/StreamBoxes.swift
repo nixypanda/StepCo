@@ -1,6 +1,6 @@
 import ComposableArchitecture
 import Foundation
-import XCTest
+import IssueReporting
 
 @testable import StepCo
 
@@ -55,7 +55,7 @@ final class ThrowingVoidStreamBox: @unchecked Sendable {
     let list = continuations.value
     let resolved = index < 0 ? list.count - 1 : index
     guard list.indices.contains(resolved) else {
-      XCTFail("No stream continuation at index \(index); invocationCount is \(list.count)")
+      reportIssue("No stream continuation at index \(index); invocationCount is \(list.count)")
       return nil
     }
     return list[resolved]
@@ -105,7 +105,7 @@ final class AsyncStreamBox<Event>: @unchecked Sendable {
     let list = continuations.value
     let resolved = index < 0 ? list.count - 1 : index
     guard list.indices.contains(resolved) else {
-      XCTFail("No stream continuation at index \(index); invocationCount is \(list.count)")
+      reportIssue("No stream continuation at index \(index); invocationCount is \(list.count)")
       return nil
     }
     return list[resolved]

@@ -1,5 +1,5 @@
 import Foundation
-import XCTest
+import IssueReporting
 
 @testable import StepCo
 
@@ -27,7 +27,7 @@ enum Fixtures {
     calendar: Calendar = utcCalendar
   ) -> CalendarDay {
     guard let day = CalendarDay(year: year, month: month, day: day, calendar: calendar) else {
-      XCTFail("Invalid calendar day \(year)-\(month)-\(day)")
+      reportIssue("Invalid calendar day \(year)-\(month)-\(day)")
       return CalendarDay(Date.distantPast, calendar: calendar)
     }
     return day
@@ -35,7 +35,7 @@ enum Fixtures {
 
   static func goal(_ targetSteps: Int) -> StepGoal {
     guard let goal = StepGoal(targetSteps: targetSteps) else {
-      XCTFail("Invalid step goal \(targetSteps)")
+      reportIssue("Invalid step goal \(targetSteps)")
       return .defaultGoal
     }
     return goal

@@ -1,90 +1,120 @@
 import Foundation
 import SwiftUI
+import Testing
 import UIKit
-import XCTest
 
 @testable import StepCo
 
-final class PresentationFormattersTests: XCTestCase {
-  private var day: CalendarDay { Fixtures.day(2026, 5, 20) }
+struct PresentationFormattersTests {
+  private static let day = Fixtures.day(2026, 5, 20)
 
-  func testShortStepsTextTruncatesToWholeThousands() {
-    for (steps, text) in [
-      (0, "0"), (999, "999"), (1_000, "1k"),
-      (1_999, "1k"), (4_200, "4k"), (10_000, "10k"),
-    ] {
-      XCTAssertEqual(Fixtures.daily(day, steps, 10_000).shortStepsText, text)
-    }
+  @Test(
+    "Short steps text truncates to whole thousands",
+    arguments: [
+      (steps: 0, text: "0"),
+      (steps: 999, text: "999"),
+      (steps: 1_000, text: "1k"),
+      (steps: 1_999, text: "1k"),
+      (steps: 4_200, text: "4k"),
+      (steps: 10_000, text: "10k"),
+    ])
+  func shortStepsTextTruncatesToWholeThousands(steps: Int, text: String) {
+    #expect(Fixtures.daily(Self.day, steps, 10_000).shortStepsText == text)
   }
 
-  func testKilometerTextFormatsTwoDecimalsWithUnit() {
-    XCTAssertEqual((0.0).kilometerText, "0.00 km")
-    XCTAssertEqual((3.15).kilometerText, "3.15 km")
-    XCTAssertEqual((3.156).kilometerText, "3.16 km")
-    XCTAssertEqual((3.154).kilometerText, "3.15 km")
+  @Test(
+    "Kilometer text formats two decimals with unit",
+    arguments: [
+      (kilometers: 0.0, text: "0.00 km"),
+      (kilometers: 3.15, text: "3.15 km"),
+      (kilometers: 3.156, text: "3.16 km"),
+      (kilometers: 3.154, text: "3.15 km"),
+    ])
+  func kilometerTextFormatsTwoDecimalsWithUnit(kilometers: Double, text: String) {
+    #expect(kilometers.kilometerText == text)
   }
 
-  func testStepTextGroupsThousands() {
-    XCTAssertEqual((0).stepText, "0")
-    XCTAssertEqual((999).stepText, "999")
-    XCTAssertEqual((7_500).stepText, "7,500")
+  @Test(
+    "Step text groups thousands",
+    arguments: [
+      (steps: 0, text: "0"),
+      (steps: 999, text: "999"),
+      (steps: 7_500, text: "7,500"),
+    ])
+  func stepTextGroupsThousands(steps: Int, text: String) {
+    #expect(steps.stepText == text)
   }
 
-  func testGoalStatusText() {
-    for (steps, text) in [
-      (5_500, "4,500 to go"), (9_999, "1 to go"), (0, "10,000 to go"),
-      (10_000, "Goal reached"), (11_240, "Goal reached · +1,240"),
-      (10_001, "Goal reached · +1"),
-    ] {
-      XCTAssertEqual(Fixtures.daily(day, steps, 10_000).goalStatusText, text)
-    }
+  @Test(
+    "Goal status text",
+    arguments: [
+      (steps: 5_500, text: "4,500 to go"),
+      (steps: 9_999, text: "1 to go"),
+      (steps: 0, text: "10,000 to go"),
+      (steps: 10_000, text: "Goal reached"),
+      (steps: 11_240, text: "Goal reached · +1,240"),
+      (steps: 10_001, text: "Goal reached · +1"),
+    ])
+  func goalStatusText(steps: Int, text: String) {
+    #expect(Fixtures.daily(Self.day, steps, 10_000).goalStatusText == text)
   }
 
-  func testGoalText() {
-    for (steps, goal, text) in [
-      (0, 10_000, "Goal 10,000"), (5_500, 10_000, "Goal 10,000"),
-      (11_240, 7_500, "Goal 7,500"),
-    ] {
-      XCTAssertEqual(Fixtures.daily(day, steps, goal).goalText, text)
-    }
+  @Test(
+    "Goal text",
+    arguments: [
+      (steps: 0, goal: 10_000, text: "Goal 10,000"),
+      (steps: 5_500, goal: 10_000, text: "Goal 10,000"),
+      (steps: 11_240, goal: 7_500, text: "Goal 7,500"),
+    ])
+  func goalText(steps: Int, goal: Int, text: String) {
+    #expect(Fixtures.daily(Self.day, steps, goal).goalText == text)
   }
 
-  func testGoalLevelColors() {
+  @Test func goalLevelColors() {
     assertColor(GoalLevel.belowHalf.color, equals: Color.red)
     assertColor(GoalLevel.approachingGoal.color, equals: Color.orange)
     assertColor(GoalLevel.met.color, equals: Color.green)
 
-    assertColor(Fixtures.daily(day, 10_000, 10_000).tintColor, equals: Color.green)
-    assertColor(Fixtures.daily(day, 0, 10_000).tintColor, equals: Color.red)
+    assertColor(Fixtures.daily(Self.day, 10_000, 10_000).tintColor, equals: Color.green)
+    assertColor(Fixtures.daily(Self.day, 0, 10_000).tintColor, equals: Color.red)
   }
 
   private func assertColor(
     _ color: Color,
     equals expected: Color,
-    file: StaticString = #filePath,
-    line: UInt = #line
+    sourceLocation: SourceLocation = #_sourceLocation
   ) {
-    XCTAssertEqual(
-      colorComponents(of: color), colorComponents(of: expected), file: file, line: line)
+    #expect(
+      colorComponents(of: color, sourceLocation: sourceLocation)
+        == colorComponents(of: expected, sourceLocation: sourceLocation),
+      sourceLocation: sourceLocation)
   }
 
-  private func colorComponents(of color: Color) -> [CGFloat] {
+  private func colorComponents(
+    of color: Color,
+    sourceLocation: SourceLocation = #_sourceLocation
+  ) -> [CGFloat] {
     guard let components = UIColor(color).cgColor.components else {
-      XCTFail("Color \(color) has no cgColor components")
+      Issue.record("Color \(color) has no cgColor components", sourceLocation: sourceLocation)
       return []
     }
     return components
   }
 
-  func testStepTrackingErrorDisplayMessages() {
-    XCTAssertEqual(
-      StepTrackingError.healthDataUnavailable.displayMessage,
-      "Health data is unavailable on this device.")
-    XCTAssertEqual(
-      StepTrackingError.authorizationDenied.displayMessage,
-      "StepCo needs Health access for steps and walking distance.")
-    XCTAssertEqual(
-      StepTrackingError.unknown("something exploded").displayMessage,
-      "something exploded")
+  @Test(
+    "Step tracking error display messages",
+    arguments: [
+      (
+        error: StepTrackingError.healthDataUnavailable,
+        text: "Health data is unavailable on this device."
+      ),
+      (
+        error: StepTrackingError.authorizationDenied,
+        text: "StepCo needs Health access for steps and walking distance."
+      ),
+      (error: StepTrackingError.unknown("something exploded"), text: "something exploded"),
+    ])
+  func stepTrackingErrorDisplayMessages(error: StepTrackingError, text: String) {
+    #expect(error.displayMessage == text)
   }
 }

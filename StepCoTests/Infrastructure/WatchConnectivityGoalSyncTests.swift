@@ -1,12 +1,13 @@
+import Foundation
+import Testing
 import WatchConnectivity
-import XCTest
 
 @testable import StepCo
 
 @MainActor
-final class WatchConnectivityGoalSyncTests: XCTestCase {
+struct WatchConnectivityGoalSyncTests {
   private func context(_ history: GoalHistory) throws -> [String: Any] {
-    ["settingsHistory": try XCTUnwrap(GoalHistoryCodec.encode(history))] as [String: Any]
+    ["settingsHistory": try #require(GoalHistoryCodec.encode(history))] as [String: Any]
   }
 
   /// Fixtures are UTC days; codec decode renormalizes in `.current`.
@@ -18,7 +19,8 @@ final class WatchConnectivityGoalSyncTests: XCTestCase {
   /// previous continuation, so the first iterator must yield nil.
   private func assertStreamEnded(
     _ iterator: AsyncStream<GoalSyncEvent>.Iterator,
-    sync: WatchConnectivityGoalSync
+    sync: WatchConnectivityGoalSync,
+    sourceLocation: SourceLocation = #_sourceLocation
   ) async {
     let second = sync.events().makeAsyncIterator()
     let drain = Task {
@@ -27,7 +29,7 @@ final class WatchConnectivityGoalSyncTests: XCTestCase {
     }
     var iterator = iterator
     let event = await iterator.next()
-    XCTAssertNil(event)
+    #expect(event == nil, sourceLocation: sourceLocation)
     drain.cancel()
     _ = await drain.value
   }
@@ -41,25 +43,25 @@ final class WatchConnectivityGoalSyncTests: XCTestCase {
     return (fake, WatchConnectivityGoalSync(session: fake, publishesSettings: publishesSettings))
   }
 
-  func testActivationYieldsReceivedThenActivatedAndActivatesOnce() async throws {
+  @Test func activationYieldsReceivedThenActivatedAndActivatesOnce() async throws {
     let h1 = Fixtures.history([(Fixtures.day(2026, 5, 1), 6_000)])
     let (fake, sync) = makeSync()
     fake.receivedApplicationContext = try context(h1)
 
-    XCTAssertEqual(fake.activateCount, 1)
-    XCTAssertNotNil(fake.delegate)
-    XCTAssertTrue((fake.delegate as? WatchConnectivityGoalSync) === sync)
+    #expect(fake.activateCount == 1)
+    #expect(fake.delegate != nil)
+    #expect((fake.delegate as? WatchConnectivityGoalSync) === sync)
 
     var iterator = sync.events().makeAsyncIterator()
     sync.activationDidComplete(.activated, receivedContext: fake.receivedApplicationContext)
     let first = await iterator.next()
-    XCTAssertEqual(first, .received(normalized(h1)))
+    #expect(first == .received(normalized(h1)))
     let second = await iterator.next()
-    XCTAssertEqual(second, .activated)
-    XCTAssertEqual(fake.activateCount, 1)
+    #expect(second == .activated)
+    #expect(fake.activateCount == 1)
   }
 
-  func testActivationWithoutValidContextOrInactiveYieldsOnlyActivated() async throws {
+  @Test func activationWithoutValidContextOrInactiveYieldsOnlyActivated() async throws {
     let h = Fixtures.history([(Fixtures.day(2026, 5, 1), 6_000)])
     let cases: [(String, [(WCSessionActivationState, [String: Any])])] = [
       ("empty", [(.activated, [:])]),
@@ -73,52 +75,56 @@ final class WatchConnectivityGoalSyncTests: XCTestCase {
       }
       var iterator = sync.events().makeAsyncIterator()
       let first = await iterator.next()
-      XCTAssertEqual(first, .activated, name)
+      #expect(first == .activated, "\(name)")
       await assertStreamEnded(iterator, sync: sync)
     }
   }
 
   /// Pins the legacy wire array under "settingsHistory" for older watch builds.
-  func testPublishWhenActivatedWritesLegacyWireFormat() throws {
+  @Test func publishWhenActivatedWritesLegacyWireFormat() throws {
     let h2 = Fixtures.history([
       (Fixtures.day(2026, 5, 1), 6_000),
       (Fixtures.day(2026, 5, 20), 8_000),
     ])
     let (fake, sync) = makeSync()
 
-    XCTAssertTrue(fake.updatedContexts.isEmpty)
+    #expect(fake.updatedContexts.isEmpty)
     sync.publish(h2)
 
-    XCTAssertEqual(fake.updatedContexts.count, 1)
-    let data = try XCTUnwrap(fake.updatedContexts[0]["settingsHistory"] as? Data)
-    let array = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [[String: Any]])
-    XCTAssertEqual(array.count, 2)
-    XCTAssertEqual((array.first?["targetSteps"] as? NSNumber)?.intValue, 6_000)
-    XCTAssertEqual((array.last?["targetSteps"] as? NSNumber)?.intValue, 8_000)
-    XCTAssertNotNil(array.first?["effectiveDate"])
-    let decoded = try XCTUnwrap(GoalHistoryCodec.decode(data))
-    XCTAssertEqual(decoded.snapshots.map(\.goal), h2.snapshots.map(\.goal))
-    XCTAssertEqual(
-      decoded.snapshots.map(\.effectiveDate),
-      h2.snapshots.map { CalendarDay($0.effectiveDate.date, calendar: .current) })
+    #expect(fake.updatedContexts.count == 1)
+    let data = try #require(fake.updatedContexts[0]["settingsHistory"] as? Data)
+    let array = try #require(try JSONSerialization.jsonObject(with: data) as? [[String: Any]])
+    #expect(array.count == 2)
+    #expect((array.first?["targetSteps"] as? NSNumber)?.intValue == 6_000)
+    #expect((array.last?["targetSteps"] as? NSNumber)?.intValue == 8_000)
+    #expect(array.first?["effectiveDate"] != nil)
+    let decoded = try #require(GoalHistoryCodec.decode(data))
+    #expect(decoded.snapshots.map(\.goal) == h2.snapshots.map(\.goal))
+    #expect(
+      decoded.snapshots.map(\.effectiveDate)
+        == h2.snapshots.map { CalendarDay($0.effectiveDate.date, calendar: .current) })
   }
 
-  func testPublishIsNoOpWhenNotActivatedOrPublishingDisabled() throws {
+  @Test(
+    "Publish is no-op when not activated or publishing disabled",
+    arguments: [
+      ("inactive", WCSessionActivationState.inactive, true),
+      ("publishing disabled", WCSessionActivationState.activated, false),
+    ])
+  func publishIsNoOpWhenNotActivatedOrPublishingDisabled(
+    _ name: String,
+    _ state: WCSessionActivationState,
+    _ publishes: Bool
+  ) throws {
     let h2 = Fixtures.history([(Fixtures.day(2026, 5, 20), 8_000)])
-    let cases: [(String, WCSessionActivationState, Bool)] = [
-      ("inactive", .inactive, true),
-      ("publishing disabled", .activated, false),
-    ]
-    for (name, state, publishes) in cases {
-      let (fake, sync) = makeSync(state: state, publishesSettings: publishes)
-      sync.publish(h2)
-      sync.activationDidComplete(.activated, receivedContext: [:])
-      XCTAssertTrue(fake.updatedContexts.isEmpty, name)
-      XCTAssertEqual(fake.updateAttempts, 0, name)
-    }
+    let (fake, sync) = makeSync(state: state, publishesSettings: publishes)
+    sync.publish(h2)
+    sync.activationDidComplete(.activated, receivedContext: [:])
+    #expect(fake.updatedContexts.isEmpty, "\(name)")
+    #expect(fake.updateAttempts == 0, "\(name)")
   }
 
-  func testDidReceiveApplicationContextHandlesPayloads() async throws {
+  @Test func didReceiveApplicationContextHandlesPayloads() async throws {
     let h3 = Fixtures.history([
       (Fixtures.day(2026, 5, 1), 6_000),
       (Fixtures.day(2026, 5, 15), 7_000),
@@ -126,7 +132,7 @@ final class WatchConnectivityGoalSyncTests: XCTestCase {
     let legacyData = Data(
       #"[{"effectiveDate":788950800,"targetSteps":7500},{"effectiveDate":791596800,"targetSteps":8000}]"#
         .utf8)
-    let legacyExpected = try XCTUnwrap(GoalHistoryCodec.decode(legacyData))
+    let legacyExpected = try #require(GoalHistoryCodec.decode(legacyData))
     let outOfRange = Data(
       #"{"snapshots":[{"effectiveDate":{"date":788950800},"goal":50001}]}"#.utf8)
     let cases: [(String, [String: Any], GoalSyncEvent?)] = [
@@ -143,13 +149,13 @@ final class WatchConnectivityGoalSyncTests: XCTestCase {
       sync.didReceiveApplicationContext(payload)
       if let expected {
         let first = await iterator.next()
-        XCTAssertEqual(first, expected, name)
+        #expect(first == expected, "\(name)")
       }
       await assertStreamEnded(iterator, sync: sync)
     }
   }
 
-  func testEventsBeforeFirstSubscriberAreBufferedInOrder() async throws {
+  @Test func eventsBeforeFirstSubscriberAreBufferedInOrder() async throws {
     let h1 = Fixtures.history([(Fixtures.day(2026, 5, 1), 6_000)])
     let (fake, sync) = makeSync()
     fake.receivedApplicationContext = try context(h1)
@@ -158,14 +164,14 @@ final class WatchConnectivityGoalSyncTests: XCTestCase {
 
     var iterator = sync.events().makeAsyncIterator()
     let first = await iterator.next()
-    XCTAssertEqual(first, .received(normalized(h1)))
+    #expect(first == .received(normalized(h1)))
     let second = await iterator.next()
-    XCTAssertEqual(second, .activated)
+    #expect(second == .activated)
     await assertStreamEnded(iterator, sync: sync)
-    XCTAssertEqual(fake.activateCount, 1)
+    #expect(fake.activateCount == 1)
   }
 
-  func testEventsAfterFirstSubscriberTerminatesAreBufferedForNextSubscriber() async throws {
+  @Test func eventsAfterFirstSubscriberTerminatesAreBufferedForNextSubscriber() async throws {
     let h1 = Fixtures.history([(Fixtures.day(2026, 5, 1), 6_000)])
     let h2 = Fixtures.history([
       (Fixtures.day(2026, 5, 1), 6_000),
@@ -176,7 +182,7 @@ final class WatchConnectivityGoalSyncTests: XCTestCase {
     var iterator = sync.events().makeAsyncIterator()
     sync.didReceiveApplicationContext(try context(h1))
     let first = await iterator.next()
-    XCTAssertEqual(first, .received(normalized(h1)))
+    #expect(first == .received(normalized(h1)))
 
     let pendingNext = Task {
       var iterator = iterator
@@ -184,44 +190,44 @@ final class WatchConnectivityGoalSyncTests: XCTestCase {
     }
     pendingNext.cancel()
     let cancelledResult = await pendingNext.value
-    XCTAssertNil(cancelledResult)
+    #expect(cancelledResult == nil)
 
     sync.didReceiveApplicationContext(try context(h2))
 
     var secondIterator = sync.events().makeAsyncIterator()
     let buffered = await secondIterator.next()
-    XCTAssertEqual(buffered, .received(normalized(h2)))
+    #expect(buffered == .received(normalized(h2)))
     await assertStreamEnded(secondIterator, sync: sync)
   }
 
-  func testPublishIgnoresSessionErrors() throws {
+  @Test func publishIgnoresSessionErrors() throws {
     let h2 = Fixtures.history([(Fixtures.day(2026, 5, 20), 8_000)])
     let (fake, sync) = makeSync()
     fake.updateError = GoalSyncPublishTestError.sample
 
     sync.publish(h2)
 
-    XCTAssertEqual(fake.updateAttempts, 1)
-    XCTAssertTrue(fake.updatedContexts.isEmpty)
+    #expect(fake.updateAttempts == 1)
+    #expect(fake.updatedContexts.isEmpty)
   }
 
-  func testUnsupportedSessionFinishesEventsImmediately() async throws {
+  @Test func unsupportedSessionFinishesEventsImmediately() async throws {
     let h1 = Fixtures.history([(Fixtures.day(2026, 5, 1), 6_000)])
     let sync = WatchConnectivityGoalSync(session: nil, publishesSettings: true)
 
     var iterator = sync.events().makeAsyncIterator()
     let event = await iterator.next()
-    XCTAssertNil(event)
+    #expect(event == nil)
 
     sync.publish(h1)
   }
 
-  func testSessionDidDeactivateReactivatesOnIOS() {
+  @Test func sessionDidDeactivateReactivatesOnIOS() {
     #if os(iOS)
       let (fake, sync) = makeSync(publishesSettings: false)
-      XCTAssertEqual(fake.activateCount, 1)
+      #expect(fake.activateCount == 1)
       sync.sessionDidDeactivate()
-      XCTAssertEqual(fake.activateCount, 2)
+      #expect(fake.activateCount == 2)
     #endif
   }
 }

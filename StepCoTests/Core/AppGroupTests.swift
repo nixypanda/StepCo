@@ -1,32 +1,35 @@
 import Foundation
-import XCTest
+import Testing
 
 @testable import StepCo
 
-final class AppGroupTests: XCTestCase {
-  private let original = "group.com.nixypanda.StepCo"
-  private let renamed = "group.com.nixypanda.StepCo.TEAM123456"
+struct AppGroupTests {
+  private static let original = "group.com.nixypanda.StepCo"
+  private static let renamed = "group.com.nixypanda.StepCo.TEAM123456"
 
-  func testUsesOriginalGroupWhenSignedWithIt() {
-    XCTAssertEqual(
-      resolve("com.nixypanda.StepCo.widget", accessible: [original]), original)
+  @Test
+  func usesOriginalGroupWhenSignedWithIt() {
+    #expect(
+      resolve("com.nixypanda.StepCo.widget", accessible: [Self.original]) == Self.original)
   }
 
-  func testAppAndWidgetShareRenamedGroupAfterResigning() {
-    for bundleIdentifier in [
+  @Test(
+    "App and widget share renamed group after resigning",
+    arguments: [
       "com.nixypanda.StepCo.TEAM123456",
       "com.nixypanda.StepCo.TEAM123456.widget",
       "com.nixypanda.StepCo.TEAM123456.widget.gp",
-    ] {
-      XCTAssertEqual(
-        resolve(bundleIdentifier, accessible: [renamed]), renamed, bundleIdentifier)
-    }
+    ])
+  func appAndWidgetShareRenamedGroupAfterResigning(bundleIdentifier: String) {
+    #expect(
+      resolve(bundleIdentifier, accessible: [Self.renamed]) == Self.renamed, "\(bundleIdentifier)")
   }
 
-  func testFallsBackToOriginalGroupWhenNoneIsAccessible() {
-    for bundleIdentifier in [nil, "com.nixypanda.StepCo", "com.nixypanda.StepCo.TEAM123456"] {
-      XCTAssertEqual(resolve(bundleIdentifier, accessible: []), original)
-    }
+  @Test(
+    "Falls back to original group when none is accessible",
+    arguments: [nil, "com.nixypanda.StepCo", "com.nixypanda.StepCo.TEAM123456"] as [String?])
+  func fallsBackToOriginalGroupWhenNoneIsAccessible(bundleIdentifier: String?) {
+    #expect(resolve(bundleIdentifier, accessible: []) == Self.original)
   }
 
   private func resolve(_ bundleIdentifier: String?, accessible: Set<String>) -> String {

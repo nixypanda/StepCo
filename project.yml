@@ -91,6 +91,8 @@ targets:
         product: ConcurrencyExtras
       - package: swift-case-paths
         product: CasePaths
+      - package: swift-issue-reporting
+        product: IssueReporting
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.nixypanda.StepCo.tests

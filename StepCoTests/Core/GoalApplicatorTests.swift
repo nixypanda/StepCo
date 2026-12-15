@@ -1,9 +1,9 @@
 import Foundation
-import XCTest
+import Testing
 
 @testable import StepCo
 
-final class GoalApplicatorTests: XCTestCase {
+struct GoalApplicatorTests {
   private var calendar: Calendar { Fixtures.utcCalendar }
 
   private func raws(_ start: CalendarDay, _ end: CalendarDay) -> [RawDailyActivity] {
@@ -11,7 +11,7 @@ final class GoalApplicatorTests: XCTestCase {
       .map { Fixtures.raw($0, 1_000, 0.75) }
   }
 
-  func testEnrichMapsMultipleHistoryBoundariesToPerDayGoals() {
+  @Test func enrichMapsMultipleHistoryBoundariesToPerDayGoals() {
     let history = Fixtures.history([
       (Fixtures.day(2026, 5, 1), 6_000),
       (Fixtures.day(2026, 5, 10), 9_000),
@@ -19,22 +19,22 @@ final class GoalApplicatorTests: XCTestCase {
     let raws = raws(Fixtures.day(2026, 4, 30), Fixtures.day(2026, 5, 12))
     let enriched = GoalApplicator.enrich(raws, using: history)
 
-    XCTAssertEqual(enriched.map(\.day), raws.map(\.day))
-    XCTAssertEqual(
-      enriched.map(\.goal.targetSteps),
-      [5_000] + Array(repeating: 6_000, count: 9) + Array(repeating: 9_000, count: 3))
-    XCTAssertTrue(enriched.allSatisfy { $0.steps == 1_000 && $0.distanceKilometers == 0.75 })
+    #expect(enriched.map(\.day) == raws.map(\.day))
+    #expect(
+      enriched.map(\.goal.targetSteps)
+        == [5_000] + Array(repeating: 6_000, count: 9) + Array(repeating: 9_000, count: 3))
+    #expect(enriched.allSatisfy { $0.steps == 1_000 && $0.distanceKilometers == 0.75 })
   }
 
-  func testEnrichWithEmptyHistoryUsesPreInstallGoal() {
+  @Test func enrichWithEmptyHistoryUsesPreInstallGoal() {
     let raws = raws(Fixtures.day(2026, 1, 1), Fixtures.day(2026, 1, 3))
     let enriched = GoalApplicator.enrich(raws, using: GoalHistory())
 
-    XCTAssertEqual(enriched.map(\.goal.targetSteps), [5_000, 5_000, 5_000])
-    XCTAssertEqual(enriched.map(\.goal), Array(repeating: StepGoal.preInstallGoal, count: 3))
+    #expect(enriched.map(\.goal.targetSteps) == [5_000, 5_000, 5_000])
+    #expect(enriched.map(\.goal) == Array(repeating: StepGoal.preInstallGoal, count: 3))
   }
 
-  func testEnrichBeforeFirstSnapshotUsesPreInstallGoal() {
+  @Test func enrichBeforeFirstSnapshotUsesPreInstallGoal() {
     let history = Fixtures.history([(Fixtures.day(2026, 1, 2), 6_000)])
     let raws = [
       Fixtures.raw(Fixtures.day(2026, 1, 1), 1_000, 0.75),
@@ -43,23 +43,23 @@ final class GoalApplicatorTests: XCTestCase {
     ]
     let enriched = GoalApplicator.enrich(raws, using: history)
 
-    XCTAssertEqual(enriched.map(\.goal.targetSteps), [5_000, 6_000, 6_000])
+    #expect(enriched.map(\.goal.targetSteps) == [5_000, 6_000, 6_000])
   }
 
-  func testEnrichSingleRawAppliesGoalActiveOnThatDay() {
+  @Test func enrichSingleRawAppliesGoalActiveOnThatDay() {
     let history = Fixtures.history([
       (Fixtures.day(2026, 5, 1), 6_000),
       (Fixtures.day(2026, 5, 10), 9_000),
     ])
 
-    XCTAssertEqual(
+    #expect(
       GoalApplicator.enrich(
-        Fixtures.raw(Fixtures.day(2026, 5, 9), 2_000, 1.5), using: history),
-      Fixtures.daily(Fixtures.day(2026, 5, 9), 2_000, 6_000, 1.5))
+        Fixtures.raw(Fixtures.day(2026, 5, 9), 2_000, 1.5), using: history)
+        == Fixtures.daily(Fixtures.day(2026, 5, 9), 2_000, 6_000, 1.5))
   }
 
   /// `enrich` is a plain map and preserves input order.
-  func testEnrichPreservesInputOrder() {
+  @Test func enrichPreservesInputOrder() {
     let history = Fixtures.history([(Fixtures.day(2026, 5, 1), 6_000)])
     let raws = [
       Fixtures.raw(Fixtures.day(2026, 5, 12), 100, 0.1),
@@ -68,7 +68,7 @@ final class GoalApplicatorTests: XCTestCase {
     ]
     let enriched = GoalApplicator.enrich(raws, using: history)
 
-    XCTAssertEqual(enriched.map(\.day), raws.map(\.day))
-    XCTAssertEqual(enriched.map(\.steps), [100, 200, 300])
+    #expect(enriched.map(\.day) == raws.map(\.day))
+    #expect(enriched.map(\.steps) == [100, 200, 300])
   }
 }

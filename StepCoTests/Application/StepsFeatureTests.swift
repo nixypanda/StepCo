@@ -1,5 +1,6 @@
 import ComposableArchitecture
-import XCTest
+import Foundation
+import Testing
 
 @testable import StepCo
 
@@ -100,7 +101,7 @@ private func applyOlder(
 }
 
 @MainActor
-final class StepsFeatureTests: XCTestCase {
+struct StepsFeatureTests {
   /// Coherent seeded state: `days` derived from `rawDays` via `GoalApplicator`.
   private func makeStepsState(
     rawDays: [RawDailyActivity] = [],
@@ -147,7 +148,7 @@ final class StepsFeatureTests: XCTestCase {
   }
 
   /// Refresh loads, enriches, clears loading/placeholder, and saves once via effect.
-  func testRefreshTappedLoadsSavesAndClearsLoading() async throws {
+  @Test func refreshTappedLoadsSavesAndClearsLoading() async throws {
     let now0 = Fixtures.now
     let initialStart = Fixtures.day(2025, 5, 1)
     let staleToday = stepsDaily(Fixtures.day(2020, 1, 1), steps: 0, goal: 1_000)
@@ -168,47 +169,47 @@ final class StepsFeatureTests: XCTestCase {
     }
     await store.send(.refreshTapped) { $0.isLoading = true }
     await gate.waitForCalls(1)
-    XCTAssertEqual(authCount.value, 1)
-    XCTAssertEqual(rawCalls.value, [StepsRawCall(start: initialStart.date, end: now0)])
-    XCTAssertTrue(store.state.showsActivityPlaceholder)
-    XCTAssertTrue(saveCalls.value.isEmpty)
+    #expect(authCount.value == 1)
+    #expect(rawCalls.value == [StepsRawCall(start: initialStart.date, end: now0)])
+    #expect(store.state.showsActivityPlaceholder)
+    #expect(saveCalls.value.isEmpty)
     gate.resumeNext(with: [rawToday])
     await store.receive(
       .summariesLoaded([rawToday], start: initialStart, forceWidgetReload: true)
     ) { applyLoaded(&$0, raw: [rawToday], now: now0, start: initialStart, reload: now0) }
-    XCTAssertFalse(store.state.showsActivityPlaceholder)
-    XCTAssertEqual(saveCalls.value, [saveCall(now0, today: enrichedToday)])
+    #expect(!store.state.showsActivityPlaceholder)
+    #expect(saveCalls.value == [saveCall(now0, today: enrichedToday)])
   }
 
   /// Placeholder is gated on `lastUpdated == nil && error == nil`, not `isLoading`.
-  func testShowsActivityPlaceholder() {
+  @Test func showsActivityPlaceholder() {
     var state = makeStepsState()
-    XCTAssertFalse(state.hasLoadedActivity)
-    XCTAssertTrue(state.showsActivityPlaceholder)
+    #expect(!state.hasLoadedActivity)
+    #expect(state.showsActivityPlaceholder)
     state.isLoading = true
-    XCTAssertTrue(state.showsActivityPlaceholder)
+    #expect(state.showsActivityPlaceholder)
     state.error = .authorizationDenied
-    XCTAssertFalse(state.hasLoadedActivity)
-    XCTAssertFalse(state.showsActivityPlaceholder)
+    #expect(!state.hasLoadedActivity)
+    #expect(!state.showsActivityPlaceholder)
     state.isLoading = false
-    XCTAssertFalse(state.hasLoadedActivity)
-    XCTAssertFalse(state.showsActivityPlaceholder)
+    #expect(!state.hasLoadedActivity)
+    #expect(!state.showsActivityPlaceholder)
     state.error = nil
-    XCTAssertTrue(state.showsActivityPlaceholder)
+    #expect(state.showsActivityPlaceholder)
     state.lastUpdated = Fixtures.now
     state.isLoading = true
-    XCTAssertTrue(state.hasLoadedActivity)
-    XCTAssertFalse(state.showsActivityPlaceholder)
+    #expect(state.hasLoadedActivity)
+    #expect(!state.showsActivityPlaceholder)
     state.error = .healthDataUnavailable
-    XCTAssertTrue(state.hasLoadedActivity)
-    XCTAssertFalse(state.showsActivityPlaceholder)
+    #expect(state.hasLoadedActivity)
+    #expect(!state.showsActivityPlaceholder)
     state.isLoading = false
-    XCTAssertTrue(state.hasLoadedActivity)
-    XCTAssertFalse(state.showsActivityPlaceholder)
+    #expect(state.hasLoadedActivity)
+    #expect(!state.showsActivityPlaceholder)
   }
 
   /// Per-day enrichment, fallback goal, seeded start, replace-not-append, last same-day entry.
-  func testRefreshEnrichesPerDayReplacesDaysAndUsesLastSameDayRaw() async throws {
+  @Test func refreshEnrichesPerDayReplacesDaysAndUsesLastSameDayRaw() async throws {
     let now0 = Fixtures.now
     let seededStart = Fixtures.day(2025, 1, 1)
     let history = Fixtures.history([
@@ -258,18 +259,17 @@ final class StepsFeatureTests: XCTestCase {
         &$0, raw: [rawEarlier, rawTodayFirst, rawTodayLast], now: now0,
         start: seededStart, reload: now0)
     }
-    XCTAssertEqual(store.state.today.steps, 2_000)
-    XCTAssertEqual(store.state.days.map(\.goal.targetSteps), [9_000, 9_000, 9_000])
-    XCTAssertEqual(
-      rawCalls.value,
-      [
+    #expect(store.state.today.steps == 2_000)
+    #expect(store.state.days.map(\.goal.targetSteps) == [9_000, 9_000, 9_000])
+    #expect(
+      rawCalls.value == [
         StepsRawCall(start: seededStart.date, end: now0),
         StepsRawCall(start: seededStart.date, end: now0),
       ])
   }
 
   /// Failure keeps existing days, maps untyped error to `.unknown`, and a later refresh clears it.
-  func testRefreshFailureSetsErrorAndKeepsExistingDays() async throws {
+  @Test func refreshFailureSetsErrorAndKeepsExistingDays() async throws {
     let now0 = Fixtures.now
     let initialStart = Fixtures.day(2025, 5, 1)
     let rawExisting = stepsRawDay(Fixtures.day(2026, 5, 20), steps: 3_000)
@@ -296,10 +296,10 @@ final class StepsFeatureTests: XCTestCase {
       $0.error = .unknown("Boom")
       $0.isLoading = false
     }
-    XCTAssertEqual(store.state.days, [enrichedExisting])
-    XCTAssertEqual(store.state.rawDays, [rawExisting])
-    XCTAssertTrue(saveCalls.value.isEmpty)
-    XCTAssertEqual(authCount.value, 1)
+    #expect(store.state.days == [enrichedExisting])
+    #expect(store.state.rawDays == [rawExisting])
+    #expect(saveCalls.value.isEmpty)
+    #expect(authCount.value == 1)
     shouldThrow.withValue { $0 = false }
     await store.send(.refreshTapped) {
       $0.isLoading = true
@@ -311,13 +311,13 @@ final class StepsFeatureTests: XCTestCase {
       $0.isLoading = false
       $0.lastWidgetReload = now0
     }
-    XCTAssertNil(store.state.error)
-    XCTAssertEqual(authCount.value, 2)
-    XCTAssertEqual(saveCalls.value.map(\.reloadWidgets), [true])
+    #expect(store.state.error == nil)
+    #expect(authCount.value == 2)
+    #expect(saveCalls.value.map(\.reloadWidgets) == [true])
   }
 
   /// Auth failure skips summaries and maps the typed error.
-  func testRefreshAuthorizationFailureSkipsSummaries() async throws {
+  @Test func refreshAuthorizationFailureSkipsSummaries() async throws {
     let rawCalls = LockIsolated<[StepsRawCall]>([])
     let saveCalls = LockIsolated<[StepsSaveCall]>([])
     let store = makeStore { dependencies in
@@ -335,12 +335,12 @@ final class StepsFeatureTests: XCTestCase {
       $0.error = .authorizationDenied
       $0.isLoading = false
     }
-    XCTAssertTrue(rawCalls.value.isEmpty)
-    XCTAssertTrue(saveCalls.value.isEmpty)
+    #expect(rawCalls.value.isEmpty)
+    #expect(saveCalls.value.isEmpty)
   }
 
   /// Loaded history updates fallback/re-enrichment without fetch; changed forces save bypassing throttle.
-  func testGoalHistoryLoadedAndChangedUpdateWithoutRefetch() async throws {
+  @Test func goalHistoryLoadedAndChangedUpdateWithoutRefetch() async throws {
     let midnight = Fixtures.day(2026, 5, 20).date
     let tenSecondsAfter = midnight.addingTimeInterval(10)
     let clock = LockIsolated(midnight)
@@ -367,9 +367,9 @@ final class StepsFeatureTests: XCTestCase {
       $0.goalHistory = history8500
       $0.today = stepsFallbackToday(goal: 8_500)
     }
-    XCTAssertEqual(authCount.value, 0)
-    XCTAssertTrue(rawCalls.value.isEmpty)
-    XCTAssertTrue(saveCalls.value.isEmpty)
+    #expect(authCount.value == 0)
+    #expect(rawCalls.value.isEmpty)
+    #expect(saveCalls.value.isEmpty)
     await store.send(.refreshTapped) { $0.isLoading = true }
     await store.receive(
       .summariesLoaded([rawToday], start: initialStart, forceWidgetReload: true)
@@ -377,17 +377,17 @@ final class StepsFeatureTests: XCTestCase {
       applyLoaded(
         &$0, raw: [rawToday], now: midnight, start: initialStart, reload: midnight)
     }
-    XCTAssertEqual(saveCalls.value.count, 1)
+    #expect(saveCalls.value.count == 1)
     await store.send(.goalHistoryLoaded(history9000)) {
       $0.goalHistory = history9000
       $0.days = [enriched9000]
       $0.today = enriched9000
     }
-    XCTAssertEqual(store.state.days, [enriched9000])
-    XCTAssertEqual(store.state.today, enriched9000)
-    XCTAssertEqual(authCount.value, 1)
-    XCTAssertEqual(rawCalls.value.count, 1)
-    XCTAssertEqual(saveCalls.value.count, 1)
+    #expect(store.state.days == [enriched9000])
+    #expect(store.state.today == enriched9000)
+    #expect(authCount.value == 1)
+    #expect(rawCalls.value.count == 1)
+    #expect(saveCalls.value.count == 1)
     clock.withValue { $0 = tenSecondsAfter }
     await store.send(.goalHistoryChanged(history9500)) {
       $0.goalHistory = history9500
@@ -396,15 +396,15 @@ final class StepsFeatureTests: XCTestCase {
       $0.lastWidgetReload = tenSecondsAfter
     }
     await store.finish()
-    XCTAssertFalse(store.state.isLoading)
-    XCTAssertEqual(authCount.value, 1)
-    XCTAssertEqual(rawCalls.value.count, 1)
-    XCTAssertEqual(saveCalls.value.last, saveCall(midnight, today: enriched9500))
-    XCTAssertEqual(store.state.lastWidgetReload, tenSecondsAfter)
+    #expect(!store.state.isLoading)
+    #expect(authCount.value == 1)
+    #expect(rawCalls.value.count == 1)
+    #expect(saveCalls.value.last == saveCall(midnight, today: enriched9500))
+    #expect(store.state.lastWidgetReload == tenSecondsAfter)
   }
 
   /// Nil `lastWidgetReload` reloads on first unforced load, then throttles 59s and reloads at 60s.
-  func testWidgetReloadThrottleChainAt59Then60Seconds() async throws {
+  @Test func widgetReloadThrottleChainAt59Then60Seconds() async throws {
     let now0 = Fixtures.now
     let initialStart = Fixtures.day(2025, 5, 1)
     let at59 = now0.addingTimeInterval(59)
@@ -424,8 +424,8 @@ final class StepsFeatureTests: XCTestCase {
     await store.receive(
       .summariesLoaded([raw1000], start: initialStart, forceWidgetReload: false)
     ) { applyLoaded(&$0, raw: [raw1000], now: now0, start: initialStart, reload: now0) }
-    XCTAssertEqual(saveCalls.value.map(\.reloadWidgets), [true])
-    XCTAssertEqual(store.state.lastWidgetReload, now0)
+    #expect(saveCalls.value.map(\.reloadWidgets) == [true])
+    #expect(store.state.lastWidgetReload == now0)
     clock.withValue { $0 = at59 }
     currentRaws.withValue { $0 = [raw2000] }
     await store.send(.healthChanged) {
@@ -435,8 +435,8 @@ final class StepsFeatureTests: XCTestCase {
     await store.receive(
       .summariesLoaded([raw2000], start: initialStart, forceWidgetReload: false)
     ) { applyLoaded(&$0, raw: [raw2000], now: at59, start: initialStart) }
-    XCTAssertEqual(saveCalls.value.map(\.reloadWidgets), [true, false])
-    XCTAssertEqual(store.state.lastWidgetReload, now0)
+    #expect(saveCalls.value.map(\.reloadWidgets) == [true, false])
+    #expect(store.state.lastWidgetReload == now0)
     clock.withValue { $0 = at60 }
     currentRaws.withValue { $0 = [raw3000] }
     await store.send(.healthChanged) {
@@ -446,11 +446,11 @@ final class StepsFeatureTests: XCTestCase {
     await store.receive(
       .summariesLoaded([raw3000], start: initialStart, forceWidgetReload: false)
     ) { applyLoaded(&$0, raw: [raw3000], now: at60, start: initialStart, reload: at60) }
-    XCTAssertEqual(saveCalls.value.map(\.reloadWidgets), [true, false, true])
+    #expect(saveCalls.value.map(\.reloadWidgets) == [true, false, true])
   }
 
   /// Reentrancy guard ignores a second loadMore; seeded start without raw days still pages.
-  func testLoadMoreHistoryReentrancyAndSeededStartWithoutDays() async throws {
+  @Test func loadMoreHistoryReentrancyAndSeededStartWithoutDays() async throws {
     let now0 = Fixtures.now
     let historyStart = Fixtures.day(2026, 5, 1)
     let expectedStart = Fixtures.day(2025, 5, 1)
@@ -475,11 +475,11 @@ final class StepsFeatureTests: XCTestCase {
       $0.error = nil
     }
     await gate.waitForCalls(1)
-    XCTAssertEqual(gate.calls.map(\.start), [expectedStart.date])
-    XCTAssertEqual(gate.calls.map(\.end), [expectedEnd.date])
+    #expect(gate.calls.map(\.start) == [expectedStart.date])
+    #expect(gate.calls.map(\.end) == [expectedEnd.date])
     await store.send(.loadMoreHistory)
-    XCTAssertEqual(gate.calls.count, 1)
-    XCTAssertEqual(authCount.value, 1)
+    #expect(gate.calls.count == 1)
+    #expect(authCount.value == 1)
     gate.resumeNext(with: [rawOlder])
     await store.receive(.olderSummariesLoaded([rawOlder], start: expectedStart)) {
       applyOlder(&$0, raw: [rawOlder, rawSeed], start: expectedStart, now: now0)
@@ -501,14 +501,14 @@ final class StepsFeatureTests: XCTestCase {
       $0.isLoadingMoreHistory = true
       $0.error = nil
     }
-    XCTAssertEqual(rawCalls.value, [StepsRawCall(start: nextStart.date, end: nextEnd.date)])
+    #expect(rawCalls.value == [StepsRawCall(start: nextStart.date, end: nextEnd.date)])
     await seededStore.receive(.olderSummariesLoaded([rawNext], start: nextStart)) {
       applyOlder(&$0, raw: [rawNext], start: nextStart, now: now0)
     }
   }
 
   /// LoadMore uses startOfMonth of earliest day; failure keeps days/historyStart and saves nothing.
-  func testLoadMoreHistoryStartOfMonthAndFailureKeepsState() async throws {
+  @Test func loadMoreHistoryStartOfMonthAndFailureKeepsState() async throws {
     let now0 = Fixtures.now
     let derivedStart = Fixtures.day(2026, 3, 1)
     let expectedStart = Fixtures.day(2025, 3, 1)
@@ -535,12 +535,12 @@ final class StepsFeatureTests: XCTestCase {
       $0.error = nil
       $0.historyStartDate = derivedStart
     }
-    XCTAssertEqual(
-      rawCalls.value, [StepsRawCall(start: expectedStart.date, end: expectedEnd.date)])
+    #expect(
+      rawCalls.value == [StepsRawCall(start: expectedStart.date, end: expectedEnd.date)])
     await store.receive(.olderSummariesLoaded([rawOlder], start: expectedStart)) {
       applyOlder(&$0, raw: [rawOlder, rawSeed], start: expectedStart, now: now0)
     }
-    XCTAssertTrue(saveCalls.value.isEmpty)
+    #expect(saveCalls.value.isEmpty)
     shouldThrow.withValue { $0 = true }
     await store.send(.loadMoreHistory) {
       $0.isLoadingMoreHistory = true
@@ -550,16 +550,16 @@ final class StepsFeatureTests: XCTestCase {
       $0.error = .unknown("Boom")
       $0.isLoadingMoreHistory = false
     }
-    XCTAssertEqual(
-      rawCalls.value.last,
-      StepsRawCall(
-        start: Fixtures.day(2024, 3, 1).date, end: Fixtures.day(2025, 2, 28).date))
-    XCTAssertEqual(store.state.historyStartDate, expectedStart)
-    XCTAssertTrue(saveCalls.value.isEmpty)
+    #expect(
+      rawCalls.value.last
+        == StepsRawCall(
+          start: Fixtures.day(2024, 3, 1).date, end: Fixtures.day(2025, 2, 28).date))
+    #expect(store.state.historyStartDate == expectedStart)
+    #expect(saveCalls.value.isEmpty)
   }
 
   /// Repeated `.task` cancels prior health observation instead of duplicating it.
-  func testTaskRepeatedDoesNotDuplicateHealthObservation() async throws {
+  @Test func taskRepeatedDoesNotDuplicateHealthObservation() async throws {
     let now0 = Fixtures.now
     let initialStart = Fixtures.day(2025, 5, 1)
     let rawToday = stepsRawDay(Fixtures.day(2026, 5, 20), steps: 4_200)
@@ -572,15 +572,15 @@ final class StepsFeatureTests: XCTestCase {
     await store.receive(
       .summariesLoaded([rawToday], start: initialStart, forceWidgetReload: true)
     ) { applyLoaded(&$0, raw: [rawToday], now: now0, start: initialStart, reload: now0) }
-    XCTAssertEqual(box.invocationCount, 1)
-    XCTAssertEqual(box.activeCount, 1)
+    #expect(box.invocationCount == 1)
+    #expect(box.activeCount == 1)
     await store.send(.task) { $0.isLoading = true }
     await store.receive(
       .summariesLoaded([rawToday], start: initialStart, forceWidgetReload: true)
     ) { $0.isLoading = false }
-    XCTAssertEqual(box.invocationCount, 2)
-    XCTAssertEqual(box.activeCount, 1)
-    XCTAssertEqual(box.terminatedCount, 1)
+    #expect(box.invocationCount == 2)
+    #expect(box.activeCount == 1)
+    #expect(box.terminatedCount == 1)
     box.yield(to: 0)
     box.yield(to: 1)
     await store.receive(\.healthChanged) {
@@ -592,11 +592,11 @@ final class StepsFeatureTests: XCTestCase {
     ) { $0.isLoading = false }
     box.finishAll()
     await store.finish()
-    XCTAssertEqual(box.activeCount, 0)
+    #expect(box.activeCount == 0)
   }
 
   /// Typed and untyped stream errors land in `healthObservationFailed` with correct mapping.
-  func testObserveChangesErrorsMapTypedAndUntyped() async throws {
+  @Test func observeChangesErrorsMapTypedAndUntyped() async throws {
     let now0 = Fixtures.now
     let initialStart = Fixtures.day(2025, 5, 1)
     let rawToday = stepsRawDay(Fixtures.day(2026, 5, 20), steps: 4_200)
@@ -629,7 +629,7 @@ final class StepsFeatureTests: XCTestCase {
   }
 
   /// Mid-refresh history actions update state synchronously without extra fetch; result uses latest history.
-  func testGoalHistoryChangesDuringInFlightRefresh() async throws {
+  @Test func goalHistoryChangesDuringInFlightRefresh() async throws {
     let now0 = Fixtures.now
     let initialStart = Fixtures.day(2025, 5, 1)
     let history9000 = Fixtures.history([(Fixtures.day(2026, 5, 1), 9_000)])
@@ -655,19 +655,19 @@ final class StepsFeatureTests: XCTestCase {
       $0.goalHistory = history9000
       $0.today = fallbackAfter
     }
-    XCTAssertEqual(gate.calls.count, 1)
-    XCTAssertEqual(authCount.value, 1)
-    XCTAssertTrue(store.state.isLoading)
-    XCTAssertNil(store.state.lastWidgetReload)
-    XCTAssertTrue(saveCalls.value.isEmpty)
+    #expect(gate.calls.count == 1)
+    #expect(authCount.value == 1)
+    #expect(store.state.isLoading)
+    #expect(store.state.lastWidgetReload == nil)
+    #expect(saveCalls.value.isEmpty)
     gate.resumeNext(with: [rawResult1])
     await store.receive(
       .summariesLoaded([rawResult1], start: initialStart, forceWidgetReload: true)
     ) {
       applyLoaded(&$0, raw: [rawResult1], now: now0, start: initialStart, reload: now0)
     }
-    XCTAssertEqual(store.state.days, [enriched1])
-    XCTAssertEqual(saveCalls.value, [saveCall(now0, today: enriched1)])
+    #expect(store.state.days == [enriched1])
+    #expect(saveCalls.value == [saveCall(now0, today: enriched1)])
     await store.send(.refreshTapped) {
       $0.isLoading = true
       $0.error = nil
@@ -678,23 +678,23 @@ final class StepsFeatureTests: XCTestCase {
       $0.days = [stepsDaily(Fixtures.day(2026, 5, 20), steps: 2_000, goal: 9_500)]
       $0.today = stepsDaily(Fixtures.day(2026, 5, 20), steps: 2_000, goal: 9_500)
     }
-    XCTAssertEqual(gate.calls.count, 2)
-    XCTAssertEqual(authCount.value, 2)
-    XCTAssertTrue(store.state.isLoading)
-    XCTAssertEqual(saveCalls.value.count, 1)
+    #expect(gate.calls.count == 2)
+    #expect(authCount.value == 2)
+    #expect(store.state.isLoading)
+    #expect(saveCalls.value.count == 1)
     gate.resumeNext(with: [rawResult2])
     await store.receive(
       .summariesLoaded([rawResult2], start: initialStart, forceWidgetReload: true)
     ) {
       applyLoaded(&$0, raw: [rawResult2], now: now0, start: initialStart, reload: now0)
     }
-    XCTAssertEqual(store.state.days, [enriched2])
-    XCTAssertEqual(saveCalls.value.count, 2)
+    #expect(store.state.days == [enriched2])
+    #expect(saveCalls.value.count == 2)
     await store.finish()
   }
 
   /// Load-more advances start and replaces overlaps; refresh honors advanced start and resets start on response.
-  func testHistoryStartDateAdvancedAcrossLoadMoreAndRefresh() async throws {
+  @Test func historyStartDateAdvancedAcrossLoadMoreAndRefresh() async throws {
     let now0 = Fixtures.now
     let initialStart = Fixtures.day(2025, 5, 1)
     let advancedStart = Fixtures.day(2024, 5, 1)
@@ -738,16 +738,16 @@ final class StepsFeatureTests: XCTestCase {
     ) { applyOlder(&$0, raw: mergedRaw, start: advancedStart, now: now0) }
     await store.send(.refreshTapped) { $0.isLoading = true }
     await refreshGate.waitForCalls(1)
-    XCTAssertEqual(refreshGate.calls.count, 1)
-    XCTAssertEqual(refreshGate.calls[0].start, advancedStart.date)
-    XCTAssertEqual(refreshGate.calls[0].end, now0)
+    #expect(refreshGate.calls.count == 1)
+    #expect(refreshGate.calls[0].start == advancedStart.date)
+    #expect(refreshGate.calls[0].end == now0)
     await store.send(.loadMoreHistory) {
       $0.isLoadingMoreHistory = true
       $0.error = nil
     }
     await olderGate.waitForCalls(1)
-    XCTAssertEqual(olderGate.calls[0].start, secondOlderStart.date)
-    XCTAssertEqual(olderGate.calls[0].end, secondOlderEnd.date)
+    #expect(olderGate.calls[0].start == secondOlderStart.date)
+    #expect(olderGate.calls[0].end == secondOlderEnd.date)
     olderGate.resumeNext(with: [])
     await store.receive(.olderSummariesLoaded([], start: secondOlderStart)) {
       applyOlder(&$0, raw: mergedRaw, start: secondOlderStart, now: now0)
@@ -758,11 +758,10 @@ final class StepsFeatureTests: XCTestCase {
     ) {
       applyLoaded(&$0, raw: [rawToday], now: now0, start: advancedStart, reload: now0)
     }
-    XCTAssertEqual(store.state.rawDays, [rawToday])
-    XCTAssertEqual(store.state.historyStartDate, advancedStart)
-    XCTAssertEqual(
-      rawCalls.value,
-      [
+    #expect(store.state.rawDays == [rawToday])
+    #expect(store.state.historyStartDate == advancedStart)
+    #expect(
+      rawCalls.value == [
         StepsRawCall(start: initialStart.date, end: now0),
         StepsRawCall(start: advancedStart.date, end: olderEnd.date),
         StepsRawCall(start: advancedStart.date, end: now0),
@@ -771,16 +770,16 @@ final class StepsFeatureTests: XCTestCase {
   }
 
   /// Month math and today-matching use the injected calendar (GMT+14).
-  func testMonthMathAndTodayMatchingUseInjectedCalendar() async throws {
+  @Test func monthMathAndTodayMatchingUseInjectedCalendar() async throws {
     let now0 = Fixtures.now
     var gmtPlus14 = Calendar(identifier: .gregorian)
     gmtPlus14.timeZone = TimeZone(secondsFromGMT: 14 * 3_600)!
     let expectedStartDay = CalendarDay(
-      try XCTUnwrap(
+      try #require(
         Fixtures.utcCalendar.date(
           from: DateComponents(year: 2025, month: 4, day: 30, hour: 10))),
       calendar: gmtPlus14)
-    let localTodayInstant = try XCTUnwrap(
+    let localTodayInstant = try #require(
       Fixtures.utcCalendar.date(
         from: DateComponents(year: 2026, month: 5, day: 21, hour: 2)))
     let rawToday = stepsRawDay(
@@ -798,12 +797,12 @@ final class StepsFeatureTests: XCTestCase {
         &$0, raw: [rawToday], now: now0, start: expectedStartDay, reload: now0,
         calendar: gmtPlus14)
     }
-    XCTAssertEqual(store.state.historyStartDate, expectedStartDay)
-    XCTAssertEqual(store.state.today, enrichedToday)
+    #expect(store.state.historyStartDate == expectedStartDay)
+    #expect(store.state.today == enrichedToday)
   }
 
   /// `.task` concatenates refresh then health observation.
-  func testTaskStartsObservationOnlyAfterInitialRefreshCompletes() async throws {
+  @Test func taskStartsObservationOnlyAfterInitialRefreshCompletes() async throws {
     let now0 = Fixtures.now
     let initialStart = Fixtures.day(2025, 5, 1)
     let rawToday = stepsRawDay(Fixtures.day(2026, 5, 20), steps: 4_200)
@@ -828,29 +827,29 @@ final class StepsFeatureTests: XCTestCase {
       $0.error = nil
     }
     await gate.waitForCalls(1)
-    XCTAssertEqual(events.value, ["auth", "summaries"])
-    XCTAssertEqual(box.invocationCount, 0)
+    #expect(events.value == ["auth", "summaries"])
+    #expect(box.invocationCount == 0)
     gate.resumeNext(with: [rawToday])
     await store.receive(
       .summariesLoaded([rawToday], start: initialStart, forceWidgetReload: true)
     ) { applyLoaded(&$0, raw: [rawToday], now: now0, start: initialStart, reload: now0) }
-    XCTAssertEqual(events.value, ["auth", "summaries", "observe"])
-    XCTAssertEqual(box.invocationCount, 1)
-    XCTAssertEqual(box.activeCount, 1)
+    #expect(events.value == ["auth", "summaries", "observe"])
+    #expect(box.invocationCount == 1)
+    #expect(box.activeCount == 1)
     box.finishAll()
     await store.finish()
   }
 
   /// Initial fetch start is start-of-month 12 months ago; failed initial refresh leaves start nil.
-  func testInitialFetchStartAndFailedInitialRefreshDoesNotLockHistoryStart() async throws {
-    XCTAssertEqual(StepsFeature.historyPageMonthCount, 12)
+  @Test func initialFetchStartAndFailedInitialRefreshDoesNotLockHistoryStart() async throws {
+    #expect(StepsFeature.historyPageMonthCount == 12)
     let cases: [(now: DateComponents, expectedStart: CalendarDay)] = [
       (DateComponents(year: 2026, month: 5, day: 20, hour: 12), Fixtures.day(2025, 5, 1)),
       (DateComponents(year: 2026, month: 1, day: 15, hour: 12), Fixtures.day(2025, 1, 1)),
       (DateComponents(year: 2026, month: 12, day: 31, hour: 12), Fixtures.day(2025, 12, 1)),
     ]
     for (components, expectedStart) in cases {
-      let now = try XCTUnwrap(Fixtures.utcCalendar.date(from: components))
+      let now = try #require(Fixtures.utcCalendar.date(from: components))
       let rawCalls = LockIsolated<[StepsRawCall]>([])
       let store = makeStore(now: now) { dependencies in
         dependencies.activity.rawSummaries = { start, end in
@@ -859,7 +858,7 @@ final class StepsFeatureTests: XCTestCase {
         }
       }
       await store.send(.refreshTapped) { $0.isLoading = true }
-      XCTAssertEqual(rawCalls.value, [StepsRawCall(start: expectedStart.date, end: now)])
+      #expect(rawCalls.value == [StepsRawCall(start: expectedStart.date, end: now)])
       await store.receive(
         .summariesLoaded([], start: expectedStart, forceWidgetReload: true)
       ) {
@@ -882,13 +881,13 @@ final class StepsFeatureTests: XCTestCase {
       $0.error = .healthDataUnavailable
       $0.isLoading = false
     }
-    XCTAssertNil(failedStore.state.historyStartDate)
-    XCTAssertEqual(failedStore.state.days, [])
-    XCTAssertEqual(failedStore.state.rawDays, [])
-    XCTAssertTrue(saveCalls.value.isEmpty)
+    #expect(failedStore.state.historyStartDate == nil)
+    #expect(failedStore.state.days == [])
+    #expect(failedStore.state.rawDays == [])
+    #expect(saveCalls.value.isEmpty)
     await failedStore.send(.loadMoreHistory)
-    XCTAssertEqual(authCount.value, 1)
-    XCTAssertEqual(rawCalls.value.count, 1)
-    XCTAssertFalse(failedStore.state.isLoadingMoreHistory)
+    #expect(authCount.value == 1)
+    #expect(rawCalls.value.count == 1)
+    #expect(!failedStore.state.isLoadingMoreHistory)
   }
 }

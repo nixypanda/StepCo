@@ -1,5 +1,6 @@
 import ComposableArchitecture
-import XCTest
+import Foundation
+import Testing
 
 @testable import StepCo
 
@@ -160,36 +161,36 @@ private func expectGoalHistoryChanged(
 }
 
 @MainActor
-final class AppFeatureTests: XCTestCase {
+struct AppFeatureTests {
   /// `.task` loads settings before the first refresh, including with preseeded settings.
-  func testTaskLoadsSettingsBeforeFirstStepsRefresh() async throws {
+  @Test("Task loads settings before first steps refresh", arguments: [false, true])
+  func taskLoadsSettingsBeforeFirstStepsRefresh(isPreseeded: Bool) async throws {
     let rawToday = appRawDay(appToday, steps: 4_200)
     let enrichedToday = appDaily(appToday, steps: 4_200, goal: 9_000)
     let preseeded = AppFeature.State(
       settings: SettingsFeature.State(
         history: appStoredHistory, currentGoal: Fixtures.goal(9_000)))
-    for isPreseeded in [false, true] {
-      let initialState = isPreseeded ? preseeded : AppFeature.State()
-      let recorders = AppRecorders()
-      recorders.rawResult.withValue { $0 = [rawToday] }
-      let store = makeAppStore(
-        initialState: initialState, recorders: recorders, stored: appStoredHistory)
-      await expectAppStartup(
-        store, history: appStoredHistory, rawToday: rawToday, enrichedToday: enrichedToday,
-        preseeded: isPreseeded)
-      await finishAppStore(store, recorders: recorders)
+    let initialState = isPreseeded ? preseeded : AppFeature.State()
+    let recorders = AppRecorders()
+    recorders.rawResult.withValue { $0 = [rawToday] }
+    let store = makeAppStore(
+      initialState: initialState, recorders: recorders, stored: appStoredHistory)
+    await expectAppStartup(
+      store, history: appStoredHistory, rawToday: rawToday, enrichedToday: enrichedToday,
+      preseeded: isPreseeded)
+    await finishAppStore(store, recorders: recorders)
 
-      XCTAssertEqual(
-        recorders.rawCalls.value, [AppRawCall(start: appInitialStart.date, end: appNow)])
-      XCTAssertEqual(recorders.authCount.value, 1)
-      XCTAssertTrue(recorders.storageSaveCalls.value.isEmpty)
-      XCTAssertTrue(recorders.publishCalls.value.isEmpty)
-      XCTAssertEqual(recorders.saveCalls.value, [appSave(enrichedToday)])
-    }
+    #expect(
+      recorders.rawCalls.value == [AppRawCall(start: appInitialStart.date, end: appNow)])
+    #expect(recorders.authCount.value == 1)
+    #expect(recorders.storageSaveCalls.value.isEmpty)
+    #expect(recorders.publishCalls.value.isEmpty)
+    #expect(recorders.saveCalls.value == [appSave(enrichedToday)])
   }
 
   /// Local edits and remote sync both forward historyChanged and re-enrich without refetch.
-  func testHistoryChangedReenrichesStepsWithoutRefetch() async throws {
+  @Test
+  func historyChangedReenrichesStepsWithoutRefetch() async throws {
     let rawToday = appRawDay(appToday, steps: 4_200)
     let enrichedToday = appDaily(appToday, steps: 4_200, goal: 9_000)
     let paths: [(history: GoalHistory, goal: Int, remote: Bool)] = [
@@ -229,18 +230,19 @@ final class AppFeatureTests: XCTestCase {
       await expectGoalHistoryChanged(store, to: path.history, reenrichedToday: reenriched)
       await finishAppStore(store, recorders: recorders)
 
-      XCTAssertEqual(recorders.rawCalls.value.count, 1)
-      XCTAssertEqual(recorders.authCount.value, 1)
-      XCTAssertEqual(store.state.steps.today.steps, 4_200)
-      XCTAssertEqual(store.state.steps.today.goal, Fixtures.goal(path.goal))
-      XCTAssertEqual(recorders.storageSaveCalls.value, [path.history])
-      XCTAssertEqual(recorders.publishCalls.value, [path.history])
-      XCTAssertEqual(recorders.saveCalls.value, [appSave(enrichedToday), appSave(reenriched)])
+      #expect(recorders.rawCalls.value.count == 1)
+      #expect(recorders.authCount.value == 1)
+      #expect(store.state.steps.today.steps == 4_200)
+      #expect(store.state.steps.today.goal == Fixtures.goal(path.goal))
+      #expect(recorders.storageSaveCalls.value == [path.history])
+      #expect(recorders.publishCalls.value == [path.history])
+      #expect(recorders.saveCalls.value == [appSave(enrichedToday), appSave(reenriched)])
     }
   }
 
   /// Steps actions never save/publish settings or mutate settings state.
-  func testStepsActionsDoNotTouchSettings() async throws {
+  @Test
+  func stepsActionsDoNotTouchSettings() async throws {
     let rawToday = appRawDay(appToday, steps: 4_200)
     let enrichedToday = appDaily(appToday, steps: 4_200, goal: 9_000)
     let recorders = AppRecorders()
@@ -258,8 +260,8 @@ final class AppFeatureTests: XCTestCase {
     }
     await finishAppStore(store, recorders: recorders)
 
-    XCTAssertTrue(recorders.storageSaveCalls.value.isEmpty)
-    XCTAssertTrue(recorders.publishCalls.value.isEmpty)
-    XCTAssertEqual(store.state.settings.history, appStoredHistory)
+    #expect(recorders.storageSaveCalls.value.isEmpty)
+    #expect(recorders.publishCalls.value.isEmpty)
+    #expect(store.state.settings.history == appStoredHistory)
   }
 }

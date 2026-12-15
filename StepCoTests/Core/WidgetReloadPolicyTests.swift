@@ -1,21 +1,19 @@
-import XCTest
+import Foundation
+import Testing
 
 @testable import StepCo
 
-final class WidgetReloadPolicyTests: XCTestCase {
-  func testShouldReloadNilBoundaryAndAfterInterval() {
+struct WidgetReloadPolicyTests {
+  @Test
+  func shouldReloadNilBoundaryAndAfterInterval() {
     let t0 = Fixtures.now
 
-    XCTAssertEqual(WidgetReloadPolicy.interval, 60)
-    XCTAssertTrue(WidgetReloadPolicy.shouldReload(lastReload: nil, now: t0))
-    XCTAssertFalse(WidgetReloadPolicy.shouldReload(lastReload: t0, now: t0))
-    XCTAssertFalse(
-      WidgetReloadPolicy.shouldReload(lastReload: t0, now: t0.addingTimeInterval(59)))
-    XCTAssertTrue(
-      WidgetReloadPolicy.shouldReload(lastReload: t0, now: t0.addingTimeInterval(60)))
-    XCTAssertTrue(
-      WidgetReloadPolicy.shouldReload(lastReload: t0, now: t0.addingTimeInterval(61)))
-    XCTAssertFalse(
-      WidgetReloadPolicy.shouldReload(lastReload: t0, now: t0.addingTimeInterval(-1)))
+    #expect(WidgetReloadPolicy.interval == 60)
+    #expect(WidgetReloadPolicy.shouldReload(lastReload: nil, now: t0))
+    #expect(!WidgetReloadPolicy.shouldReload(lastReload: t0, now: t0))
+    #expect(!WidgetReloadPolicy.shouldReload(lastReload: t0, now: t0.addingTimeInterval(59)))
+    #expect(WidgetReloadPolicy.shouldReload(lastReload: t0, now: t0.addingTimeInterval(60)))
+    #expect(WidgetReloadPolicy.shouldReload(lastReload: t0, now: t0.addingTimeInterval(61)))
+    #expect(!WidgetReloadPolicy.shouldReload(lastReload: t0, now: t0.addingTimeInterval(-1)))
   }
 }

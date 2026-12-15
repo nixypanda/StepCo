@@ -1,5 +1,6 @@
 import ComposableArchitecture
-import XCTest
+import Foundation
+import Testing
 
 @testable import StepCo
 
@@ -61,9 +62,10 @@ private func expectSettingsTaskLoad(
 }
 
 @MainActor
-final class SettingsFeatureTests: XCTestCase {
+struct SettingsFeatureTests {
   /// `.task` reloads storage, emits `.loaded`, and subscribes to sync without saving/publishing.
-  func testTaskEmitsLoadedForSeededHistoryWithoutSavingOrPublishing() async throws {
+  @Test
+  func taskEmitsLoadedForSeededHistoryWithoutSavingOrPublishing() async throws {
     let seeded = Fixtures.history([
       (Fixtures.day(2026, 5, 1), 6_000),
       (Fixtures.day(2026, 5, 10), 9_000),
@@ -76,13 +78,14 @@ final class SettingsFeatureTests: XCTestCase {
     recorders.box.finishAll()
     await store.finish()
 
-    XCTAssertTrue(recorders.saveCalls.value.isEmpty)
-    XCTAssertTrue(recorders.publishCalls.value.isEmpty)
-    XCTAssertEqual(recorders.box.invocationCount, 1)
+    #expect(recorders.saveCalls.value.isEmpty)
+    #expect(recorders.publishCalls.value.isEmpty)
+    #expect(recorders.box.invocationCount == 1)
   }
 
   /// Valid target changes (including same-value and boundaries) persist, publish, and emit historyChanged.
-  func testTargetStepsChangedPersistsPublishesAndEmitsHistoryChanged() async throws {
+  @Test
+  func targetStepsChangedPersistsPublishesAndEmitsHistoryChanged() async throws {
     let h1 = Fixtures.history([(Fixtures.day(2026, 5, 1), 6_000)])
     let sameDay = Fixtures.history([(Fixtures.day(2026, 5, 20), 8_000)])
     typealias Case = (
@@ -123,31 +126,31 @@ final class SettingsFeatureTests: XCTestCase {
         }
       }
       await store.receive(.delegate(.historyChanged(item.expected)))
-      XCTAssertEqual(recorders.saveCalls.value, [item.expected])
-      XCTAssertEqual(recorders.publishCalls.value, [item.expected])
+      #expect(recorders.saveCalls.value == [item.expected])
+      #expect(recorders.publishCalls.value == [item.expected])
       await store.finish()
     }
   }
 
   /// Out-of-range target steps are rejected without state change, save, publish, or delegate.
-  func testTargetStepsChangedRejectsOutOfRangeValues() async throws {
+  @Test("Target steps changed rejects out-of-range values", arguments: [0, 999, 50_001, -1])
+  func targetStepsChangedRejectsOutOfRangeValues(value: Int) async throws {
     let h1 = Fixtures.history([(Fixtures.day(2026, 5, 1), 6_000)])
-    for value in [0, 999, 50_001, -1] {
-      let recorders = SettingsRecorders()
-      let store = makeSettingsStore(
-        initialState: settingsState(h1, goal: 6_000), recorders: recorders)
-      await store.send(.targetStepsChanged(value))
-      await store.finish()
+    let recorders = SettingsRecorders()
+    let store = makeSettingsStore(
+      initialState: settingsState(h1, goal: 6_000), recorders: recorders)
+    await store.send(.targetStepsChanged(value))
+    await store.finish()
 
-      XCTAssertEqual(store.state.history, h1, "value \(value) mutated history")
-      XCTAssertEqual(store.state.currentGoal, Fixtures.goal(6_000))
-      XCTAssertTrue(recorders.saveCalls.value.isEmpty, "value \(value) saved")
-      XCTAssertTrue(recorders.publishCalls.value.isEmpty, "value \(value) published")
-    }
+    #expect(store.state.history == h1, "value \(value) mutated history")
+    #expect(store.state.currentGoal == Fixtures.goal(6_000))
+    #expect(recorders.saveCalls.value.isEmpty, "value \(value) saved")
+    #expect(recorders.publishCalls.value.isEmpty, "value \(value) published")
   }
 
   /// Received history persists, republishes, emits historyChanged, and recomputes currentGoal.
-  func testReceivedDifferentHistoryPersistsRepublishesAndEmits() async throws {
+  @Test
+  func receivedDifferentHistoryPersistsRepublishesAndEmits() async throws {
     let h1 = Fixtures.history([(Fixtures.day(2026, 5, 1), 6_000)])
     let hNew = Fixtures.history([
       (Fixtures.day(2026, 5, 1), 6_000),
@@ -162,13 +165,14 @@ final class SettingsFeatureTests: XCTestCase {
       $0.currentGoal = Fixtures.goal(9_000)
     }
     await store.receive(.delegate(.historyChanged(hNew)))
-    XCTAssertEqual(recorders.saveCalls.value, [hNew])
-    XCTAssertEqual(recorders.publishCalls.value, [hNew])
+    #expect(recorders.saveCalls.value == [hNew])
+    #expect(recorders.publishCalls.value == [hNew])
     await store.finish()
   }
 
   /// Empty or already-current received history is a no-op.
-  func testReceivedEmptyOrIdenticalHistoryIsNoOp() async throws {
+  @Test
+  func receivedEmptyOrIdenticalHistoryIsNoOp() async throws {
     let h1 = Fixtures.history([(Fixtures.day(2026, 5, 1), 6_000)])
     let multi = Fixtures.history([
       (Fixtures.day(2026, 5, 1), 6_000),
@@ -179,7 +183,7 @@ final class SettingsFeatureTests: XCTestCase {
       (Fixtures.day(2026, 5, 1), 6_000),
       (Fixtures.day(2026, 5, 10), 9_000),
     ])
-    XCTAssertEqual(reordered, multi)
+    #expect(reordered == multi)
     let cases: [(history: GoalHistory, goal: Int, received: GoalHistory)] = [
       (h1, 6_000, GoalHistory()),
       (multi, 9_000, reordered),
@@ -191,14 +195,15 @@ final class SettingsFeatureTests: XCTestCase {
       await store.send(.syncEvent(.received(item.received)))
       await store.finish()
 
-      XCTAssertEqual(store.state.history, item.history)
-      XCTAssertTrue(recorders.saveCalls.value.isEmpty)
-      XCTAssertTrue(recorders.publishCalls.value.isEmpty)
+      #expect(store.state.history == item.history)
+      #expect(recorders.saveCalls.value.isEmpty)
+      #expect(recorders.publishCalls.value.isEmpty)
     }
   }
 
   /// `.task` forwards sync events: received applies; activated republishes without save or delegate.
-  func testTaskForwardsSyncStreamEvents() async throws {
+  @Test
+  func taskForwardsSyncStreamEvents() async throws {
     let h1 = Fixtures.history([(Fixtures.day(2026, 5, 1), 6_000)])
     let hNew = Fixtures.history([
       (Fixtures.day(2026, 5, 1), 6_000),
@@ -222,25 +227,26 @@ final class SettingsFeatureTests: XCTestCase {
     recorders.box.finishAll()
     await store.finish()
 
-    XCTAssertEqual(recorders.publishCalls.value, [hNew, hNew])
-    XCTAssertEqual(recorders.saveCalls.value, [hNew])
+    #expect(recorders.publishCalls.value == [hNew, hNew])
+    #expect(recorders.saveCalls.value == [hNew])
   }
 
   /// Repeated `.task` cancels the prior sync listener.
-  func testTaskRepeatedDoesNotDuplicateSyncListener() async throws {
+  @Test
+  func taskRepeatedDoesNotDuplicateSyncListener() async throws {
     let h1 = Fixtures.history([(Fixtures.day(2026, 5, 1), 6_000)])
     let recorders = SettingsRecorders()
     let store = makeSettingsStore(
       initialState: SettingsFeature.State(history: GoalHistory()),
       loadResult: h1, recorders: recorders)
     await expectSettingsTaskLoad(store, loaded: h1)
-    XCTAssertEqual(recorders.box.invocationCount, 1)
-    XCTAssertEqual(recorders.box.activeCount, 1)
+    #expect(recorders.box.invocationCount == 1)
+    #expect(recorders.box.activeCount == 1)
 
     await expectSettingsTaskLoad(store, loaded: h1, changesHistory: false)
-    XCTAssertEqual(recorders.box.invocationCount, 2)
-    XCTAssertEqual(recorders.box.activeCount, 1)
-    XCTAssertEqual(recorders.box.terminatedCount, 1)
+    #expect(recorders.box.invocationCount == 2)
+    #expect(recorders.box.activeCount == 1)
+    #expect(recorders.box.terminatedCount == 1)
 
     recorders.box.yield(.activated, to: 0)
     recorders.box.yield(.activated, to: 1)
@@ -249,13 +255,14 @@ final class SettingsFeatureTests: XCTestCase {
     recorders.box.finishAll()
     await store.finish()
 
-    XCTAssertEqual(recorders.publishCalls.value, [h1])
-    XCTAssertTrue(recorders.saveCalls.value.isEmpty)
+    #expect(recorders.publishCalls.value == [h1])
+    #expect(recorders.saveCalls.value.isEmpty)
   }
 
   /// Received history recomputes currentGoal with the injected now, not wall-clock time.
-  func testSyncReceivedRecomputesStoredCurrentGoalWithInjectedNow() async throws {
-    let jan15Noon = try XCTUnwrap(
+  @Test
+  func syncReceivedRecomputesStoredCurrentGoalWithInjectedNow() async throws {
+    let jan15Noon = try #require(
       Fixtures.utcCalendar.date(
         from: DateComponents(year: 2026, month: 1, day: 15, hour: 12)))
     let h1 = Fixtures.history([(Fixtures.day(2026, 1, 1), 6_000)])
@@ -273,9 +280,9 @@ final class SettingsFeatureTests: XCTestCase {
       $0.currentGoal = Fixtures.goal(6_000)
     }
     await store.receive(.delegate(.historyChanged(received)))
-    XCTAssertEqual(store.state.currentGoal, Fixtures.goal(6_000))
-    XCTAssertEqual(recorders.saveCalls.value, [received])
-    XCTAssertEqual(recorders.publishCalls.value, [received])
+    #expect(store.state.currentGoal == Fixtures.goal(6_000))
+    #expect(recorders.saveCalls.value == [received])
+    #expect(recorders.publishCalls.value == [received])
     await store.finish()
   }
 }

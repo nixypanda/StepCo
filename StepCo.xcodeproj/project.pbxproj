@@ -105,6 +105,7 @@
 		965FB4496E6DF8702A6FAF0A /* WatchDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDB7C13438FE95D0BE5740F9 /* WatchDashboardView.swift */; };
 		97106B1B76E9EFB439D546DE /* ActivityClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48EF841E64B841D0C4015BC6 /* ActivityClientTests.swift */; };
 		9BC130EC67D155CDD90F065C /* WidgetSnapshotStoring.swift in Sources */ = {isa = PBXBuildFile; fileRef = C78EB6D0E5FFC8D9693C6328 /* WidgetSnapshotStoring.swift */; };
+		9C7BA8B30F68E458ED5B0FCF /* IssueReporting in Frameworks */ = {isa = PBXBuildFile; productRef = C8B528B8F1AFB1EFBF2F6374 /* IssueReporting */; };
 		9CE97E614FD3215DE4DDDC87 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 682D8FCC2A5ED44EA77C5AC1 /* Assets.xcassets */; };
 		9D661CC7E07EA560EAD2601B /* StepColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CE35AF5F841B1904B5C0AE7 /* StepColors.swift */; };
 		A0262610FBD0E11EBDB8F841 /* DailyActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C8327856D390C11BB63E4CD /* DailyActivity.swift */; };
@@ -342,6 +343,7 @@
 				731F581A1101BDDEA6E36C3A /* DependenciesMacros in Frameworks */,
 				B3CC1229BF89903467E989C8 /* ConcurrencyExtras in Frameworks */,
 				B1858AB2F04A4DF2C2FDFA36 /* CasePaths in Frameworks */,
+				9C7BA8B30F68E458ED5B0FCF /* IssueReporting in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -735,6 +737,7 @@
 				0FC3D3921FA5BBD9992D72F5 /* DependenciesMacros */,
 				34A0158EF5426136273D8E14 /* ConcurrencyExtras */,
 				60D0684284A0D2744704E261 /* CasePaths */,
+				C8B528B8F1AFB1EFBF2F6374 /* IssueReporting */,
 			);
 			productName = StepCoTests;
 			productReference = 40BD1F8A956635B46BD4EE96 /* StepCoTests.xctest */;
@@ -1484,6 +1487,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 89FA6652ADF39DF3D0E687D1 /* XCRemoteSwiftPackageReference "swift-composable-architecture" */;
 			productName = ComposableArchitecture;
+		};
+		C8B528B8F1AFB1EFBF2F6374 /* IssueReporting */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 3E8AC5145D84FA6B76B64E16 /* XCRemoteSwiftPackageReference "swift-issue-reporting" */;
+			productName = IssueReporting;
 		};
 		DE737934E39F31776C47D5A0 /* Dependencies */ = {
 			isa = XCSwiftPackageProductDependency;

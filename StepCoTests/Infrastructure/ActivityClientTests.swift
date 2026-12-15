@@ -1,5 +1,6 @@
 import ComposableArchitecture
-import XCTest
+import Foundation
+import Testing
 
 @testable import StepCo
 
@@ -9,12 +10,12 @@ private struct ActivityRawCall: Equatable {
 }
 
 @MainActor
-final class ActivityClientTests: XCTestCase {
+struct ActivityClientTests {
   private func makeClient(_ fake: FakeActivitySource) -> ActivityClient {
     ActivityClient.live(service: { fake })
   }
 
-  func testRawSummariesForwardsRangeAndReturnsSourceRawDays() async throws {
+  @Test func rawSummariesForwardsRangeAndReturnsSourceRawDays() async throws {
     let fake = FakeActivitySource()
     let start = Fixtures.day(2026, 1, 1).date
     let end = Fixtures.day(2026, 1, 3).date
@@ -28,39 +29,35 @@ final class ActivityClientTests: XCTestCase {
 
     let raws = try await client.rawSummaries(start, end)
 
-    XCTAssertEqual(raws, expected)
-    XCTAssertEqual(fake.rawCalls, [ActivityRawCall(start: start, end: end)])
+    #expect(raws == expected)
+    #expect(fake.rawCalls == [ActivityRawCall(start: start, end: end)])
   }
 
-  func testTypedErrorsPropagateForSummariesAndAuthorization() async throws {
+  @Test func typedErrorsPropagateForSummariesAndAuthorization() async throws {
     let fake = FakeActivitySource()
     fake.rawError = StepTrackingError.healthDataUnavailable
     let client = makeClient(fake)
     let start = Fixtures.day(2026, 1, 1).date
     let end = Fixtures.day(2026, 1, 3).date
 
-    do {
-      _ = try await client.rawSummaries(start, end)
-      XCTFail("expected raw summaries error to propagate")
-    } catch {
-      XCTAssertEqual(error as? StepTrackingError, .healthDataUnavailable)
-    }
-    XCTAssertEqual(fake.rawCalls, [ActivityRawCall(start: start, end: end)])
+    await #expect(
+      throws: StepTrackingError.healthDataUnavailable,
+      "expected raw summaries error to propagate"
+    ) { _ = try await client.rawSummaries(start, end) }
+    #expect(fake.rawCalls == [ActivityRawCall(start: start, end: end)])
 
     try await client.requestAuthorization()
-    XCTAssertEqual(fake.authorizationCallCount, 1)
+    #expect(fake.authorizationCallCount == 1)
 
     fake.authorizationError = StepTrackingError.authorizationDenied
-    do {
-      try await client.requestAuthorization()
-      XCTFail("expected authorization error to propagate")
-    } catch {
-      XCTAssertEqual(error as? StepTrackingError, .authorizationDenied)
-    }
-    XCTAssertEqual(fake.authorizationCallCount, 2)
+    await #expect(
+      throws: StepTrackingError.authorizationDenied,
+      "expected authorization error to propagate"
+    ) { try await client.requestAuthorization() }
+    #expect(fake.authorizationCallCount == 2)
   }
 
-  func testObserveChangesForwardsSourceCallbacksAndCancelsSourceTask() async throws {
+  @Test func observeChangesForwardsSourceCallbacksAndCancelsSourceTask() async throws {
     let fake = FakeActivitySource()
     fake.backgroundBehavior = .suspendUntilCancelled
     let client = makeClient(fake)
@@ -74,33 +71,33 @@ final class ActivityClientTests: XCTestCase {
           forwardedSignal.signal()
         }
       } catch {
-        XCTFail("unexpected stream error: \(error)")
+        Issue.record("unexpected stream error: \(error)")
       }
     }
 
     var startedIterator = fake.startedSignal.stream().makeAsyncIterator()
     let started: Void? = await startedIterator.next()
-    XCTAssertNotNil(started)
+    #expect(started != nil)
 
     if let handler = fake.onChangeHandler {
       await handler()
     }
     var forwardedIterator = forwardedSignal.stream().makeAsyncIterator()
     let forwarded: Void? = await forwardedIterator.next()
-    XCTAssertNotNil(forwarded)
-    XCTAssertEqual(forwardedCount.value, 1)
+    #expect(forwarded != nil)
+    #expect(forwardedCount.value == 1)
 
     consumer.cancel()
     await consumer.value
 
     var cancelledIterator = fake.cancelledSignal.stream().makeAsyncIterator()
     let cancelled: Void? = await cancelledIterator.next()
-    XCTAssertNotNil(cancelled)
+    #expect(cancelled != nil)
 
     if let handler = fake.onChangeHandler {
       await handler()
     }
-    XCTAssertEqual(forwardedCount.value, 1)
+    #expect(forwardedCount.value == 1)
   }
 
 }

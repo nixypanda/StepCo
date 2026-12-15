@@ -1,26 +1,20 @@
-import XCTest
+import Foundation
+import Testing
 
 @testable import StepCo
 
-final class UserDefaultsGoalRepositoryTests: XCTestCase {
-  private var suiteName: String!
-  private var defaults: UserDefaults!
-  private var repository: UserDefaultsGoalRepository!
+final class UserDefaultsGoalRepositoryTests {
+  private let suiteName: String
+  private let defaults: UserDefaults
+  private let repository: UserDefaultsGoalRepository
 
-  override func setUpWithError() throws {
-    try super.setUpWithError()
+  init() throws {
     suiteName = "com.nixypanda.StepCo.UserDefaultsGoalRepositoryTests.\(UUID().uuidString)"
-    defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+    defaults = try #require(UserDefaults(suiteName: suiteName))
     repository = UserDefaultsGoalRepository(defaults: defaults)
   }
 
-  override func tearDownWithError() throws {
-    defaults.removePersistentDomain(forName: suiteName)
-    defaults = nil
-    repository = nil
-    suiteName = nil
-    try super.tearDownWithError()
-  }
+  deinit { defaults.removePersistentDomain(forName: suiteName) }
 
   private var expectedSeedGoals: [Int] {
     #if targetEnvironment(simulator)
@@ -36,11 +30,11 @@ final class UserDefaultsGoalRepositoryTests: XCTestCase {
   }
 
   private func storedHistory() throws -> GoalHistory? {
-    let data = try XCTUnwrap(defaults.data(forKey: "settingsHistory"))
+    let data = try #require(defaults.data(forKey: "settingsHistory"))
     return GoalHistoryCodec.decode(data)
   }
 
-  func testSaveThenLoadOrSeedRoundTrips() throws {
+  @Test func saveThenLoadOrSeedRoundTrips() throws {
     let history = Fixtures.history([
       (Fixtures.day(2026, 5, 1), 6_000),
       (Fixtures.day(2026, 5, 20), 8_000),
@@ -48,28 +42,28 @@ final class UserDefaultsGoalRepositoryTests: XCTestCase {
 
     repository.save(history)
 
-    XCTAssertEqual(repository.loadOrSeed(), normalized(history))
-    let stored = try XCTUnwrap(defaults.data(forKey: "settingsHistory"))
-    XCTAssertEqual(GoalHistoryCodec.decode(stored), normalized(history))
-    let object = try XCTUnwrap(try JSONSerialization.jsonObject(with: stored) as? [String: Any])
-    XCTAssertNotNil(object["snapshots"])
+    #expect(repository.loadOrSeed() == normalized(history))
+    let stored = try #require(defaults.data(forKey: "settingsHistory"))
+    #expect(GoalHistoryCodec.decode(stored) == normalized(history))
+    let object = try #require(try JSONSerialization.jsonObject(with: stored) as? [String: Any])
+    #expect(object["snapshots"] != nil)
   }
 
-  func testLoadOrSeedSeedsAndPersistsWhenMissingAndIsStableAcrossCalls() throws {
-    XCTAssertNil(defaults.data(forKey: "settingsHistory"))
+  @Test func loadOrSeedSeedsAndPersistsWhenMissingAndIsStableAcrossCalls() throws {
+    #expect(defaults.data(forKey: "settingsHistory") == nil)
 
     let seeded = repository.loadOrSeed()
 
-    XCTAssertEqual(seeded.snapshots.map(\.goal.targetSteps), expectedSeedGoals)
-    let stored = try XCTUnwrap(defaults.data(forKey: "settingsHistory"))
-    XCTAssertEqual(GoalHistoryCodec.decode(stored), seeded)
+    #expect(seeded.snapshots.map(\.goal.targetSteps) == expectedSeedGoals)
+    let stored = try #require(defaults.data(forKey: "settingsHistory"))
+    #expect(GoalHistoryCodec.decode(stored) == seeded)
     let bytesAfterFirst = stored
-    XCTAssertEqual(repository.loadOrSeed(), seeded)
-    XCTAssertEqual(defaults.data(forKey: "settingsHistory"), bytesAfterFirst)
+    #expect(repository.loadOrSeed() == seeded)
+    #expect(defaults.data(forKey: "settingsHistory") == bytesAfterFirst)
   }
 
   /// Corrupt and empty stored payloads reseed and overwrite storage.
-  func testLoadOrSeedSeedsAndOverwritesWhenStoredHistoryUnusable() throws {
+  @Test func loadOrSeedSeedsAndOverwritesWhenStoredHistoryUnusable() throws {
     let payloads = [
       Data("invalid".utf8),
       Data("[]".utf8),
@@ -78,24 +72,24 @@ final class UserDefaultsGoalRepositoryTests: XCTestCase {
     for payload in payloads {
       defaults.set(payload, forKey: "settingsHistory")
       let seeded = repository.loadOrSeed()
-      XCTAssertEqual(seeded.snapshots.map(\.goal.targetSteps), expectedSeedGoals)
-      XCTAssertEqual(try storedHistory(), seeded)
+      #expect(seeded.snapshots.map(\.goal.targetSteps) == expectedSeedGoals)
+      #expect(try storedHistory() == seeded)
     }
   }
 
-  func testLoadOrSeedDecodesLegacyLiteralVerbatim() throws {
+  @Test func loadOrSeedDecodesLegacyLiteralVerbatim() throws {
     let legacyJSON =
       #"[{"effectiveDate":788950800,"targetSteps":7500},{"effectiveDate":791596800,"targetSteps":8000}]"#
     let legacyData = Data(legacyJSON.utf8)
     defaults.set(legacyData, forKey: "settingsHistory")
 
-    let expected = try XCTUnwrap(GoalHistoryCodec.decode(legacyData))
-    XCTAssertEqual(repository.loadOrSeed(), expected)
-    XCTAssertEqual(repository.loadOrSeed().snapshots.map(\.goal.targetSteps), [7_500, 8_000])
-    XCTAssertEqual(defaults.data(forKey: "settingsHistory"), legacyData)
+    let expected = try #require(GoalHistoryCodec.decode(legacyData))
+    #expect(repository.loadOrSeed() == expected)
+    #expect(repository.loadOrSeed().snapshots.map(\.goal.targetSteps) == [7_500, 8_000])
+    #expect(defaults.data(forKey: "settingsHistory") == legacyData)
   }
 
-  func testSaveOverwritesPreviousHistory() throws {
+  @Test func saveOverwritesPreviousHistory() throws {
     let h1 = Fixtures.history([(Fixtures.day(2026, 5, 1), 6_000)])
     let h2 = Fixtures.history([
       (Fixtures.day(2026, 5, 1), 6_000),
@@ -105,24 +99,23 @@ final class UserDefaultsGoalRepositoryTests: XCTestCase {
     repository.save(h1)
     repository.save(h2)
 
-    XCTAssertEqual(repository.loadOrSeed(), normalized(h2))
-    XCTAssertEqual(try storedHistory(), normalized(h2))
+    #expect(repository.loadOrSeed() == normalized(h2))
+    #expect(try storedHistory() == normalized(h2))
   }
 
-  func testLoadOrSeedReturnsStoredVerbatimWithoutReseeding() throws {
+  @Test func loadOrSeedReturnsStoredVerbatimWithoutReseeding() throws {
     let history = Fixtures.history([
       (Fixtures.day(2026, 1, 1), 6_000),
       (Fixtures.day(2026, 2, 1), 9_000),
     ])
     repository.save(history)
-    let bytesBefore = try XCTUnwrap(defaults.data(forKey: "settingsHistory"))
+    let bytesBefore = try #require(defaults.data(forKey: "settingsHistory"))
 
-    XCTAssertEqual(repository.loadOrSeed(), normalized(history))
-    XCTAssertEqual(defaults.data(forKey: "settingsHistory"), bytesBefore)
+    #expect(repository.loadOrSeed() == normalized(history))
+    #expect(defaults.data(forKey: "settingsHistory") == bytesBefore)
   }
 
-  func testSettingsStorageClientWiringRoundTripsThroughRepository() {
-    let repository = self.repository!
+  @Test func settingsStorageClientWiringRoundTripsThroughRepository() {
     let client = SettingsStorageClient.live(repository: repository)
     let history = Fixtures.history([
       (Fixtures.day(2026, 5, 1), 6_000),
@@ -131,6 +124,6 @@ final class UserDefaultsGoalRepositoryTests: XCTestCase {
 
     client.save(history)
 
-    XCTAssertEqual(client.load(), normalized(history))
+    #expect(client.load() == normalized(history))
   }
 }
