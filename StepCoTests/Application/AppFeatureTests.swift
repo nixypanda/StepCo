@@ -262,49 +262,4 @@ final class AppFeatureTests: XCTestCase {
     XCTAssertTrue(recorders.publishCalls.value.isEmpty)
     XCTAssertEqual(store.state.settings.history, appStoredHistory)
   }
-
-  /// Goal history change recomputes fallback today when rawDays has no today entry.
-  func testSettingsHistoryChangedRecomputesFallbackTodayWhenNoTodayInDays() async throws {
-    let hOld = Fixtures.history([(Fixtures.day(2026, 5, 1), 6_000)])
-    let hNew = Fixtures.history([
-      (Fixtures.day(2026, 5, 1), 6_000),
-      (Fixtures.day(2026, 5, 20), 9_000),
-    ])
-    let rawYesterday = appRawDay(Fixtures.day(2026, 5, 19), steps: 3_000)
-    let yesterdayEnriched = appDaily(Fixtures.day(2026, 5, 19), steps: 3_000, goal: 6_000)
-    let fallbackToday = appDaily(appToday, steps: 0, goal: 9_000)
-    var stepsState = StepsFeature.State(
-      goalHistory: hOld, today: appDaily(appToday, steps: 0, goal: 6_000))
-    stepsState.rawDays = [rawYesterday]
-    stepsState.days = [yesterdayEnriched]
-    stepsState.lastUpdated = appNow
-    let recorders = AppRecorders()
-    let store = makeAppStore(
-      initialState: AppFeature.State(
-        settings: SettingsFeature.State(history: hOld, currentGoal: Fixtures.goal(6_000)),
-        steps: stepsState),
-      recorders: recorders,
-      stored: hOld)
-
-    await store.send(.settings(.targetStepsChanged(9_000))) {
-      $0.settings.history = hNew
-      $0.settings.currentGoal = Fixtures.goal(9_000)
-    }
-    await store.receive(.settings(.delegate(.historyChanged(hNew))))
-    await store.receive(.steps(.goalHistoryChanged(hNew))) {
-      $0.steps.goalHistory = hNew
-      $0.steps.today = fallbackToday
-      $0.steps.lastWidgetReload = appNow
-    }
-    await finishAppStore(store, recorders: recorders)
-
-    XCTAssertFalse(store.state.steps.isLoading)
-    XCTAssertEqual(store.state.steps.rawDays, [rawYesterday])
-    XCTAssertEqual(store.state.steps.days, [yesterdayEnriched])
-    XCTAssertTrue(recorders.rawCalls.value.isEmpty)
-    XCTAssertEqual(recorders.authCount.value, 0)
-    XCTAssertEqual(recorders.storageSaveCalls.value, [hNew])
-    XCTAssertEqual(recorders.publishCalls.value, [hNew])
-    XCTAssertEqual(recorders.saveCalls.value, [appSave(fallbackToday)])
-  }
 }

@@ -197,7 +197,7 @@ final class SettingsFeatureTests: XCTestCase {
     }
   }
 
-  /// `.task` forwards sync events: received applies, activated publishes without saving/delegating.
+  /// `.task` forwards sync events: received applies; activated republishes without save or delegate.
   func testTaskForwardsSyncStreamEvents() async throws {
     let h1 = Fixtures.history([(Fixtures.day(2026, 5, 1), 6_000)])
     let hNew = Fixtures.history([
@@ -222,22 +222,8 @@ final class SettingsFeatureTests: XCTestCase {
     recorders.box.finishAll()
     await store.finish()
 
-    XCTAssertEqual(recorders.publishCalls.value.last, hNew)
     XCTAssertEqual(recorders.publishCalls.value, [hNew, hNew])
     XCTAssertEqual(recorders.saveCalls.value, [hNew])
-  }
-
-  /// `.activated` only republishes current history via effect.
-  func testSyncActivatedPublishesViaEffectWithoutSaveOrDelegate() async throws {
-    let h1 = Fixtures.history([(Fixtures.day(2026, 5, 1), 6_000)])
-    let recorders = SettingsRecorders()
-    let store = makeSettingsStore(
-      initialState: settingsState(h1, goal: 6_000), recorders: recorders)
-    await store.send(.syncEvent(.activated))
-    await store.finish()
-
-    XCTAssertEqual(recorders.publishCalls.value, [h1])
-    XCTAssertTrue(recorders.saveCalls.value.isEmpty)
   }
 
   /// Repeated `.task` cancels the prior sync listener.
