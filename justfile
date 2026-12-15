@@ -12,6 +12,8 @@ ios_derived_data := ".build/DerivedData"
 watch_derived_data := ".build/DerivedDataWatch"
 watch_device_derived_data := ".build/DerivedDataWatchDevice"
 developer_dir := `xcode-select -p`
+# Trim xcodebuild's log spam down to warnings, errors, tests, and a summary.
+beautify := "nix run nixpkgs#xcbeautify -- --quiet --is-ci --disable-logging"
 
 # Resolve simulators to UDIDs: xcodebuild resolves name=... against the latest
 # runtime, and the iPhone 13 mini only exists on an older runtime.
@@ -51,7 +53,8 @@ build-ios:
       -destination "platform=iOS Simulator,id={{ios_simulator_id}}" \
       -derivedDataPath "{{ios_derived_data}}" \
       -skipMacroValidation \
-      -skipPackagePluginValidation
+      -skipPackagePluginValidation \
+      | {{beautify}}
 
 # Build the watch app for the watchOS simulator.
 build-watch:
@@ -62,7 +65,8 @@ build-watch:
       -destination "generic/platform=watchOS Simulator" \
       -derivedDataPath "{{watch_derived_data}}" \
       -skipMacroValidation \
-      -skipPackagePluginValidation
+      -skipPackagePluginValidation \
+      | {{beautify}}
 
 # Build the signed Release .ipa for real devices (team CR2269QVDK).
 [positional-arguments]
@@ -82,7 +86,8 @@ test-ios-unit *ARGS:
       -derivedDataPath "{{ios_derived_data}}" \
       -skipMacroValidation \
       -skipPackagePluginValidation \
-      {{ARGS}}
+      {{ARGS}} \
+      | {{beautify}}
 
 # Build, install, and launch the iOS app on the iPhone mini.
 dev-ios: build-ios
@@ -112,7 +117,8 @@ dev-watch-device:
       -derivedDataPath "{{watch_device_derived_data}}" \
       -skipMacroValidation \
       -skipPackagePluginValidation \
-      -allowProvisioningUpdates
+      -allowProvisioningUpdates \
+      | {{beautify}}
     python3 scripts/install_watch.py --app "{{watch_device_derived_data}}/Build/Products/Debug-watchos/StepCoWatch.app"
 
 # Pair, boot, install, and launch the iPhone mini and watch.
