@@ -28,7 +28,7 @@ Source layout:
 - `StepCo/Presentation`: formatting, the Co family palette (`FamilyPalette`), numerals, card style and the Ringo mascot (`Ringo/`), shared by app/watch/widgets
 - `StepCoWidget`: iOS WidgetKit widget
 - `StepCoWatchWidget`: watchOS WidgetKit widget/complication
-- `StepCoTests`: Swift Testing + TCA `TestStore` coverage for shared behavior; support helpers report failures through IssueReporting `reportIssue`, and suites run in parallel by default
+- `StepCoTests`: Swift Testing + TCA `TestStore` coverage for shared behavior; support helpers report failures through IssueReporting `reportIssue`, and suites run in parallel by default (`SettingsViewTests` is `.serialized` because it hosts a real `UIWindow`)
 
 Architecture:
 
@@ -58,25 +58,6 @@ nix run nixpkgs#just -- dev-watch
 nix run nixpkgs#just -- dev-watch-device
 nix run nixpkgs#just -- dev-paired
 ```
-
-Recipes defined in the current `justfile`:
-
-- `default`
-- `generate`
-- `build`
-- `build-ios`
-- `build-watch`
-- `build-ios-ipa`
-- `test`
-- `test-ios-unit`
-- `dev-ios`
-- `dev-watch`
-- `dev-watch-device`
-- `dev-paired`
-- `format`
-- `format-swift`
-- `check-swift-format`
-- `check`
 
 `just test` runs `test-ios-unit` and then `build` (unit tests plus the full simulator build).
 `dev-ios` builds, installs, and launches the iOS app on `iPhone 13 mini`, the only iPhone simulator this project targets.
@@ -130,10 +111,10 @@ HealthKit usage strings also live in `project.yml`.
 
 ## Product Decisions
 
-- Visual design follows the Co family docs in `docs/plans/co-family-design/`; the points below are StepCo's own decisions and win where they differ.
+- Visual design follows the Co family docs in the sibling `../co-design/` repo (`design-spec.md`, `ringo-spec.md`); the points below are StepCo's own decisions and win where they differ.
 - Progress is shown by Ringo, whose ring is the progress bar (`RingoView(fraction:size:)`). There is no separate bar or percentage. Show one Ringo per screen.
 - Ringo's mood comes from the uncapped goal fraction (`RingoMood`): `< 25%` lazy, `< 60%` somewhat active, `< 100%` active, `< 150%` going strong, otherwise overboard. Going overboard is still praise.
-- Use `cardBackground()` (16pt corners) on `familyBackground()`; colors come from `FamilyPalette`, `GoalLevel` and `RingoPalette`, never literals in views or system red/orange/green.
+- Use `cardBackground()` (16pt corners) on `familyBackground()`; colors come from `FamilyPalette`, `GoalLevel` and `RingoPalette`, never literals in views or system red/orange/green. They are code constants because the widget targets have no asset catalog.
 - Calendar days are plain numbers with a 6pt level-colored dot. Tapping a day shows its steps in the line under the month title; month cards keep a faint level tint via `cardBackground(tint:)`.
 - iOS widgets lead with the number and always use the light palette. Small shows Ringo; medium adds the last 7 days. The circular watch complication is Ringo's face and ring only; the inline one is text. When the system removes a widget's background (StandBy), it switches to the dark palette.
 - Reaching the goal celebrates once per day, when Today is visible. The day is recorded through `\.celebration` only after the animation has played.
@@ -164,11 +145,5 @@ GatePass re-signing renames that group to `group.com.nixypanda.StepCo.<TEAM>`, s
 Widget reloads are throttled during live updates with a 60-second interval (`WidgetReloadPolicy`) unless a refresh forces a reload.
 
 ## Known Caveats
-
-`just test` runs the `StepCoTests` Swift Testing bundle and then the full simulator build.
-
-`just test-ios-unit` runs the `StepCoTests` Swift Testing bundle through `xcodebuild test` on the `StepCo` scheme.
-
-`StepCoTests` is a Swift Testing bundle using TCA `TestStore`; its support helpers report failures through IssueReporting `reportIssue`. Suites run in parallel by default (`SettingsViewTests` is `.serialized` because it hosts a real `UIWindow`).
 
 App group and HealthKit capabilities are declared in entitlements, but a real device/App Store build will still need the proper Apple developer team/capability setup.

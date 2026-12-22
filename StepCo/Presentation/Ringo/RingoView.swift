@@ -16,7 +16,7 @@ struct RingoLayers: OptionSet, Sendable {
   static let all: RingoLayers = [.faceAndTrack, .arc, .limbs]
 }
 
-/// The shared mascot (`docs/plans/co-family-design/ringo-spec.md`). Decorative: the text beside
+/// The shared mascot (`../co-design/ringo-spec.md`). Decorative: the text beside
 /// him must state the numbers.
 struct RingoView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion

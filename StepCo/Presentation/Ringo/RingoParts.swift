@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Ringo's shapes in the 200 × 200 canvas, ported from `reference/ringo-reference.html`.
+/// Ringo's shapes in the 200 × 200 canvas, ported from
+/// `../co-design/reference/ringo-reference.html`.
 enum RingoParts {
   static let inkStroke = StrokeStyle(lineWidth: 3.15, lineCap: .round, lineJoin: .round)
 

@@ -19,6 +19,13 @@ This repository includes an XcodeGen manifest:
 nix run nixpkgs#just -- generate
 ```
 
+Edit `project.yml`, not the generated project.
+
+After generating, open `StepCo.xcodeproj`, set your development team, and enable these capabilities for the matching bundle identifiers:
+
+- HealthKit for `StepCo` and `StepCoWatch`
+- App Groups using `group.com.nixypanda.StepCo` for all targets
+
 The iOS recipes use the `iPhone 13 mini` simulator; the watch recipes use
 `Apple Watch Series 11 (46mm)`.
 
@@ -54,10 +61,3 @@ nix run nixpkgs#just -- dev-watch-device
 The watch must be paired in Device Hub with Developer Mode on. Keep it awake, near
 the Mac, and on the same Wi-Fi. If it keeps failing to connect, turn off Bluetooth
 in the iPhone's Settings during the install.
-
-After generating, open `StepCo.xcodeproj`, set your development team, and enable these capabilities for the matching bundle identifiers:
-
-- HealthKit for `StepCo` and `StepCoWatch`
-- App Groups using `group.com.nixypanda.StepCo` for all targets
-
-The Xcode project is generated from `project.yml` with XcodeGen (`nix run nixpkgs#just -- generate`); edit `project.yml`, not the generated project.

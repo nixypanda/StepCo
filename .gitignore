@@ -2,7 +2,7 @@
 .DS_Store
 .AppleDouble
 .LSOverride
-Icon?
+Icon[]
 ._*
 
 # Xcode
@@ -59,4 +59,4 @@ coverage/
 .env
 .env.*
 
-mocks/
+/mocks/
