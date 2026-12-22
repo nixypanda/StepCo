@@ -5,7 +5,7 @@
 This repo uses XcodeGen as the source of truth for the Xcode project.
 
 - Edit `project.yml` for targets, schemes, Info.plist keys, capabilities, and build settings.
-- Regenerate `StepCo.xcodeproj` with `nix run nixpkgs#just -- generate`.
+- Regenerate `StepCo.xcodeproj` with `just generate`.
 - Do not hand-edit generated project files unless explicitly asked.
 
 Targets:
@@ -44,29 +44,29 @@ Architecture:
 
 ## Commands
 
-Use `just` through Nix in this repo:
+Enter `nix develop` once (or allow direnv), then run:
 
 ```sh
-nix run nixpkgs#just -- --list
-nix run nixpkgs#just -- generate
-nix run nixpkgs#just -- test
-nix run nixpkgs#just -- test-ios-unit
-nix run nixpkgs#just -- build
-nix run nixpkgs#just -- build-ios-ipa
-nix run nixpkgs#just -- dev-ios
-nix run nixpkgs#just -- dev-watch
-nix run nixpkgs#just -- dev-watch-device
-nix run nixpkgs#just -- dev-paired
+just --list
+just generate
+just test
+just test-frontend-ios
+just build
+just build-frontend-ios-ipa
+just dev-frontend-ios
+just dev-watch
+just dev-watch-device
+just dev-paired
 ```
 
-`just test` runs `test-ios-unit` and then `build` (unit tests plus the full simulator build).
-`dev-ios` builds, installs, and launches the iOS app on `iPhone 13 mini`, the only iPhone simulator this project targets.
+`just test` runs `test-frontend-ios` and then `build` (unit tests plus the full simulator build).
+`dev-frontend-ios` builds, installs, and launches the iOS app on `iPhone 13 mini`, the only iPhone simulator this project targets.
 `dev-watch` expects a simulator named `Apple Watch Series 11 (46mm)`.
 `dev-paired` pairs/boots both named simulators and installs both the iOS app and watch app.
 
 ## Build Notes
 
-The iOS build uses the generated `StepCo` scheme and builds into `.build/DerivedData`.
+The iOS build uses the generated `StepCo` scheme and builds into `build/dev`.
 
 The justfile resolves simulator names to UDIDs with `scripts/simulator_udid.py`. `xcodebuild` resolves `name=` against the latest installed runtime, and the iPhone 13 mini only exists on an older runtime, so name-only destinations fail. Pass the resolved ID to both `xcodebuild` and `simctl`.
 
@@ -75,18 +75,18 @@ All `xcodebuild` calls pass `-skipMacroValidation -skipPackagePluginValidation` 
 The watch build uses the `StepCoWatch` scheme with a generic destination (no simulator device needed) and its OWN derived-data folder:
 
 ```sh
-xcodebuild build -project StepCo.xcodeproj -scheme StepCoWatch -configuration Debug -destination "generic/platform=watchOS Simulator" -derivedDataPath .build/DerivedDataWatch -skipMacroValidation -skipPackagePluginValidation
+xcodebuild build -project StepCo.xcodeproj -scheme StepCoWatch -configuration Debug -destination "generic/platform=watchOS Simulator" -derivedDataPath build/dev-watch -skipMacroValidation -skipPackagePluginValidation
 ```
 
 Never share a derived-data folder between the iOS `StepCo` scheme (build/test) and a standalone `StepCoWatch` scheme build. Mixing them leaves TCA's watchOS dynamic product in a state that fails to link (`Undefined symbols ... PerceptionCore`) on the next iOS test run. If you ever hit that error, delete the derived-data folder.
 
 Do not use `-target ... -sdk watchsimulator`: target-based builds do not resolve Swift package dependencies (TCA), so they fail with `Unable to resolve module dependency`.
 
-`dev-watch` installs from `.build/DerivedDataWatch/Build/Products/Debug-watchsimulator/StepCoWatch.app`. `dev-paired` installs the watch app from `.build/DerivedData/Build/Products/Debug-watchsimulator/StepCoWatch.app` (built as a dependency of the iOS scheme), so keep it aligned with the iOS scheme build output.
+`dev-watch` installs from `build/dev-watch/Build/Products/Debug-watchsimulator/StepCoWatch.app`. `dev-paired` installs the watch app from `build/dev/Build/Products/Debug-watchsimulator/StepCoWatch.app` (built as a dependency of the iOS scheme), so keep it aligned with the iOS scheme build output.
 
-`build-ios-ipa` archives and exports a signed Release `.ipa` to `.build/ipa/StepCo.ipa` using automatic signing for team `CR2269QVDK`. It uses its own `.build/ipa/DerivedData` folder. The script first clears StepCo's cached Xcode-managed provisioning profiles, because the export step cannot repair profiles that predate a newly registered device (`Unknown value: DEVELOPMENT_MANAGED`).
+`build-frontend-ios-ipa` archives and exports a signed Release `.ipa` to `build/ipa/StepCo.ipa` using automatic signing for team `CR2269QVDK`. It uses its own `build/ipa/DerivedData` folder. The script first clears StepCo's cached Xcode-managed provisioning profiles, because the export step cannot repair profiles that predate a newly registered device (`Unknown value: DEVELOPMENT_MANAGED`).
 
-`dev-watch-device` builds into `.build/DerivedDataWatchDevice`, then installs and launches on the paired physical Apple Watch with retries (`scripts/install_watch.py`).
+`dev-watch-device` builds into `build/dev-watch-device`, then installs and launches on the paired physical Apple Watch with retries (`scripts/install_watch.py`).
 
 `StepCoWatch` sets `LD_RUNPATH_SEARCH_PATHS` to include `@executable_path/Frameworks`. Without it the app crashes at launch on watchOS versions before 26, which need the embedded `libswiftCompatibilitySpan.dylib`.
 
@@ -142,7 +142,7 @@ HealthKit is used for:
 Settings are historical (`GoalHistory` of `GoalSnapshot`s in Core). Changing target steps applies from today forward via `GoalHistory.updating(goal:now:calendar:)`; past days use the goal snapshot active on that day. Persistence is `UserDefaultsGoalRepository` + `GoalHistoryCodec` (legacy `[{effectiveDate, targetSteps}]` payloads still decode as a fallback); watch sync carries the same `GoalHistory` via `WatchConnectivityGoalSync` (`GoalSyncEvent.received`/`activated`).
 
 Widgets read the latest cached `CachedStepSnapshot` (today plus `recentDays`, up to 7 days ending today; with a legacy-shape decode fallback in `WidgetSnapshotStore`) from app group `group.com.nixypanda.StepCo`.
-GatePass re-signing renames that group to `group.com.nixypanda.StepCo.<TEAM>`, so `AppGroup` (Core) resolved through `AppGroupProvider` at access time resolves the name at runtime. Never hardcode the group name in Swift code. GatePass installs also need an IPA built with `build-ios-ipa --no-watch`.
+GatePass re-signing renames that group to `group.com.nixypanda.StepCo.<TEAM>`, so `AppGroup` (Core) resolved through `AppGroupProvider` at access time resolves the name at runtime. Never hardcode the group name in Swift code. GatePass installs also need an IPA built with `build-frontend-ios-ipa --no-watch`.
 Widget reloads are throttled during live updates with a 60-second interval (`WidgetReloadPolicy`) unless a refresh forces a reload.
 
 ## Known Caveats

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Build the signed Release StepCo IPA for the configured Apple team.
 
-Used by the ``build-ios-ipa`` just recipe. Every build is archived and exported
-with automatic signing for TEAM; there is no unsigned mode.
+Used by the ``build-frontend-ios-ipa`` just recipe. Every build is archived and
+exported with automatic signing for TEAM; there is no unsigned mode.
 
 Apple tools run in a minimal environment so Nix dev-shell SDKROOT/LD_* values
 cannot break device builds. Macro validation is skipped because the other
@@ -28,7 +28,7 @@ DESTINATION = "generic/platform=iOS"
 TEAM = "CR2269QVDK"
 BUNDLE_ID = "com.nixypanda.StepCo"
 
-OUTPUT_DIR = ROOT / ".build" / "ipa"
+OUTPUT_DIR = ROOT / "build" / "ipa"
 DERIVED_DATA = OUTPUT_DIR / "DerivedData"
 ARCHIVE = OUTPUT_DIR / "StepCo.xcarchive"
 EXPORT_DIR = OUTPUT_DIR / "export"

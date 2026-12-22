@@ -1,19 +1,21 @@
-# StepCo — command runner
+# StepCo — Command runner
 #
-# Run `just <command>` from the repository root. If `just` is not installed,
-# use `nix run nixpkgs#just -- <command>`.
+# Enter `nix develop` once, then run `just <command>`. CalCo's and StretchCo's
+# justfiles share the section and iOS recipe names; keep them in step.
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
 project := "StepCo.xcodeproj"
 ios_scheme := "StepCo"
 watch_scheme := "StepCoWatch"
-ios_derived_data := ".build/DerivedData"
-watch_derived_data := ".build/DerivedDataWatch"
-watch_device_derived_data := ".build/DerivedDataWatchDevice"
+ios_derived_data := "build/dev"
+watch_derived_data := "build/dev-watch"
+watch_device_derived_data := "build/dev-watch-device"
 developer_dir := `xcode-select -p`
+# Listed because swift-format would otherwise recurse into package checkouts in build/.
+swift_sources := "StepCo StepCoTests StepCoWatchWidget StepCoWidget"
 # Trim xcodebuild's log spam down to warnings, errors, tests, and a summary.
-beautify := "nix run nixpkgs#xcbeautify -- --quiet --is-ci --disable-logging"
+beautify := "xcbeautify --quiet --is-ci --disable-logging"
 
 # Resolve simulators to UDIDs: xcodebuild resolves name=... against the latest
 # runtime, and the iPhone 13 mini only exists on an older runtime.
@@ -21,9 +23,85 @@ beautify := "nix run nixpkgs#xcbeautify -- --quiet --is-ci --disable-logging"
 ios_simulator_id := `python3 scripts/simulator_udid.py "iPhone 13 mini"`
 watch_simulator_id := `python3 scripts/simulator_udid.py "Apple Watch Series 11 (46mm)"`
 
-# List the available recipes.
+# --- Everything ---
+
 default:
     @just --list
+
+# Enter the reproducible development environment.
+shell:
+    nix develop
+
+# Build the iOS app and the watch app.
+build: build-frontend-ios build-watch
+
+# Run the unit tests on the iPhone mini, then build all targets.
+test: test-frontend-ios build
+
+# Format all Swift sources in place.
+format: format-frontend-ios
+
+# Check formatting and run the full test suite.
+check: check-frontend-ios-format test
+
+# --- Native frontend ---
+
+# Regenerate StepCo.xcodeproj from project.yml.
+generate:
+    xcodegen generate
+
+# Build, install, and launch the iOS app on the iPhone mini.
+dev-frontend-ios: build-frontend-ios
+    xcrun simctl bootstatus "{{ios_simulator_id}}" -b
+    just open-simulator
+    xcrun simctl install "{{ios_simulator_id}}" "{{ios_derived_data}}/Build/Products/Debug-iphonesimulator/StepCo.app"
+    xcrun simctl launch "{{ios_simulator_id}}" com.nixypanda.StepCo
+
+# Build the iOS app for the iPhone mini simulator.
+build-frontend-ios:
+    xcodebuild build \
+      -project "{{project}}" \
+      -scheme "{{ios_scheme}}" \
+      -configuration Debug \
+      -destination "platform=iOS Simulator,id={{ios_simulator_id}}" \
+      -derivedDataPath "{{ios_derived_data}}" \
+      -skipMacroValidation \
+      -skipPackagePluginValidation \
+      | {{beautify}}
+
+# Build the signed Release .ipa for real devices (team CR2269QVDK).
+[positional-arguments]
+build-frontend-ios-ipa *ARGS:
+    python3 scripts/build_ipa.py "$@"
+
+# Run StepCoTests on the iPhone mini. Extra xcodebuild flags pass through.
+test-frontend-ios *ARGS:
+    xcodebuild test \
+      -project "{{project}}" \
+      -scheme "{{ios_scheme}}" \
+      -configuration Debug \
+      -destination "platform=iOS Simulator,id={{ios_simulator_id}}" \
+      -derivedDataPath "{{ios_derived_data}}" \
+      -skipMacroValidation \
+      -skipPackagePluginValidation \
+      {{ARGS}} \
+      | {{beautify}}
+
+# Format all Swift sources in place.
+format-frontend-ios:
+    swift-format format \
+      --configuration .swift-format.json \
+      --in-place \
+      --recursive \
+      {{swift_sources}}
+
+# Check Swift formatting without changing files.
+check-frontend-ios-format:
+    swift-format lint \
+      --configuration .swift-format.json \
+      --recursive \
+      --strict \
+      {{swift_sources}}
 
 # Open the simulator UI, using DeviceHub on Xcode 27+ and Simulator on older Xcode.
 [private]
@@ -37,64 +115,7 @@ open-simulator:
         open -a Simulator
     fi
 
-# Regenerate StepCo.xcodeproj from project.yml.
-generate:
-    nix run nixpkgs#xcodegen -- generate
-
-# Build the iOS app and the watch app.
-build: build-ios build-watch
-
-# Build the iOS app for the iPhone mini simulator.
-build-ios:
-    xcodebuild build \
-      -project "{{project}}" \
-      -scheme "{{ios_scheme}}" \
-      -configuration Debug \
-      -destination "platform=iOS Simulator,id={{ios_simulator_id}}" \
-      -derivedDataPath "{{ios_derived_data}}" \
-      -skipMacroValidation \
-      -skipPackagePluginValidation \
-      | {{beautify}}
-
-# Build the watch app for the watchOS simulator.
-build-watch:
-    xcodebuild build \
-      -project "{{project}}" \
-      -scheme "{{watch_scheme}}" \
-      -configuration Debug \
-      -destination "generic/platform=watchOS Simulator" \
-      -derivedDataPath "{{watch_derived_data}}" \
-      -skipMacroValidation \
-      -skipPackagePluginValidation \
-      | {{beautify}}
-
-# Build the signed Release .ipa for real devices (team CR2269QVDK).
-[positional-arguments]
-build-ios-ipa *ARGS:
-    python3 scripts/build_ipa.py "$@"
-
-# Run the unit tests on the iPhone mini, then build all targets.
-test: test-ios-unit build
-
-# Run StepCoTests on the iPhone mini. Extra xcodebuild flags pass through.
-test-ios-unit *ARGS:
-    xcodebuild test \
-      -project "{{project}}" \
-      -scheme "{{ios_scheme}}" \
-      -configuration Debug \
-      -destination "platform=iOS Simulator,id={{ios_simulator_id}}" \
-      -derivedDataPath "{{ios_derived_data}}" \
-      -skipMacroValidation \
-      -skipPackagePluginValidation \
-      {{ARGS}} \
-      | {{beautify}}
-
-# Build, install, and launch the iOS app on the iPhone mini.
-dev-ios: build-ios
-    xcrun simctl bootstatus "{{ios_simulator_id}}" -b
-    just open-simulator
-    xcrun simctl install "{{ios_simulator_id}}" "{{ios_derived_data}}/Build/Products/Debug-iphonesimulator/StepCo.app"
-    xcrun simctl launch "{{ios_simulator_id}}" com.nixypanda.StepCo
+# --- Watch ---
 
 # Build, install, and launch the watch app.
 dev-watch: build-watch
@@ -122,7 +143,7 @@ dev-watch-device:
     python3 scripts/install_watch.py --app "{{watch_device_derived_data}}/Build/Products/Debug-watchos/StepCoWatch.app"
 
 # Pair, boot, install, and launch the iPhone mini and watch.
-dev-paired: build-ios
+dev-paired: build-frontend-ios
     xcrun simctl pair "{{watch_simulator_id}}" "{{ios_simulator_id}}" > /dev/null || true
     xcrun simctl bootstatus "{{ios_simulator_id}}" -b
     xcrun simctl bootstatus "{{watch_simulator_id}}" -b
@@ -132,24 +153,14 @@ dev-paired: build-ios
     xcrun simctl launch "{{ios_simulator_id}}" com.nixypanda.StepCo
     xcrun simctl launch "{{watch_simulator_id}}" com.nixypanda.StepCo.watchkitapp
 
-# Format all Swift sources in place.
-format: format-swift
-
-# Format all Swift sources in place.
-format-swift:
-    nix run nixpkgs#swift-format -- format \
-      --configuration .swift-format.json \
-      --in-place \
-      --recursive \
-      .
-
-# Check Swift formatting without changing files.
-check-swift-format:
-    nix run nixpkgs#swift-format -- lint \
-      --configuration .swift-format.json \
-      --recursive \
-      --strict \
-      .
-
-# Check formatting and run the full test suite.
-check: check-swift-format test
+# Build the watch app for the watchOS simulator.
+build-watch:
+    xcodebuild build \
+      -project "{{project}}" \
+      -scheme "{{watch_scheme}}" \
+      -configuration Debug \
+      -destination "generic/platform=watchOS Simulator" \
+      -derivedDataPath "{{watch_derived_data}}" \
+      -skipMacroValidation \
+      -skipPackagePluginValidation \
+      | {{beautify}}

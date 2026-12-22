@@ -13,10 +13,11 @@ Simple step tracking for iPhone and Apple Watch.
 
 ## Generate the Xcode project
 
-This repository includes an XcodeGen manifest:
+Enter the dev shell with `nix develop` (or allow direnv); every `just` command
+below runs inside it. This repository includes an XcodeGen manifest:
 
 ```sh
-nix run nixpkgs#just -- generate
+just generate
 ```
 
 Edit `project.yml`, not the generated project.
@@ -34,18 +35,18 @@ The iOS recipes use the `iPhone 13 mini` simulator; the watch recipes use
 Build the signed Release `.ipa` for real devices with:
 
 ```sh
-nix run nixpkgs#just -- build-ios-ipa
+just build-frontend-ios-ipa
 ```
 
 The default export method is `debugging`. Use
-`build-ios-ipa --export-method release-testing` for ad-hoc/registered-device
+`build-frontend-ios-ipa --export-method release-testing` for ad-hoc/registered-device
 distribution, or `--dry-run` to inspect the commands without building. Output
-is written to `.build/ipa/StepCo.ipa`.
+is written to `build/ipa/StepCo.ipa`.
 
 ### Install with GatePass
 
 ```sh
-nix run nixpkgs#just -- build-ios-ipa --no-watch
+just build-frontend-ios-ipa --no-watch
 ```
 
 Drop the IPA into GatePass, which then renews the app automatically. `--no-watch`
@@ -55,7 +56,7 @@ and iOS rejects the install with `AppexBundleIDNotPrefixed`.
 ## Run on a real Apple Watch
 
 ```sh
-nix run nixpkgs#just -- dev-watch-device
+just dev-watch-device
 ```
 
 The watch must be paired in Device Hub with Developer Mode on. Keep it awake, near

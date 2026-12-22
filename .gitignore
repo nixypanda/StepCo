@@ -50,6 +50,11 @@ fastlane/test_output/
 *.gcno
 coverage/
 
+# Nix
+.direnv/
+result
+result-*
+
 # Editor and local environment
 .vscode/
 .idea/
