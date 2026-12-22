@@ -142,6 +142,8 @@ struct StepsFeatureTests {
       dependencies.activity.requestAuthorization = {}
       dependencies.activity.rawSummaries = { _, _ in [] }
       dependencies.activity.observeChanges = { AsyncThrowingStream { $0.finish() } }
+      let today = CalendarDay(dependencies.date.now, calendar: Fixtures.utcCalendar)
+      dependencies.celebration.lastCelebratedDay = { today }
       dependencies.snapshotCache.save = { _, _ in }
       configure(&dependencies)
     }
@@ -472,7 +474,7 @@ struct StepsFeatureTests {
     }
     await store.send(.loadMoreHistory) {
       $0.isLoadingMoreHistory = true
-      $0.error = nil
+      $0.historyError = nil
     }
     await gate.waitForCalls(1)
     #expect(gate.calls.map(\.start) == [expectedStart.date])
@@ -499,7 +501,7 @@ struct StepsFeatureTests {
     }
     await seededStore.send(.loadMoreHistory) {
       $0.isLoadingMoreHistory = true
-      $0.error = nil
+      $0.historyError = nil
     }
     #expect(rawCalls.value == [StepsRawCall(start: nextStart.date, end: nextEnd.date)])
     await seededStore.receive(.olderSummariesLoaded([rawNext], start: nextStart)) {
@@ -532,7 +534,7 @@ struct StepsFeatureTests {
     }
     await store.send(.loadMoreHistory) {
       $0.isLoadingMoreHistory = true
-      $0.error = nil
+      $0.historyError = nil
       $0.historyStartDate = derivedStart
     }
     #expect(
@@ -544,10 +546,10 @@ struct StepsFeatureTests {
     shouldThrow.withValue { $0 = true }
     await store.send(.loadMoreHistory) {
       $0.isLoadingMoreHistory = true
-      $0.error = nil
+      $0.historyError = nil
     }
     await store.receive(.olderSummariesFailed(.unknown("Boom"))) {
-      $0.error = .unknown("Boom")
+      $0.historyError = .unknown("Boom")
       $0.isLoadingMoreHistory = false
     }
     #expect(
@@ -731,7 +733,7 @@ struct StepsFeatureTests {
     ) { applyLoaded(&$0, raw: existing, now: now0, start: initialStart, reload: now0) }
     await store.send(.loadMoreHistory) {
       $0.isLoadingMoreHistory = true
-      $0.error = nil
+      $0.historyError = nil
     }
     await store.receive(
       .olderSummariesLoaded([rawOlder, rawReplacement], start: advancedStart)
@@ -743,7 +745,7 @@ struct StepsFeatureTests {
     #expect(refreshGate.calls[0].end == now0)
     await store.send(.loadMoreHistory) {
       $0.isLoadingMoreHistory = true
-      $0.error = nil
+      $0.historyError = nil
     }
     await olderGate.waitForCalls(1)
     #expect(olderGate.calls[0].start == secondOlderStart.date)
@@ -889,5 +891,137 @@ struct StepsFeatureTests {
     #expect(authCount.value == 1)
     #expect(rawCalls.value.count == 1)
     #expect(!failedStore.state.isLoadingMoreHistory)
+  }
+}
+
+@MainActor
+struct CelebrationTests {
+  private static let today = Fixtures.day(2026, 5, 20)
+  private static let start = Fixtures.day(2025, 5, 1)
+
+  private func makeStore(
+    steps: Int, goal: Int = 5_000, loaded: Bool = true, lastCelebrated: CalendarDay? = nil,
+    recorded: LockIsolated<[CalendarDay]> = LockIsolated([])
+  ) -> TestStoreOf<StepsFeature> {
+    let history = Fixtures.history([(Fixtures.day(2026, 1, 1), goal)])
+    var state = StepsFeature.State(
+      goalHistory: history, today: stepsDaily(Self.today, steps: steps, goal: goal))
+    state.rawDays = [stepsRawDay(Self.today, steps: steps)]
+    state.days = GoalApplicator.enrich(state.rawDays, using: history)
+    state.lastUpdated = loaded ? Fixtures.now : nil
+    let store = TestStore(initialState: state) {
+      StepsFeature()
+    } withDependencies: {
+      $0.calendar = Fixtures.utcCalendar
+      $0.date.now = Fixtures.now
+      $0.snapshotCache.save = { _, _ in }
+      $0.activity.requestAuthorization = {}
+      $0.activity.rawSummaries = { _, _ in [] }
+      $0.celebration.lastCelebratedDay = { recorded.value.last ?? lastCelebrated }
+      $0.celebration.record = { day in recorded.withValue { $0.append(day) } }
+    }
+    store.exhaustivity = .off
+    return store
+  }
+
+  private func load(_ store: TestStoreOf<StepsFeature>, steps: Int) async {
+    await store.send(
+      .summariesLoaded(
+        [stepsRawDay(Self.today, steps: steps)], start: Self.start, forceWidgetReload: false))
+  }
+
+  @Test func reachingTheGoalCelebratesOnceAndRecordsWhenFinished() async {
+    let recorded = LockIsolated<[CalendarDay]>([])
+    let store = makeStore(steps: 0, recorded: recorded)
+    await load(store, steps: 4_999)
+    #expect(store.state.celebration == nil)
+
+    await load(store, steps: 5_000)
+    await store.receive(.celebrationStarted(Self.today)) { $0.celebration = Self.today }
+    #expect(recorded.value.isEmpty)
+
+    await store.send(.celebrationFinished) {
+      $0.celebration = nil
+      $0.celebratedDay = Self.today
+    }
+    await store.finish()
+    #expect(recorded.value == [Self.today])
+
+    await load(store, steps: 6_000)
+    await store.finish()
+    #expect(store.state.celebration == nil)
+  }
+
+  @Test func alreadyCelebratedTodayStaysQuiet() async {
+    let store = makeStore(steps: 0, lastCelebrated: Self.today)
+    await load(store, steps: 9_000)
+    await store.finish()
+    #expect(store.state.celebration == nil)
+  }
+
+  @Test func celebratesAgainOnANewDay() async {
+    let store = makeStore(steps: 0, lastCelebrated: Fixtures.day(2026, 5, 19))
+    await load(store, steps: 9_000)
+    await store.receive(.celebrationStarted(Self.today)) { $0.celebration = Self.today }
+  }
+
+  @Test func loweringTheGoalCelebratesAndRaisingItCancels() async {
+    let store = makeStore(steps: 5_500, goal: 10_000)
+    await store.send(
+      .goalHistoryChanged(Fixtures.history([(Fixtures.day(2026, 1, 1), 5_000)])))
+    await store.receive(.celebrationStarted(Self.today)) { $0.celebration = Self.today }
+
+    await store.send(
+      .goalHistoryChanged(Fixtures.history([(Fixtures.day(2026, 1, 1), 6_000)]))
+    ) { $0.celebration = nil }
+  }
+
+  @Test func nothingIsCelebratedBeforeTheFirstLoad() async {
+    let store = makeStore(steps: 5_500, loaded: false)
+    await store.send(
+      .goalHistoryChanged(Fixtures.history([(Fixtures.day(2026, 1, 1), 5_000)])))
+    await store.finish()
+    #expect(store.state.celebration == nil)
+  }
+
+  @Test func snapshotCarriesTheLastSevenDaysEndingToday() async {
+    let saved = LockIsolated<CachedStepSnapshot?>(nil)
+    let store = makeStore(steps: 0)
+    store.dependencies.snapshotCache.save = { snapshot, _ in saved.setValue(snapshot) }
+    let raws = (8...19).map { stepsRawDay(Fixtures.day(2026, 5, $0), steps: $0 * 100) }
+    await store.send(.summariesLoaded(raws, start: Self.start, forceWidgetReload: false))
+    await store.finish()
+    #expect(saved.value?.recentDays.map(\.steps) == [1_400, 1_500, 1_600, 1_700, 1_800, 1_900, 0])
+    #expect(saved.value?.recentDays.last == saved.value?.today)
+  }
+
+  @Test func aCelebrationMissedYesterdayIsDroppedOnReopening() async {
+    let store = makeStore(steps: 9_000)
+    await load(store, steps: 9_000)
+    await store.receive(.celebrationStarted(Self.today)) { $0.celebration = Self.today }
+
+    store.dependencies.date.now = Fixtures.now.addingTimeInterval(86_400)
+    await store.send(.becameActive) {
+      $0.celebration = nil
+      $0.isLoading = true
+    }
+    #expect(store.state.today.day == Fixtures.day(2026, 5, 21))
+    await store.finish()
+  }
+
+  @Test func becomingActiveOnTheSameDayDoesNothing() async {
+    let store = makeStore(steps: 1_000)
+    store.exhaustivity = .on
+    await store.send(.becameActive)
+  }
+
+  @Test func becomingActiveRetriesAfterAnError() async {
+    let store = makeStore(steps: 1_000)
+    await store.send(.summariesFailed(.authorizationDenied))
+    await store.send(.becameActive) {
+      $0.error = nil
+      $0.isLoading = true
+    }
+    await store.finish()
   }
 }

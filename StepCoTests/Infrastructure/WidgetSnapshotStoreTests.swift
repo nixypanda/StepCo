@@ -47,6 +47,26 @@ final class WidgetSnapshotStoreTests {
     #expect(try JSONDecoder().decode(CachedStepSnapshot.self, from: stored) == snapshot)
   }
 
+  @Test func recentDaysRoundTrip() {
+    let days = [3, 4, 5].map {
+      DailyActivity(
+        day: CalendarDay(Fixtures.day(2026, 1, $0, calendar: .current).date), steps: $0 * 1_000,
+        distanceKilometers: 1, goal: Fixtures.goal(9_000))
+    }
+    let week = CachedStepSnapshot(updatedAt: Fixtures.now, today: days[2], recentDays: days)
+    store.save(week, reloadWidgets: false)
+    #expect(store.load() == week)
+  }
+
+  @Test func snapshotSavedBeforeRecentDaysExistedStillLoads() {
+    let literal =
+      #"{"updatedAt":788918400,"today":{"day":{"date":788918400},"steps":4200,"distanceKilometers":3.15,"goal":9000}}"#
+    defaults.set(Data(literal.utf8), forKey: "cachedStepSnapshot")
+    let loaded = store.load()
+    #expect(loaded?.today.steps == 4_200)
+    #expect(loaded?.recentDays.map(\.steps) == [4_200])
+  }
+
   @Test func loadReturnsNilWhenMissing() {
     #expect(defaults.data(forKey: "cachedStepSnapshot") == nil)
     #expect(store.load() == nil)

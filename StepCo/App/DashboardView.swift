@@ -2,153 +2,317 @@ import ComposableArchitecture
 import SwiftUI
 
 struct DashboardView: View {
+  @Environment(\.openURL) private var openURL
+  @State private var isCelebrating = false
+
   let store: StoreOf<StepsFeature>
 
   var body: some View {
     NavigationStack {
-      VStack(alignment: .leading, spacing: 28) {
-        if store.showsActivityPlaceholder {
-          TodaySummarySkeleton()
-          RecentDaysSkeleton()
-        } else {
-          TodaySummaryCard(summary: store.today, lastUpdated: store.lastUpdated)
+      ScrollView {
+        VStack(alignment: .leading, spacing: 16) {
+          if store.showsActivityPlaceholder {
+            TodaySummarySkeleton()
+            RecentDaysSkeleton()
+          } else if let error = store.error, !store.hasLoadedActivity {
+            RingoStateView(
+              pose: error.ringoPose, title: error.title, message: error.displayMessage,
+              action: action(for: error)
+            )
+            .padding(.top, 40)
+          } else {
+            if let error = store.error {
+              RefreshNotice(
+                title: error.title, message: error.displayMessage, action: action(for: error))
+            }
 
-          if !recentDays.days.isEmpty {
-            RecentDaysSection(summary: recentDays)
+            TodaySummaryCard(
+              summary: store.today, lastUpdated: store.lastUpdated, isCelebrating: isCelebrating)
+
+            if !recentDays.days.isEmpty {
+              RecentDaysSection(summary: recentDays, today: store.today)
+            }
           }
         }
-
-        if let error = store.error {
-          ContentUnavailableView(
-            "Health data unavailable", systemImage: "heart.text.square",
-            description: Text(error.displayMessage))
-        }
+        .padding()
       }
-      .padding()
-      .frame(maxHeight: .infinity, alignment: .top)
-      .navigationTitle("StepCo")
+      .familyBackground()
+      .navigationTitle("Today")
       .toolbar {
         ToolbarItem(placement: .topBarTrailing) {
           Button {
             store.send(.refreshTapped)
           } label: {
             Image(systemName: "arrow.clockwise")
+              .foregroundStyle(Color.accentColor)
           }
+          .accessibilityLabel("Refresh")
           .disabled(store.isLoading)
         }
       }
+    }
+    .celebrationPlayback(day: store.celebration, isPlaying: $isCelebrating) {
+      store.send(.celebrationFinished)
     }
   }
 
   private var recentDays: RecentDaysProjection {
     RecentDaysProjection(days: store.days)
   }
+
+  private func action(for error: StepTrackingError) -> RingoStateAction? {
+    error.action(openURL: openURL) { store.send(.refreshTapped) }
+  }
+}
+
+private struct RingoPlate<Content: View>: View {
+  let size: CGFloat
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    let shape = RoundedRectangle(cornerRadius: size >= 120 ? 28 : 20, style: .continuous)
+
+    content
+      .frame(width: size, height: size)
+      // The plate stays light in dark mode, so Ringo's track must too.
+      .environment(\.colorScheme, .light)
+      .background(FamilyPalette.light.plate, in: shape)
+      .overlay(shape.strokeBorder(.black.opacity(0.08), lineWidth: 0.5))
+  }
 }
 
 private struct TodaySummaryCard: View {
+  @Environment(\.colorScheme) private var scheme
+  @Environment(\.dynamicTypeSize) private var typeSize
+
   let summary: DailyActivity
   let lastUpdated: Date?
+  let isCelebrating: Bool
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 18) {
-      Image(systemName: "figure.walk")
-        .font(.title)
-        .foregroundStyle(summary.level.color)
-
-      Text("\(summary.steps.stepText) steps")
-        .font(.system(.largeTitle, design: .rounded, weight: .bold))
-
-      ProgressView(value: summary.progress) {
-        Text(summary.goalStatusText)
-          .font(.subheadline.weight(.semibold))
-          .foregroundStyle(summary.level.color)
-      } currentValueLabel: {
-        Text(summary.goalText)
-          .font(.subheadline)
-          .foregroundStyle(.secondary)
+    VStack(alignment: .leading, spacing: 12) {
+      if typeSize.isAccessibilitySize {
+        VStack(alignment: .leading, spacing: 12) {
+          metrics
+          plate(ringoSize: 88)
+        }
+      } else {
+        HStack(spacing: 12) {
+          metrics
+            .frame(maxWidth: .infinity, alignment: .leading)
+          plate(ringoSize: 120)
+        }
       }
-      .progressViewStyle(.capsule)
-      .stepTint(summary.level)
 
       HStack {
-        Label(
-          summary.distanceKilometers.kilometerText,
-          systemImage: "point.topleft.down.curvedto.point.bottomright.up")
+        Text(summary.distanceKilometers.kilometerText)
         Spacer()
         if let lastUpdated {
           Text(lastUpdated, style: .relative)
         }
       }
-      .font(.subheadline)
+      .numeral(.subheadline, weight: .regular)
       .foregroundStyle(.secondary)
     }
     .padding()
-    .cardBackground(summary.level.color)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .cardBackground()
+    // Confetti and raised hands overflow the plate; keep them above the next card.
+    .zIndex(1)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(summary.accessibilitySummary)
+    .accessibilityValue(accessibilityDetails)
+  }
+
+  private var accessibilityDetails: String {
+    let distance = summary.distanceKilometers.kilometerText
+    guard let lastUpdated else { return distance }
+    return "\(distance), updated \(lastUpdated.formatted(date: .omitted, time: .shortened))"
+  }
+
+  private var metrics: some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text("Steps")
+        .eyebrow()
+        .foregroundStyle(.secondary)
+      HeroNumeral(summary.steps.stepText)
+      Text(summary.goalStatusText)
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(summary.level.textColor(scheme: scheme))
+      Text("of \(summary.goal.targetSteps.stepText)")
+        .numeral(.subheadline, weight: .regular)
+        .foregroundStyle(.secondary)
+    }
+  }
+
+  private func plate(ringoSize: CGFloat) -> some View {
+    RingoPlate(size: ringoSize + 16) {
+      RingoView(fraction: summary.goalFraction, size: ringoSize, celebrating: isCelebrating)
+    }
   }
 }
 
 private struct TodaySummarySkeleton: View {
   var body: some View {
-    VStack(alignment: .leading, spacing: 18) {
-      SkeletonBlock(width: 28, height: 28)
-
-      Text("00,000 steps")
-        .font(.system(.largeTitle, design: .rounded, weight: .bold))
-
-      VStack(alignment: .leading, spacing: 8) {
-        HStack(alignment: .firstTextBaseline) {
+    VStack(alignment: .leading, spacing: 12) {
+      HStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text("Steps")
+            .eyebrow()
+          HeroNumeral("0,000")
           Text("0,000 to go")
             .font(.subheadline.weight(.semibold))
-          Spacer(minLength: 8)
-          Text("Goal 00,000")
+          Text("of 00,000")
             .font(.subheadline)
         }
-        SkeletonBlock(height: 12, cornerRadius: 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+
+        RingoPlate(size: 136) {
+          Circle()
+            .stroke(FamilyPalette.light.inset, lineWidth: 8)
+            .frame(width: 76, height: 76)
+        }
       }
-      .frame(maxWidth: .infinity)
 
       HStack {
-        Label(
-          "0.00 km",
-          systemImage: "point.topleft.down.curvedto.point.bottomright.up")
+        Text("0.00 km")
         Spacer()
         Text("0 min ago")
       }
       .font(.subheadline)
-      .foregroundStyle(.secondary)
     }
+    .foregroundStyle(.secondary)
     .padding()
-    .cardBackground(.gray)
+    .cardBackground()
     .skeleton()
   }
 }
 
+private enum RecentDaysChart {
+  static let height: CGFloat = 160
+  static let labelHeight: CGFloat = 18
+  static let goalLabelWidth: CGFloat = 26
+  static let spacing: CGFloat = 8
+}
+
 private struct RecentDaysSection: View {
+  @Environment(\.colorScheme) private var scheme
+
   let summary: RecentDaysProjection
+  let today: DailyActivity
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      Text("Recent days")
-        .font(.headline)
-
-      HStack(alignment: .bottom, spacing: 16) {
-        HStack(alignment: .bottom, spacing: 8) {
-          ForEach(summary.days) { day in
-            RecentDayItem(day: day, maximumSteps: summary.maximumSteps)
-          }
+      ViewThatFits(in: .horizontal) {
+        HStack(alignment: .firstTextBaseline) {
+          title
+          Spacer()
+          total
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-
-        WeeklyTargetSummary(
-          target: summary.totalGoal,
-          percent: summary.percent,
-          level: summary.level
-        )
+        VStack(alignment: .leading, spacing: 2) {
+          title
+          total
+        }
       }
+      .accessibilityElement(children: .combine)
+
+      HStack(alignment: .top, spacing: RecentDaysChart.spacing) {
+        ForEach(summary.days) { day in
+          RecentDayBar(day: day, scale: scale, isToday: day.day == today.day)
+        }
+      }
+      .padding(.trailing, RecentDaysChart.goalLabelWidth)
+      .background(alignment: .topTrailing) { goalLine }
+      .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
     .padding()
-    .cardBackground(summary.level.color)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .cardBackground()
+  }
+
+  private var title: some View {
+    Text("Last 7 days").font(.headline)
+  }
+
+  private var total: some View {
+    Text("\(summary.totalSteps.stepText) / \(summary.totalGoal.stepText)")
+      .numeral(.subheadline, weight: .regular)
+      .foregroundStyle(.secondary)
+  }
+
+  /// Steps at the top of the chart; includes the goal so its line is always visible.
+  private var scale: Int {
+    max(summary.maximumSteps, today.goal.targetSteps, 1)
+  }
+
+  private var goalLine: some View {
+    let plot = RecentDaysChart.height - RecentDaysChart.labelHeight
+    let fromTop = 1 - CGFloat(today.goal.targetSteps) / CGFloat(scale)
+
+    return HStack(spacing: 4) {
+      Line()
+        .stroke(.secondary.opacity(0.55), style: StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
+        .frame(height: 1.5)
+      Text(today.goal.targetSteps.compactStepsText)
+        .numeral(.caption2, weight: .regular)
+        .foregroundStyle(.secondary)
+        .fixedSize()
+        .frame(width: RecentDaysChart.goalLabelWidth - 4, alignment: .leading)
+    }
+    .frame(height: 14)
+    .offset(y: RecentDaysChart.labelHeight + plot * fromTop - 7)
+    .accessibilityHidden(true)
+  }
+}
+
+private struct Line: Shape {
+  func path(in rect: CGRect) -> Path {
+    Path {
+      $0.move(to: CGPoint(x: rect.minX, y: rect.midY))
+      $0.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+    }
+  }
+}
+
+private struct RecentDayBar: View {
+  @Environment(\.colorScheme) private var scheme
+
+  let day: DailyActivity
+  let scale: Int
+  let isToday: Bool
+
+  var body: some View {
+    VStack(spacing: 6) {
+      VStack(spacing: 2) {
+        Spacer(minLength: 0)
+        Text(day.steps.compactStepsText)
+          .numeral(.caption2, weight: .regular)
+          .foregroundStyle(.secondary)
+          .lineLimit(1)
+          .minimumScaleFactor(0.65)
+          // Masks the goal line, which would otherwise strike through the number.
+          .background(FamilyPalette.resolve(scheme).card)
+          .frame(height: RecentDaysChart.labelHeight - 2)
+        RoundedRectangle(cornerRadius: 8, style: .continuous)
+          .fill(day.level.color(scheme: scheme))
+          .frame(maxWidth: 30)
+          .frame(height: barHeight)
+      }
+      .frame(height: RecentDaysChart.height)
+
+      Text(StepFormatters.weekdaySymbol.string(from: day.day.date))
+        .font(.caption.weight(isToday ? .bold : .regular))
+        .foregroundStyle(isToday ? .primary : .secondary)
+    }
+    .frame(maxWidth: .infinity)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(
+      "\(StepFormatters.fullDay.string(from: day.day.date)), \(day.steps.stepText) steps, "
+        + "goal \(day.goal.targetSteps.stepText)")
+  }
+
+  private var barHeight: CGFloat {
+    let plot = RecentDaysChart.height - RecentDaysChart.labelHeight
+    return max(6, plot * CGFloat(day.steps) / CGFloat(scale))
   }
 }
 
@@ -158,116 +322,32 @@ private struct RecentDaysSkeleton: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       // Inner .unredacted() wins over the outer .redacted() from .skeleton().
-      Text("Recent days")
+      Text("Last 7 days")
         .font(.headline)
         .unredacted()
 
-      HStack(alignment: .bottom, spacing: 16) {
-        HStack(alignment: .bottom, spacing: 8) {
-          ForEach(ratios.indices, id: \.self) { index in
-            VStack(spacing: 8) {
-              GeometryReader { proxy in
-                VStack {
-                  Spacer(minLength: 0)
-                  SkeletonBlock(
-                    width: 24,
-                    height: max(32, proxy.size.height * ratios[index]),
-                    cornerRadius: 8)
-                }
-              }
+      HStack(alignment: .bottom, spacing: RecentDaysChart.spacing) {
+        ForEach(ratios.indices, id: \.self) { index in
+          VStack(spacing: 6) {
+            SkeletonBlock(
+              height: (RecentDaysChart.height - RecentDaysChart.labelHeight) * ratios[index],
+              cornerRadius: 8
+            )
+            .frame(maxWidth: 30)
+            .frame(height: RecentDaysChart.height, alignment: .bottom)
 
-              Text("M")
-                .font(.caption)
-                .frame(height: 14)
-            }
-            .frame(maxWidth: .infinity)
+            Text("M")
+              .font(.caption)
           }
+          .frame(maxWidth: .infinity)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-
-        VStack(alignment: .trailing, spacing: 4) {
-          Text("00%")
-            .font(.title3.weight(.bold))
-          Text("Target 00,000")
-            .font(.caption)
-        }
-        .frame(width: 72, alignment: .trailing)
-        .padding(.bottom, 22)
       }
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+      .padding(.trailing, RecentDaysChart.goalLabelWidth)
     }
     .padding()
-    .cardBackground(.gray)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .cardBackground()
     .skeleton()
-  }
-}
-
-private struct WeeklyTargetSummary: View {
-  let target: Int
-  let percent: Int
-  let level: GoalLevel
-
-  var body: some View {
-    VStack(alignment: .trailing, spacing: 4) {
-      Text("\(percent)%")
-        .font(.title3.weight(.bold))
-        .foregroundStyle(level.color)
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
-
-      Text("Target \(target.stepText)")
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        .lineLimit(2)
-        .multilineTextAlignment(.trailing)
-        .minimumScaleFactor(0.75)
-    }
-    .frame(width: 72, alignment: .trailing)
-    .padding(.bottom, 22)
-  }
-}
-
-private struct RecentDayItem: View {
-  let day: DailyActivity
-  let maximumSteps: Int
-
-  var body: some View {
-    VStack(spacing: 8) {
-      GeometryReader { proxy in
-        VStack {
-          Spacer(minLength: 0)
-
-          RoundedRectangle(cornerRadius: 8, style: .continuous)
-            .fill(day.level.color)
-            .frame(width: 24, height: barHeight(in: proxy.size.height))
-            .overlay(alignment: .top) {
-              Text(day.shortStepsText)
-                .font(.caption2.weight(.bold))
-                .foregroundStyle(.white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.65)
-                .padding(.horizontal, 2)
-                .padding(.top, 6)
-            }
-        }
-      }
-
-      Text(StepFormatters.weekdaySymbol.string(from: day.day.date))
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
-        .frame(height: 14)
-    }
-    .frame(maxWidth: .infinity)
-  }
-
-  private func barHeight(in availableHeight: CGFloat) -> CGFloat {
-    guard maximumSteps > 0 else { return 32 }
-
-    let ratio = Double(day.steps) / Double(maximumSteps)
-    return max(32, availableHeight * min(max(ratio, 0), 1))
   }
 }
 
@@ -304,7 +384,20 @@ private struct RecentDayItem: View {
   )
 }
 
-private func previewStepsState(steps: Int = 5_500) -> StepsFeature.State {
+#Preview("Refresh failed") {
+  DashboardView(
+    store: Store(initialState: previewStepsState(error: .unknown("The request timed out."))) {
+      StepsFeature()
+    } withDependencies: {
+      $0.activity = .previewValue
+      $0.snapshotCache = .previewValue
+    }
+  )
+}
+
+private func previewStepsState(
+  steps: Int = 5_500, error: StepTrackingError? = nil
+) -> StepsFeature.State {
   let now = Date()
   let today = DailyActivity(
     day: CalendarDay(now),
@@ -319,5 +412,6 @@ private func previewStepsState(steps: Int = 5_500) -> StepsFeature.State {
   ]
   state.days = [today]
   state.lastUpdated = now
+  state.error = error
   return state
 }

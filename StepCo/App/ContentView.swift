@@ -2,6 +2,8 @@ import ComposableArchitecture
 import SwiftUI
 
 struct ContentView: View {
+  @Environment(\.scenePhase) private var scenePhase
+
   let store: StoreOf<AppFeature>
 
   var body: some View {
@@ -23,6 +25,9 @@ struct ContentView: View {
     }
     .task {
       store.send(.task)
+    }
+    .onChange(of: scenePhase) { _, phase in
+      if phase == .active { store.send(.steps(.becameActive)) }
     }
   }
 }

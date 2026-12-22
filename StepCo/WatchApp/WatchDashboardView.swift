@@ -2,41 +2,164 @@ import ComposableArchitecture
 import SwiftUI
 
 struct WatchDashboardView: View {
+  @Environment(\.scenePhase) private var scenePhase
+  @State private var isCelebrating = false
+
   let store: StoreOf<AppFeature>
 
   var body: some View {
-    let summary = store.steps.today
-
-    ZStack {
-      summary.level.color
-        .opacity(0.16)
-        .ignoresSafeArea()
-
-      VStack(alignment: .leading, spacing: 10) {
-        Image(systemName: "figure.walk")
-          .font(.title3)
-
-        Text(summary.steps.stepText)
-          .font(.system(.largeTitle, design: .rounded, weight: .bold))
-          .minimumScaleFactor(0.65)
-          .lineLimit(1)
-
-        Text(summary.distanceKilometers.kilometerText)
-          .font(.headline)
-
-        ProgressView(value: summary.progress)
-          .stepTint(summary.level)
+    Group {
+      if store.steps.showsActivityPlaceholder {
+        VStack(spacing: 8) {
+          RingoView(pose: .loading, size: 72)
+          Text("Loading steps…")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
+      } else if let error = store.steps.error, !store.steps.hasLoadedActivity {
+        WatchErrorView(error: error) { store.send(.steps(.refreshTapped)) }
+      } else {
+        WatchStepsView(
+          summary: store.steps.today, isCelebrating: isCelebrating,
+          retry: store.steps.error == nil ? nil : { store.send(.steps(.refreshTapped)) })
       }
-      .foregroundStyle(summary.level.color)
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-      .padding(.horizontal, 18)
-      .padding(.vertical, 12)
     }
-    .ignoresSafeArea()
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(Color.black.ignoresSafeArea())
+    // watchOS is always dark; pin it so level colours never resolve to the light shades.
+    .environment(\.colorScheme, .dark)
+    .celebrationPlayback(day: store.steps.celebration, isPlaying: $isCelebrating) {
+      store.send(.steps(.celebrationFinished))
+    }
     .task {
       store.send(.task)
     }
+    .onChange(of: scenePhase) { _, phase in
+      if phase == .active { store.send(.steps(.becameActive)) }
+    }
   }
+}
+
+private struct WatchStepsView: View {
+  let summary: DailyActivity
+  let isCelebrating: Bool
+  /// Set when the last refresh failed.
+  let retry: (() -> Void)?
+
+  var body: some View {
+    ViewThatFits(in: .vertical) {
+      content
+      ScrollView { content }
+    }
+  }
+
+  private var content: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      VStack(alignment: .leading, spacing: 8) {
+        Text("Steps")
+          .eyebrow()
+          .foregroundStyle(levelText)
+
+        // Small watches and large text can't fit a five-digit count beside a full-size Ringo.
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: 12) {
+            ringo(size: 70)
+            numbers(.title)
+          }
+          HStack(spacing: 8) {
+            ringo(size: 56)
+            numbers(.title3)
+          }
+          VStack(alignment: .leading, spacing: 4) {
+            numbers(.title2).minimumScaleFactor(0.6)
+            ringo(size: 56)
+          }
+        }
+
+        Text(summary.distanceKilometers.kilometerText)
+          .numeral(.footnote, weight: .regular)
+          .foregroundStyle(.secondary)
+      }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(summary.accessibilitySummary)
+      .accessibilityValue(summary.distanceKilometers.kilometerText)
+
+      if let retry {
+        Text("Couldn't refresh")
+          .font(.footnote)
+          .foregroundStyle(FamilyPalette.dark.warningFg)
+        Button("Try again", action: retry)
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.horizontal, 10)
+  }
+
+  private var levelText: Color { summary.level.textColor(scheme: .dark) }
+
+  private func ringo(size: CGFloat) -> some View {
+    RingoView(fraction: summary.goalFraction, size: size, celebrating: isCelebrating)
+  }
+
+  private func numbers(_ style: Font.TextStyle) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Text(summary.steps.stepText)
+        .numeral(style)
+        .foregroundStyle(.white)
+      Text(summary.compactGoalStatusText)
+        .font(.footnote.weight(.semibold))
+        .foregroundStyle(levelText)
+    }
+    .lineLimit(1)
+  }
+}
+
+private struct WatchErrorView: View {
+  let error: StepTrackingError
+  let retry: () -> Void
+
+  var body: some View {
+    ScrollView {
+      VStack(spacing: 6) {
+        RingoView(pose: error.ringoPose, size: 72)
+          .padding(.top, 8)
+        Text(error.title)
+          .font(.headline)
+        Text(message)
+          .font(.footnote)
+          .foregroundStyle(.secondary)
+        if error != .healthDataUnavailable {
+          Button("Try again", action: retry)
+            .padding(.top, 4)
+        }
+      }
+      .multilineTextAlignment(.center)
+      .frame(maxWidth: .infinity)
+    }
+  }
+
+  private var message: String {
+    error == .authorizationDenied
+      ? "Allow Health access on your iPhone" : error.displayMessage
+  }
+}
+
+#Preview("Denied") {
+  WatchErrorView(error: .authorizationDenied) {}
+}
+
+#Preview("Unknown") {
+  WatchErrorView(error: .unknown("The request timed out.")) {}
+}
+
+#Preview("Steps") {
+  WatchStepsView(
+    summary: DemoSample.snapshot().today, isCelebrating: false, retry: nil)
+}
+
+#Preview("Refresh failed, long number") {
+  WatchStepsView(
+    summary: DemoSample.snapshot(todaySteps: 12_345).today, isCelebrating: false, retry: {})
 }
 
 #Preview {

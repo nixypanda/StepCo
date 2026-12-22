@@ -31,6 +31,9 @@ struct StepCoWatchWidgetProvider: TimelineProvider {
 }
 
 struct StepCoWatchWidgetView: View {
+  @Environment(\.widgetFamily) private var family
+  @Environment(\.widgetRenderingMode) private var renderingMode
+
   let entry: StepCoWatchWidgetEntry
 
   var body: some View {
@@ -43,17 +46,43 @@ struct StepCoWatchWidgetView: View {
         goal: .defaultGoal
       )
 
-    Gauge(
-      value: summary.progress,
-      label: { Image(systemName: "figure.walk") },
-      currentValueLabel: {
-        Text(summary.shortStepsText)
-          .minimumScaleFactor(0.6)
+    Group {
+      if family == .accessoryInline {
+        Text("\(summary.steps.stepText) steps · \(summary.compactGoalStatusText)")
+      } else {
+        RingoGauge(
+          fraction: summary.goalFraction,
+          style: renderingMode == .fullColor ? .fullColor : .monochrome
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(summary.accessibilitySummary)
       }
-    )
-    .gaugeStyle(.accessoryCircularCapacity)
-    .stepTint(summary.level)
-    .containerBackground(summary.level.color.opacity(0.16), for: .widget)
+    }
+    .environment(\.colorScheme, .dark)
+    .containerBackground(.black, for: .widget)
+  }
+}
+
+/// Ringo's face and ring only, scaled so the ring fills the complication.
+private struct RingoGauge: View {
+  let fraction: Double
+  let style: RingoStyle
+
+  var body: some View {
+    GeometryReader { proxy in
+      let side = min(proxy.size.width, proxy.size.height)
+      let size = side * RingoGeometry.canvas / RingoGeometry.ringOuterDiameter
+      let offCentre = RingoGeometry.ringCenter.y - RingoGeometry.canvas / 2
+
+      ZStack {
+        RingoView(
+          fraction: fraction, size: size, animated: false, style: style, layers: .faceAndTrack)
+        RingoView(fraction: fraction, size: size, animated: false, style: style, layers: .arc)
+          .widgetAccentable()
+      }
+      .offset(y: -offCentre * size / RingoGeometry.canvas)
+      .frame(width: proxy.size.width, height: proxy.size.height)
+    }
   }
 }
 
@@ -75,4 +104,18 @@ struct StepCoWatchWidgetBundle: WidgetBundle {
   var body: some Widget {
     StepCoWatchWidget()
   }
+}
+
+#Preview("Circular", as: .accessoryCircular) {
+  StepCoWatchWidget()
+} timeline: {
+  StepCoWatchWidgetEntry(date: .now, snapshot: nil)
+  StepCoWatchWidgetEntry(date: .now, snapshot: DemoSample.snapshot())
+  StepCoWatchWidgetEntry(date: .now, snapshot: DemoSample.snapshot(todaySteps: 12_900))
+}
+
+#Preview("Inline", as: .accessoryInline) {
+  StepCoWatchWidget()
+} timeline: {
+  StepCoWatchWidgetEntry(date: .now, snapshot: DemoSample.snapshot())
 }

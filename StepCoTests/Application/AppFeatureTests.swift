@@ -74,6 +74,8 @@ private func makeAppStore(
       return recorders.rawResult.value
     }
     dependencies.activity.observeChanges = { recorders.observeBox.make() }
+    let today = CalendarDay(dependencies.date.now, calendar: Fixtures.utcCalendar)
+    dependencies.celebration.lastCelebratedDay = { today }
     dependencies.snapshotCache.save = { snapshot, reloadWidgets in
       recorders.saveCalls.withValue {
         $0.append(AppSaveCall(snapshot: snapshot, reloadWidgets: reloadWidgets))

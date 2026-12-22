@@ -58,18 +58,22 @@ final class WidgetSnapshotStore: @unchecked Sendable {
     if let snapshot = try? JSONDecoder().decode(CachedStepSnapshot.self, from: data) {
       // Synthesized `CalendarDay` decode bypasses start-of-day normalization;
       // rebuild the day in `.current` (out-of-range goals already fail decode).
-      let today = snapshot.today
       return CachedStepSnapshot(
         updatedAt: snapshot.updatedAt,
-        today: DailyActivity(
-          day: CalendarDay(today.day.date, calendar: .current),
-          steps: today.steps,
-          distanceKilometers: today.distanceKilometers,
-          goal: today.goal))
+        today: Self.normalized(snapshot.today),
+        recentDays: snapshot.recentDays.map(Self.normalized))
     }
 
     return try? JSONDecoder()
       .decode(LegacyCachedStepSnapshot.self, from: data).snapshot
+  }
+
+  private static func normalized(_ activity: DailyActivity) -> DailyActivity {
+    DailyActivity(
+      day: CalendarDay(activity.day.date, calendar: .current),
+      steps: activity.steps,
+      distanceKilometers: activity.distanceKilometers,
+      goal: activity.goal)
   }
 
   /// Legacy persisted shape:

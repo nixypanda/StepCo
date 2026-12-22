@@ -14,9 +14,14 @@ struct StepsFeature {
     var isLoading = false
     var isLoadingMoreHistory = false
     var error: StepTrackingError?
+    /// Kept apart from `error`: older months failing to load says nothing about today's steps.
+    var historyError: StepTrackingError?
     var lastUpdated: Date?
     var historyStartDate: CalendarDay?
     var lastWidgetReload: Date?
+    /// Day whose reached goal is waiting to be, or being, celebrated on screen.
+    var celebration: CalendarDay?
+    var celebratedDay: CalendarDay?
 
     /// True once at least one summaries fetch has succeeded this session.
     var hasLoadedActivity: Bool { lastUpdated != nil }
@@ -41,6 +46,7 @@ struct StepsFeature {
     case task
     case refreshTapped
     case healthChanged
+    case becameActive
     case healthObservationFailed(StepTrackingError)
     case goalHistoryLoaded(GoalHistory)
     case goalHistoryChanged(GoalHistory)
@@ -49,6 +55,8 @@ struct StepsFeature {
     case summariesFailed(StepTrackingError)
     case olderSummariesLoaded([RawDailyActivity], start: CalendarDay)
     case olderSummariesFailed(StepTrackingError)
+    case celebrationStarted(CalendarDay)
+    case celebrationFinished
   }
 
   private enum CancelID {
@@ -59,6 +67,7 @@ struct StepsFeature {
   @Dependency(\.date.now) var now: Date
   @Dependency(\.activity) var activity
   @Dependency(\.snapshotCache) var snapshotCache
+  @Dependency(\.celebration) var celebration
 
   var body: some ReducerOf<Self> {
     Reduce { state, action in
@@ -72,6 +81,13 @@ struct StepsFeature {
 
       case .healthChanged:
         return beginRefresh(state: &state, forceWidgetReload: false)
+
+      case .becameActive:
+        let isNewDay = state.today.day != CalendarDay(now, calendar: calendar)
+        guard state.hasLoadedActivity || state.error != nil, isNewDay || state.error != nil
+        else { return .none }
+        if isNewDay { recomputeToday(state: &state) }
+        return beginRefresh(state: &state, forceWidgetReload: true)
 
       case .healthObservationFailed(let error):
         state.error = error
@@ -87,7 +103,9 @@ struct StepsFeature {
         state.goalHistory = history
         enrich(state: &state)
         recomputeToday(state: &state)
-        return snapshotSaveEffect(state: &state, forceWidgetReload: true)
+        return .merge(
+          snapshotSaveEffect(state: &state, forceWidgetReload: true),
+          celebrationEffect(state: &state))
 
       case .loadMoreHistory:
         guard !state.isLoadingMoreHistory else { return .none }
@@ -109,7 +127,7 @@ struct StepsFeature {
         let start = CalendarDay(startDate, calendar: calendar).startOfMonth(calendar: calendar)
 
         state.isLoadingMoreHistory = true
-        state.error = nil
+        state.historyError = nil
 
         let activity = self.activity
         return .run { send in
@@ -131,7 +149,9 @@ struct StepsFeature {
         state.isLoading = false
         enrich(state: &state)
         recomputeToday(state: &state)
-        return snapshotSaveEffect(state: &state, forceWidgetReload: forceWidgetReload)
+        return .merge(
+          snapshotSaveEffect(state: &state, forceWidgetReload: forceWidgetReload),
+          celebrationEffect(state: &state))
 
       case .summariesFailed(let error):
         state.error = error
@@ -148,9 +168,22 @@ struct StepsFeature {
         return .none
 
       case .olderSummariesFailed(let error):
-        state.error = error
+        state.historyError = error
         state.isLoadingMoreHistory = false
         return .none
+
+      case .celebrationStarted(let day):
+        guard day == state.today.day, state.today.level == .met, state.celebratedDay != day
+        else { return .none }
+        state.celebration = day
+        return .none
+
+      case .celebrationFinished:
+        guard let day = state.celebration else { return .none }
+        state.celebration = nil
+        state.celebratedDay = day
+        let record = celebration.record
+        return .run { _ in record(day) }
       }
     }
   }
@@ -170,6 +203,8 @@ struct StepsFeature {
         distanceKilometers: 0,
         goal: state.goalHistory.current(now: now, calendar: calendar).goal
       )
+    // A goal reached yesterday but never seen must not play over today's steps.
+    if state.celebration != todayDay { state.celebration = nil }
   }
 
   private func snapshotSaveEffect(
@@ -189,11 +224,31 @@ struct StepsFeature {
 
     let snapshot = CachedStepSnapshot(
       updatedAt: lastUpdated,
-      today: state.today
+      today: state.today,
+      recentDays: RecentDaysProjection(
+        days: state.days.filter { $0.day < state.today.day } + [state.today]
+      ).days
     )
     let save = snapshotCache.save
     return .run { _ in
       save(snapshot, shouldReload)
+    }
+  }
+
+  /// Recorded only once it has played, so a goal reached in the background still celebrates.
+  private func celebrationEffect(state: inout State) -> Effect<Action> {
+    let day = state.today.day
+    guard state.lastUpdated != nil, state.today.level == .met else {
+      state.celebration = nil
+      return .none
+    }
+    guard state.celebration != day, state.celebratedDay != day else { return .none }
+    state.celebration = nil
+
+    let lastCelebratedDay = celebration.lastCelebratedDay
+    return .run { send in
+      guard lastCelebratedDay() != day else { return }
+      await send(.celebrationStarted(day))
     }
   }
 

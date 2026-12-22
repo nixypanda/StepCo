@@ -31,6 +31,18 @@ enum StepFormatters {
     return formatter
   }()
 
+  static let selectedDay: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.setLocalizedDateFormatFromTemplate("EEE d MMM")
+    return formatter
+  }()
+
+  static let fullDay: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.setLocalizedDateFormatFromTemplate("EEEE d MMMM")
+    return formatter
+  }()
+
   static let dayMonth: DateFormatter = {
     let formatter = DateFormatter()
     formatter.dateFormat = "d MMM"
@@ -41,6 +53,13 @@ enum StepFormatters {
 extension Int {
   var stepText: String {
     StepFormatters.integer.string(from: NSNumber(value: self)) ?? "\(self)"
+  }
+
+  /// "860", "7.2k", "10k"
+  var compactStepsText: String {
+    guard self >= 1_000 else { return "\(self)" }
+    let tenths = Int((Double(self) / 100).rounded(.toNearestOrEven))
+    return tenths % 10 == 0 ? "\(tenths / 10)k" : "\(tenths / 10).\(tenths % 10)k"
   }
 }
 
@@ -69,6 +88,21 @@ extension DailyActivity {
     return surplus > 0 ? "Goal reached · +\(surplus.stepText)" : "Goal reached"
   }
 
+  /// Shorter wording for widgets: "+1,240 over goal" rather than "Goal reached · +1,240".
+  var compactGoalStatusText: String {
+    let surplus = steps - goal.targetSteps
+    return surplus > 0 ? "+\(surplus.stepText) over goal" : goalStatusText
+  }
+
+  var goalFraction: Double {
+    goal.targetSteps > 0 ? Double(steps) / Double(goal.targetSteps) : 0
+  }
+
+  /// "6,240 steps, 3,760 to go, goal 10,000"
+  var accessibilitySummary: String {
+    "\(steps.stepText) steps, \(goalStatusText), goal \(goal.targetSteps.stepText)"
+  }
+
   /// "Goal 10,000"
   var goalText: String {
     "Goal \(goal.targetSteps.stepText)"
@@ -76,6 +110,19 @@ extension DailyActivity {
 }
 
 extension MonthlyActivity {
+  var goalReachedDays: Int {
+    days.count { $0.level == .met }
+  }
+
+  /// "Goal reached on 6 days"; nil when there were none.
+  var goalReachedText: String? {
+    switch goalReachedDays {
+    case 0: nil
+    case 1: "Goal reached on 1 day"
+    default: "Goal reached on \(goalReachedDays) days"
+    }
+  }
+
   func leadingBlankCount(calendar: Calendar = .current) -> Int {
     guard let first = days.first else { return 0 }
     let weekday = calendar.component(.weekday, from: first.day.date)
@@ -90,6 +137,22 @@ extension MonthlyActivity {
 }
 
 extension StepTrackingError {
+  var title: String {
+    switch self {
+    case .healthDataUnavailable: "Health data unavailable"
+    case .authorizationDenied: "Steps need permission"
+    case .unknown: "Couldn't load steps"
+    }
+  }
+
+  var ringoPose: RingoPose {
+    switch self {
+    case .healthDataUnavailable: .unreachable
+    case .authorizationDenied: .empty
+    case .unknown: .serverError
+    }
+  }
+
   var displayMessage: String {
     switch self {
     case .healthDataUnavailable:

@@ -64,4 +64,15 @@ struct MonthlyActivityPresentationTests {
     #expect(rotated.first == symbols[index])
     #expect(rotated == Array(symbols[index...] + symbols[..<index]))
   }
+
+  @Test(arguments: [
+    ([1_000, 2_000], nil as String?), ([5_000, 2_000], "Goal reached on 1 day"),
+    ([5_000, 4_999, 9_000], "Goal reached on 2 days"),
+  ])
+  func goalReachedText(steps: [Int], text: String?) {
+    let days = steps.enumerated().map {
+      Fixtures.daily(Fixtures.day(2026, 1, $0.offset + 1), $0.element, 5_000)
+    }
+    #expect(MonthlyActivity(month: Fixtures.day(2026, 1, 1), days: days).goalReachedText == text)
+  }
 }

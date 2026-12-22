@@ -29,36 +29,148 @@ struct StepCoWidgetProvider: TimelineProvider {
 }
 
 struct StepCoWidgetView: View {
+  @Environment(\.widgetFamily) private var family
+  @Environment(\.widgetRenderingMode) private var renderingMode
+  @Environment(\.showsWidgetContainerBackground) private var showsPlate
+
   let entry: StepCoWidgetEntry
 
   var body: some View {
-    if let summary = entry.snapshot?.today {
-      VStack(alignment: .leading, spacing: 10) {
-        Image(systemName: "figure.walk")
-          .font(.title3)
-
-        Text(summary.steps.stepText)
-          .font(.system(size: 42, weight: .black, design: .rounded))
-          .fontWeight(.black)
-          .minimumScaleFactor(0.65)
-          .lineLimit(1)
-
-        Text(summary.distanceKilometers.kilometerText)
-          .font(.headline)
-
-        ProgressView(value: summary.progress)
-          .stepTint(summary.level)
+    Group {
+      if family == .systemMedium {
+        MediumStepsView(snapshot: entry.snapshot, ringoStyle: ringoStyle)
+      } else {
+        SmallStepsView(today: entry.snapshot?.today, ringoStyle: ringoStyle)
       }
-      .foregroundStyle(summary.level.color)
-      .containerBackground(summary.level.color.opacity(0.16), for: .widget)
-    } else {
-      VStack(alignment: .leading, spacing: 8) {
-        Image(systemName: "figure.walk")
-        Text("No steps yet")
-          .font(.headline)
-      }
-      .containerBackground(.background, for: .widget)
     }
+    .padding(14)
+    // The plate is light in both appearances, so everything drawn on it must be too. StandBy
+    // removes the plate and leaves black behind.
+    .environment(\.colorScheme, showsPlate ? .light : .dark)
+    .containerBackground(FamilyPalette.light.plate, for: .widget)
+  }
+
+  private var ringoStyle: RingoStyle {
+    renderingMode == .fullColor ? .fullColor : .monochrome
+  }
+}
+
+private struct StepsHeadline: View {
+  @Environment(\.colorScheme) private var scheme
+
+  let today: DailyActivity?
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      if let today {
+        Text(today.steps.stepText)
+          .font(.system(size: 34, weight: .bold, design: .rounded))
+          .monospacedDigit()
+        Text(today.compactGoalStatusText)
+          .font(.footnote.weight(.semibold))
+          .foregroundStyle(today.level.textColor(scheme: scheme))
+      } else {
+        Text("No steps yet")
+          .font(.title3.weight(.bold))
+        Text("Open StepCo to load today")
+          .font(.footnote)
+          .foregroundStyle(.secondary)
+      }
+    }
+    .lineLimit(1)
+    .minimumScaleFactor(0.6)
+    .layoutPriority(1)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(
+      today?.accessibilitySummary ?? "No steps yet. Open StepCo to load today")
+  }
+}
+
+/// Takes the height left under the headline, so small widgets shrink Ringo and not the number.
+private struct FittedRingo: View {
+  let fraction: Double
+  let style: RingoStyle
+  let alignment: Alignment
+
+  var body: some View {
+    GeometryReader { proxy in
+      RingoView(
+        fraction: fraction, size: min(proxy.size.height, 78), animated: false, style: style
+      )
+      .frame(width: proxy.size.width, height: proxy.size.height, alignment: alignment)
+    }
+  }
+}
+
+private struct SmallStepsView: View {
+  let today: DailyActivity?
+  let ringoStyle: RingoStyle
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      StepsHeadline(today: today)
+      FittedRingo(
+        fraction: today?.goalFraction ?? 0, style: ringoStyle, alignment: .bottomTrailing)
+    }
+  }
+}
+
+private struct MediumStepsView: View {
+  let snapshot: CachedStepSnapshot?
+  let ringoStyle: RingoStyle
+
+  var body: some View {
+    HStack(alignment: .bottom, spacing: 12) {
+      VStack(alignment: .leading, spacing: 0) {
+        StepsHeadline(today: snapshot?.today)
+        FittedRingo(
+          fraction: snapshot?.today.goalFraction ?? 0, style: ringoStyle, alignment: .bottomLeading
+        )
+        .padding(.leading, 8)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+
+      if let snapshot {
+        WeekBars(days: snapshot.recentDays, today: snapshot.today.day)
+          .frame(width: 150)
+      }
+    }
+  }
+}
+
+private struct WeekBars: View {
+  @Environment(\.colorScheme) private var scheme
+
+  let days: [DailyActivity]
+  let today: CalendarDay
+
+  var body: some View {
+    let maximum = max(days.map(\.steps).max() ?? 0, 1)
+
+    HStack(alignment: .bottom, spacing: 2) {
+      ForEach(days) { day in
+        VStack(spacing: 4) {
+          GeometryReader { proxy in
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
+              .fill(day.level.color(scheme: scheme))
+              .frame(
+                width: 14,
+                height: max(5, proxy.size.height * CGFloat(day.steps) / CGFloat(maximum))
+              )
+              .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+          }
+          Text(StepFormatters.weekdaySymbol.string(from: day.day.date))
+            .font(.caption2.weight(day.day == today ? .bold : .regular))
+            .foregroundStyle(day.day == today ? .primary : .secondary)
+        }
+        .frame(maxWidth: .infinity)
+      }
+    }
+    .padding(.top, 10)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(
+      "Last \(days.count) days, \(days.reduce(0) { $0 + $1.steps }.stepText) steps, "
+        + "goal reached on \(days.count { $0.level == .met })")
   }
 }
 
@@ -70,8 +182,9 @@ struct StepCoWidget: Widget {
       StepCoWidgetView(entry: entry)
     }
     .configurationDisplayName("Steps")
-    .description("Shows today's step count and distance.")
+    .description("Shows today's steps, and the last 7 days in medium.")
     .supportedFamilies([.systemSmall, .systemMedium])
+    .contentMarginsDisabled()
   }
 }
 
@@ -80,4 +193,23 @@ struct StepCoWidgetBundle: WidgetBundle {
   var body: some Widget {
     StepCoWidget()
   }
+}
+
+#Preview("Small", as: .systemSmall) {
+  StepCoWidget()
+} timeline: {
+  StepCoWidgetEntry(date: .now, snapshot: nil)
+  StepCoWidgetEntry(date: .now, snapshot: DemoSample.snapshot(todaySteps: 1_100))
+  StepCoWidgetEntry(date: .now, snapshot: DemoSample.snapshot(todaySteps: 3_150))
+  StepCoWidgetEntry(date: .now, snapshot: DemoSample.snapshot())
+  StepCoWidgetEntry(date: .now, snapshot: DemoSample.snapshot(todaySteps: 8_430))
+  StepCoWidgetEntry(date: .now, snapshot: DemoSample.snapshot(todaySteps: 12_900))
+}
+
+#Preview("Medium", as: .systemMedium) {
+  StepCoWidget()
+} timeline: {
+  StepCoWidgetEntry(date: .now, snapshot: nil)
+  StepCoWidgetEntry(date: .now, snapshot: DemoSample.snapshot())
+  StepCoWidgetEntry(date: .now, snapshot: DemoSample.snapshot(todaySteps: 12_900))
 }

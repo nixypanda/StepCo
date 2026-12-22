@@ -2,6 +2,8 @@ import ComposableArchitecture
 import SwiftUI
 
 struct SettingsView: View {
+  @Environment(\.colorScheme) private var scheme
+
   let store: StoreOf<SettingsFeature>
 
   @State private var isHistoryExpanded = false
@@ -16,36 +18,43 @@ struct SettingsView: View {
   var body: some View {
     NavigationStack {
       Form {
-        Section {
-          Stepper(value: targetSteps, in: StepGoal.validRange, step: 500) {
-            LabeledContent("Target steps", value: "\(targetSteps.wrappedValue.stepText)")
-          }
-        }
-
-        Section {
-          DisclosureGroup(isExpanded: $isHistoryExpanded) {
-            VStack(spacing: 12) {
-              ForEach(store.state.displayPeriods()) { period in
-                GoalPeriodRow(period: period)
-              }
+        Group {
+          Section {
+            Stepper(value: targetSteps, in: StepGoal.validRange, step: 500) {
+              LabeledContent("Target steps", value: "\(targetSteps.wrappedValue.stepText)")
             }
-            .padding(.vertical, 6)
-          } label: {
-            Label("Target history", systemImage: "clock.arrow.circlepath")
+          }
+
+          Section {
+            DisclosureGroup(isExpanded: $isHistoryExpanded) {
+              VStack(spacing: 12) {
+                ForEach(store.state.displayPeriods()) { period in
+                  GoalPeriodRow(period: period)
+                }
+              }
+              .padding(.vertical, 6)
+            } label: {
+              Label("Target history", systemImage: "clock.arrow.circlepath")
+            }
+          }
+
+          Section {
+            Text("Changes apply from today onward.")
+              .foregroundStyle(.secondary)
           }
         }
-
-        Section {
-          Text("Changes apply from today onward.")
-            .foregroundStyle(.secondary)
-        }
+        .listRowBackground(FamilyPalette.resolve(scheme).card)
       }
+      .scrollContentBackground(.hidden)
+      .familyBackground()
       .navigationTitle("Settings")
     }
   }
 }
 
 private struct GoalPeriodRow: View {
+  @Environment(\.colorScheme) private var scheme
+
   let period: GoalPeriod
 
   var body: some View {
@@ -63,7 +72,7 @@ private struct GoalPeriodRow: View {
       if period.isCurrent {
         Text("Current")
           .font(.caption.weight(.semibold))
-          .foregroundStyle(.green)
+          .foregroundStyle(GoalLevel.met.textColor(scheme: scheme))
       }
     }
   }

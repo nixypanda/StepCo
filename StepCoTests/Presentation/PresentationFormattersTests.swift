@@ -1,7 +1,5 @@
 import Foundation
-import SwiftUI
 import Testing
-import UIKit
 
 @testable import StepCo
 
@@ -70,35 +68,19 @@ struct PresentationFormattersTests {
     #expect(Fixtures.daily(Self.day, steps, goal).goalText == text)
   }
 
-  @Test func goalLevelColors() {
-    assertColor(GoalLevel.belowHalf.color, equals: Color.red)
-    assertColor(GoalLevel.approachingGoal.color, equals: Color.orange)
-    assertColor(GoalLevel.met.color, equals: Color.green)
-
-    assertColor(Fixtures.daily(Self.day, 10_000, 10_000).tintColor, equals: Color.green)
-    assertColor(Fixtures.daily(Self.day, 0, 10_000).tintColor, equals: Color.red)
-  }
-
-  private func assertColor(
-    _ color: Color,
-    equals expected: Color,
-    sourceLocation: SourceLocation = #_sourceLocation
-  ) {
-    #expect(
-      colorComponents(of: color, sourceLocation: sourceLocation)
-        == colorComponents(of: expected, sourceLocation: sourceLocation),
-      sourceLocation: sourceLocation)
-  }
-
-  private func colorComponents(
-    of color: Color,
-    sourceLocation: SourceLocation = #_sourceLocation
-  ) -> [CGFloat] {
-    guard let components = UIColor(color).cgColor.components else {
-      Issue.record("Color \(color) has no cgColor components", sourceLocation: sourceLocation)
-      return []
-    }
-    return components
+  @Test(
+    "Compact steps text keeps one decimal",
+    arguments: [
+      (steps: 0, text: "0"),
+      (steps: 860, text: "860"),
+      (steps: 999, text: "999"),
+      (steps: 1_000, text: "1k"),
+      (steps: 7_240, text: "7.2k"),
+      (steps: 10_050, text: "10k"),
+      (steps: 11_480, text: "11.5k"),
+    ])
+  func compactStepsText(steps: Int, text: String) {
+    #expect(steps.compactStepsText == text)
   }
 
   @Test(
@@ -116,5 +98,31 @@ struct PresentationFormattersTests {
     ])
   func stepTrackingErrorDisplayMessages(error: StepTrackingError, text: String) {
     #expect(error.displayMessage == text)
+  }
+
+  @Test(arguments: [
+    (StepTrackingError.authorizationDenied, "Steps need permission", RingoPose.empty),
+    (.healthDataUnavailable, "Health data unavailable", .unreachable),
+    (.unknown("boom"), "Couldn't load steps", .serverError),
+  ])
+  func stepTrackingErrorTitleAndPose(error: StepTrackingError, title: String, pose: RingoPose) {
+    #expect(error.title == title)
+    #expect(error.ringoPose == pose)
+  }
+
+  @Test(arguments: [
+    (3_100, "6,900 to go", 0.31), (10_000, "Goal reached", 1.0),
+    (17_200, "+7,200 over goal", 1.72),
+  ])
+  func compactStatusAndUncappedFraction(steps: Int, status: String, fraction: Double) {
+    let day = Fixtures.daily(Self.day, steps, 10_000)
+    #expect(day.compactGoalStatusText == status)
+    #expect(abs(day.goalFraction - fraction) < 1e-9)
+  }
+
+  @Test func accessibilitySummaryStatesEveryNumber() {
+    #expect(
+      Fixtures.daily(Self.day, 6_240, 10_000).accessibilitySummary
+        == "6,240 steps, 3,760 to go, goal 10,000")
   }
 }
