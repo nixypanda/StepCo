@@ -176,6 +176,7 @@
 		DC76C4776BCD6941643CC724 /* GoalHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 699F4EB9B3BD623DC7DD1E0C /* GoalHistory.swift */; };
 		DD24BA37417945E2E9A4EC26 /* ActivitySourceFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E6EFC3181E24264DD114740 /* ActivitySourceFactory.swift */; };
 		E23278F75E528C49AD9E299F /* CachedStepSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCFBB6760D3B4D772B9232F7 /* CachedStepSnapshot.swift */; };
+		E347F018D9BB030314A934AF /* RingoPaletteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D576ABF0CCBD789956F1A9B /* RingoPaletteTests.swift */; };
 		E3A393039B24F71E0A3512DD /* Numerals.swift in Sources */ = {isa = PBXBuildFile; fileRef = 152125B5669E423022F177D4 /* Numerals.swift */; };
 		E4031D7F64F2AD2E8EC3EAED /* SettingsViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18941FA93E7959F8CB43620E /* SettingsViewTests.swift */; };
 		E5A8761BA4B2BDAFFAD3AB01 /* StepColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CE35AF5F841B1904B5C0AE7 /* StepColors.swift */; };
@@ -324,6 +325,7 @@
 		769FA8C947210AF6EDC2D147 /* PresentationFormattersTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PresentationFormattersTests.swift; sourceTree = "<group>"; };
 		799513CBB965DC3D02D5AD24 /* UserDefaultsGoalRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserDefaultsGoalRepositoryTests.swift; sourceTree = "<group>"; };
 		7CC4582C2D033C199AB00182 /* CalendarDayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarDayTests.swift; sourceTree = "<group>"; };
+		7D576ABF0CCBD789956F1A9B /* RingoPaletteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RingoPaletteTests.swift; sourceTree = "<group>"; };
 		80418FF11AFAA66541B33B6A /* CelebrationClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CelebrationClient.swift; sourceTree = "<group>"; };
 		89F1A2A520534D3C477E25D3 /* RingoMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RingoMotion.swift; sourceTree = "<group>"; };
 		929AD4ABDB6A541F7A9730D4 /* StepGoalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepGoalTests.swift; sourceTree = "<group>"; };
@@ -687,6 +689,7 @@
 				9590E4FDE3980F68B831B784 /* MonthlyActivityPresentationTests.swift */,
 				769FA8C947210AF6EDC2D147 /* PresentationFormattersTests.swift */,
 				D0A574DEE0E6CD3850345AE3 /* RingoMotionTests.swift */,
+				7D576ABF0CCBD789956F1A9B /* RingoPaletteTests.swift */,
 				18941FA93E7959F8CB43620E /* SettingsViewTests.swift */,
 				A021A3A88729CE3CDEEBFFD1 /* StepColorsTests.swift */,
 			);
@@ -924,6 +927,7 @@
 				1BC71A1CAD7CDD8BCA204347 /* PresentationFormattersTests.swift in Sources */,
 				6D6893DA1089747961D0F257 /* ProjectionsTests.swift in Sources */,
 				D6A89965244796FD6C5A2DF9 /* RingoMotionTests.swift in Sources */,
+				E347F018D9BB030314A934AF /* RingoPaletteTests.swift in Sources */,
 				28B496F7BCC49DA7B5BBEA02 /* SettingsFeatureTests.swift in Sources */,
 				E4031D7F64F2AD2E8EC3EAED /* SettingsViewTests.swift in Sources */,
 				EC335CEEAC86BEF513FB0949 /* StepColorsTests.swift in Sources */,

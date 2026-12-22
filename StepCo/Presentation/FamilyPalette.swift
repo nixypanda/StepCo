@@ -46,7 +46,7 @@ struct FamilyPalette: Sendable {
   static let dark = FamilyPalette(
     paper: Color(hex: 0x121614),
     card: Color(hex: 0x1C221F),
-    plate: Color(hex: 0xF8F6F1),
+    plate: Color(hex: 0x232A26),
     inset: Color(hex: 0x232A26),
     track: Color(hex: 0x2F3833),
     divider: Color(hex: 0x2B332E),

@@ -16,8 +16,6 @@ enum RingoPalette {
   static let hatShade = Color(hex: 0xF0A500)
   static let steel = Color(hex: 0x8A94A6)
   static let keyhole = Color(hex: 0x7A5A00)
-  static let cable = Color(hex: 0x4A5160)
-  static let plug = Color(hex: 0x5B6375)
   static let prong = Color(hex: 0xB8C0CC)
   static let spark = Color(hex: 0xFFB020)
   static let cutlery = Color(hex: 0x9AA5B1)
@@ -31,9 +29,21 @@ enum RingoPalette {
   static let beanbag = Color(hex: 0xB9A7DC)
   static let beanbagShade = Color(hex: 0x9F8BCB)
   static let speedLine = Color(hex: 0xB9C4BB)
-  static let confetti = [
-    yellow, Color(hex: 0xFF6B8E), Color(hex: 0x3CCFD6), arc, sleep,
-  ]
+
+  // The light shades of these fall below 3:1 on the dark plate.
+  static func zzz(_ scheme: ColorScheme) -> Color {
+    scheme == .dark ? Color(hex: 0x9DACDB) : sleep
+  }
+  static func cable(_ scheme: ColorScheme) -> Color {
+    Color(hex: scheme == .dark ? 0x7C879B : 0x4A5160)
+  }
+  static func plug(_ scheme: ColorScheme) -> Color {
+    Color(hex: scheme == .dark ? 0x8E98AD : 0x5B6375)
+  }
+
+  static func confetti(_ scheme: ColorScheme) -> [Color] {
+    [yellow, Color(hex: 0xFF6B8E), Color(hex: 0x3CCFD6), arc, zzz(scheme)]
+  }
 }
 
 extension GoalLevel {

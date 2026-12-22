@@ -66,6 +66,8 @@ struct DashboardView: View {
 }
 
 private struct RingoPlate<Content: View>: View {
+  @Environment(\.colorScheme) private var scheme
+
   let size: CGFloat
   @ViewBuilder let content: Content
 
@@ -74,10 +76,8 @@ private struct RingoPlate<Content: View>: View {
 
     content
       .frame(width: size, height: size)
-      // The plate stays light in dark mode, so Ringo's track must too.
-      .environment(\.colorScheme, .light)
-      .background(FamilyPalette.light.plate, in: shape)
-      .overlay(shape.strokeBorder(.black.opacity(0.08), lineWidth: 0.5))
+      .background(FamilyPalette.resolve(scheme).plate, in: shape)
+      .overlay(shape.strokeBorder(.primary.opacity(0.08), lineWidth: 0.5))
   }
 }
 
@@ -153,6 +153,8 @@ private struct TodaySummaryCard: View {
 }
 
 private struct TodaySummarySkeleton: View {
+  @Environment(\.colorScheme) private var scheme
+
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       HStack(spacing: 12) {
@@ -169,7 +171,7 @@ private struct TodaySummarySkeleton: View {
 
         RingoPlate(size: 136) {
           Circle()
-            .stroke(FamilyPalette.light.inset, lineWidth: 8)
+            .stroke(FamilyPalette.resolve(scheme).track, lineWidth: 8)
             .frame(width: 76, height: 76)
         }
       }

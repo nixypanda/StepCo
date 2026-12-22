@@ -32,6 +32,7 @@ struct StepCoWidgetView: View {
   @Environment(\.widgetFamily) private var family
   @Environment(\.widgetRenderingMode) private var renderingMode
   @Environment(\.showsWidgetContainerBackground) private var showsPlate
+  @Environment(\.colorScheme) private var scheme
 
   let entry: StepCoWidgetEntry
 
@@ -44,10 +45,9 @@ struct StepCoWidgetView: View {
       }
     }
     .padding(14)
-    // The plate is light in both appearances, so everything drawn on it must be too. StandBy
-    // removes the plate and leaves black behind.
-    .environment(\.colorScheme, showsPlate ? .light : .dark)
-    .containerBackground(FamilyPalette.light.plate, for: .widget)
+    // StandBy removes the plate and leaves black behind, even in light mode.
+    .environment(\.colorScheme, showsPlate ? scheme : .dark)
+    .containerBackground(FamilyPalette.resolve(scheme).plate, for: .widget)
   }
 
   private var ringoStyle: RingoStyle {

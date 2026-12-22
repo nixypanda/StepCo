@@ -514,8 +514,9 @@ private struct RingoDrawing: View, Animatable {
         RingoPalette.cutlery, 2.4)
       stroke(RingoParts.curve(-12, -35, -6, -28, 0, -35), RingoPalette.cutlery, 2.4)
     case .plug:
-      stroke(RingoParts.cable, RingoPalette.cable, 3.2)
-      context.fill(RingoParts.rect(-9, -9, 17, 17, radius: 4), with: .color(RingoPalette.plug))
+      stroke(RingoParts.cable, RingoPalette.cable(scheme), 3.2)
+      context.fill(
+        RingoParts.rect(-9, -9, 17, 17, radius: 4), with: .color(RingoPalette.plug(scheme)))
       for y in [-6, 1.5] {
         context.fill(
           RingoParts.rect(8, y, 8, 3.2, radius: 1.2), with: .color(RingoPalette.prong))
@@ -594,7 +595,7 @@ private struct RingoDrawing: View, Animatable {
           $0.scale(CGSize(width: scale, height: scale), about: CGPoint(x: 148, y: 52))
         } draw: {
           drawGlyph(
-            $0, glyph.0, size: glyph.1, color: RingoPalette.sleep, x: 148, baseline: 52)
+            $0, glyph.0, size: glyph.1, color: RingoPalette.zzz(scheme), x: 148, baseline: 52)
         }
       }
 
@@ -627,6 +628,7 @@ private struct RingoDrawing: View, Animatable {
       }
 
     case .confetti:
+      let colors = RingoPalette.confetti(scheme)
       for (index, piece) in frame.confetti.enumerated() where piece.opacity > 0 {
         let fall = 1 - pow(1 - piece.progress, 2)
         let drift = CGFloat((index * 29) % 50 - 25)
@@ -639,7 +641,7 @@ private struct RingoDrawing: View, Animatable {
         } draw: {
           $0.fill(
             RingoParts.rect(-3, -5.5, 6, 11, radius: 1.5),
-            with: .color(RingoPalette.confetti[index % RingoPalette.confetti.count]))
+            with: .color(colors[index % colors.count]))
         }
       }
 
