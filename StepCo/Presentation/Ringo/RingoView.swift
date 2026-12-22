@@ -671,21 +671,19 @@ extension RingoProp {
   }
 }
 
-#if DEBUG
-  private struct RingoPoseGrid: View {
-    var body: some View {
-      LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 24) {
-        ForEach(RingoPose.shared, id: \.self) { pose in
-          VStack {
-            RingoView(pose: pose, size: 110, body: pose == .stuffed ? .fat(1) : .normal)
-            Text(verbatim: "\(pose)").font(.caption2)
-          }
+private struct RingoPoseGrid: View {
+  var body: some View {
+    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 24) {
+      ForEach(RingoPose.shared, id: \.self) { pose in
+        VStack {
+          RingoView(pose: pose, size: 110, body: pose == .stuffed ? .fat(1) : .normal)
+          Text(verbatim: "\(pose)").font(.caption2)
         }
       }
-      .padding(24)
     }
+    .padding(24)
   }
-#endif
+}
 
 #Preview("Ringo poses") {
   ScrollView { RingoPoseGrid() }.familyBackground()
