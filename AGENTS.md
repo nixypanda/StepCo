@@ -111,7 +111,7 @@ HealthKit usage strings also live in `project.yml`.
 
 ## Product Decisions
 
-- Visual design follows the Co family docs in the sibling `../co-design/` repo (`design-spec.md`, `ringo-spec.md`); the points below are StepCo's own decisions and win where they differ.
+- Visual design follows the Co family docs in the sibling `../co-design/` repo (`design-spec.md`, `ringo-spec.md`). From a worktree use `/Users/nixypanda/Documents/wellbeing/co-design`; it is not on GitHub, so if it is missing, stop and ask. The points below are StepCo's own decisions and win where they differ.
 - Progress is shown by Ringo, whose ring is the progress bar (`RingoView(fraction:size:)`). There is no separate bar or percentage. Show one Ringo per screen.
 - Ringo's mood comes from the uncapped goal fraction (`RingoMood`): `< 25%` lazy, `< 60%` somewhat active, `< 100%` active, `< 150%` going strong, otherwise overboard. Going overboard is still praise.
 - Use `cardBackground()` (16pt corners) on `familyBackground()`; colors come from `FamilyPalette`, `GoalLevel` and `RingoPalette`, never literals in views or system red/orange/green. They are code constants because the widget targets have no asset catalog.
