@@ -4,7 +4,7 @@ import SwiftUI
 struct SkeletonBlock: View {
   var width: CGFloat? = nil
   var height: CGFloat
-  var cornerRadius: CGFloat = 6
+  var cornerRadius: CGFloat = CornerRadius.small
 
   var body: some View {
     RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
@@ -14,6 +14,8 @@ struct SkeletonBlock: View {
 }
 
 private struct SkeletonPulse: ViewModifier {
+  private static let halfCycle = Motion.shimmer / 2
+
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var dimmed = false
 
@@ -23,7 +25,7 @@ private struct SkeletonPulse: ViewModifier {
       .onAppear {
         guard !reduceMotion else { return }
         // Per-card pulse phase may drift; accepted for a transient state.
-        withAnimation(.easeInOut(duration: 1).repeatForever(autoreverses: true)) {
+        withAnimation(.easeInOut(duration: Self.halfCycle).repeatForever(autoreverses: true)) {
           dimmed = true
         }
       }

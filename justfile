@@ -35,8 +35,8 @@ shell:
 # Build the iOS app and the watch app.
 build: build-frontend-ios build-watch
 
-# Run the unit tests on the iPhone mini, then build all targets.
-test: test-frontend-ios build
+# Run the design-system source checks and unit tests, then build all targets.
+test: test-ios-scripts test-frontend-ios build
 
 # Format all Swift sources in place.
 format: format-frontend-ios
@@ -73,6 +73,10 @@ build-frontend-ios:
 [positional-arguments]
 build-frontend-ios-ipa *ARGS:
     python3 scripts/build_ipa.py "$@"
+
+# Run the design-system source checks (no Xcode needed).
+test-ios-scripts:
+    python3 -m unittest discover -s scripts -p 'test_*.py' -v
 
 # Run StepCoTests on the iPhone mini. Extra xcodebuild flags pass through.
 test-frontend-ios *ARGS:

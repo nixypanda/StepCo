@@ -25,7 +25,7 @@ Source layout:
 - `StepCo/Application/Clients`: TCA `@DependencyClient` adapters over the ports (`\.activity`, `\.settingsStorage`, `\.settingsSync`, `\.snapshotCache`, `\.celebration`)
 - `StepCo/Application/Features`: TCA reducers (`AppFeature`, `SettingsFeature`, `StepsFeature`)
 - `StepCo/Infrastructure`: concrete adapters (HealthKit/demo activity sources, `UserDefaults` goal repository + codec, WatchConnectivity sync, app-group widget snapshot store, last-celebrated-day store, demo samples)
-- `StepCo/Presentation`: formatting, the Co family palette (`FamilyPalette`), numerals, card style and the Ringo mascot (`Ringo/`), shared by app/watch/widgets
+- `StepCo/Presentation`: formatting, the Co family palette (`FamilyPalette`), the family scales (`Spacing`, `CornerRadius`, `Motion`), numerals, card style and the Ringo mascot (`Ringo/`), shared by app/watch/widgets
 - `StepCoWidget`: iOS WidgetKit widget
 - `StepCoWatchWidget`: watchOS WidgetKit widget/complication
 - `StepCoTests`: Swift Testing + TCA `TestStore` coverage for shared behavior; support helpers report failures through IssueReporting `reportIssue`, and suites run in parallel by default (`SettingsViewTests` is `.serialized` because it hosts a real `UIWindow`)
@@ -50,6 +50,7 @@ Enter `nix develop` once (or allow direnv), then run:
 just --list
 just generate
 just test
+just test-ios-scripts
 just test-frontend-ios
 just build
 just build-frontend-ios-ipa
@@ -59,7 +60,7 @@ just dev-watch-device
 just dev-paired
 ```
 
-`just test` runs `test-frontend-ios` and then `build` (unit tests plus the full simulator build).
+`just test` runs `test-ios-scripts` (source checks for the design scales), `test-frontend-ios` and then `build` (unit tests plus the full simulator build).
 `dev-frontend-ios` builds, installs, and launches the iOS app on `iPhone 13 mini`, the only iPhone simulator this project targets.
 `dev-watch` expects a simulator named `Apple Watch Series 11 (46mm)`.
 `dev-paired` pairs/boots both named simulators and installs both the iOS app and watch app.

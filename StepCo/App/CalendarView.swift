@@ -16,7 +16,7 @@ struct CalendarView: View {
   var body: some View {
     NavigationStack {
       ScrollView {
-        LazyVStack(alignment: .leading, spacing: 16) {
+        LazyVStack(alignment: .leading, spacing: Spacing.l) {
           if store.showsActivityPlaceholder {
             MonthSkeleton()
             MonthSkeleton()
@@ -25,7 +25,7 @@ struct CalendarView: View {
               pose: error.ringoPose, title: error.title, message: error.displayMessage,
               action: error.action(openURL: openURL) { store.send(.refreshTapped) }
             )
-            .padding(.top, 40)
+            .padding(.top, Spacing.xxl)
           } else {
             ForEach(months, id: \.month) { month in
               MonthSection(
@@ -60,7 +60,7 @@ struct CalendarView: View {
 
 private enum MonthGrid {
   static let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
-  static let rowSpacing: CGFloat = 4
+  static let rowSpacing: CGFloat = Spacing.xs
   static let dayHeight: CGFloat = 44
 }
 
@@ -74,15 +74,15 @@ private struct MonthSection: View {
   var body: some View {
     let weekdaySymbols = summary.weekdaySymbols()
 
-    VStack(alignment: .leading, spacing: 12) {
-      VStack(alignment: .leading, spacing: 4) {
+    VStack(alignment: .leading, spacing: Spacing.m) {
+      VStack(alignment: .leading, spacing: Spacing.xs) {
         ViewThatFits(in: .horizontal) {
-          HStack(alignment: .firstTextBaseline) {
+          HStack(alignment: .firstTextBaseline, spacing: 0) {
             title
             Spacer()
             total
           }
-          VStack(alignment: .leading, spacing: 2) {
+          VStack(alignment: .leading, spacing: Spacing.xxs) {
             title
             total
           }
@@ -130,12 +130,12 @@ private struct MonthSection: View {
   /// One line that swaps in place, so picking a day never moves the grid under the finger.
   @ViewBuilder private var detail: some View {
     if let day = summary.days.first(where: { $0.day == selectedDay }) {
-      HStack(alignment: .firstTextBaseline, spacing: 6) {
+      HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
         Text(StepFormatters.selectedDay.string(from: day.day.date))
           .foregroundStyle(.secondary)
         Text("\(day.steps.stepText) steps")
           .fontWeight(.semibold)
-        Spacer(minLength: 4)
+        Spacer(minLength: Spacing.xs)
         Text(day.compactGoalStatusText)
           .foregroundStyle(day.level.textColor(scheme: scheme))
       }
@@ -153,6 +153,8 @@ private struct MonthSection: View {
 }
 
 private struct DayButton: View {
+  private static let selectionOutset: CGFloat = 3
+
   @Environment(\.colorScheme) private var scheme
 
   let day: DailyActivity
@@ -164,7 +166,7 @@ private struct DayButton: View {
     let palette = FamilyPalette.resolve(scheme)
 
     Button(action: action) {
-      VStack(spacing: 3) {
+      VStack(spacing: Spacing.xs) {
         Text(StepFormatters.dayNumber.string(from: day.day.date))
           .numeral(.callout, weight: isToday || isSelected ? .bold : .regular)
           .foregroundStyle(isToday ? palette.onAccent : Color.primary)
@@ -176,7 +178,8 @@ private struct DayButton: View {
               Circle().fill(Color.accentColor)
             }
             if isSelected {
-              Circle().stroke(Color.accentColor, lineWidth: 1.5).padding(isToday ? -3 : 0)
+              Circle().stroke(Color.accentColor, lineWidth: 1.5).padding(
+                isToday ? -Self.selectionOutset : 0)
             }
           }
         Circle()
@@ -197,9 +200,9 @@ private struct DayButton: View {
 
 private struct MonthSkeleton: View {
   var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      VStack(alignment: .leading, spacing: 4) {
-        HStack {
+    VStack(alignment: .leading, spacing: Spacing.m) {
+      VStack(alignment: .leading, spacing: Spacing.xs) {
+        HStack(spacing: 0) {
           Text("September 0000")
             .font(.headline)
           Spacer()
@@ -217,7 +220,7 @@ private struct MonthSkeleton: View {
         }
 
         ForEach(0..<35, id: \.self) { _ in
-          VStack(spacing: 3) {
+          VStack(spacing: Spacing.xs) {
             Text("00")
               .font(.callout)
               .frame(height: 30)

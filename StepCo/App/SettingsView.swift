@@ -27,12 +27,12 @@ struct SettingsView: View {
 
           Section {
             DisclosureGroup(isExpanded: $isHistoryExpanded) {
-              VStack(spacing: 12) {
+              VStack(spacing: Spacing.m) {
                 ForEach(store.state.displayPeriods()) { period in
                   GoalPeriodRow(period: period)
                 }
               }
-              .padding(.vertical, 6)
+              .padding(.vertical, Spacing.s)
             } label: {
               Label("Target history", systemImage: "clock.arrow.circlepath")
             }
@@ -58,8 +58,8 @@ private struct GoalPeriodRow: View {
   let period: GoalPeriod
 
   var body: some View {
-    HStack(alignment: .firstTextBaseline) {
-      VStack(alignment: .leading, spacing: 2) {
+    HStack(alignment: .firstTextBaseline, spacing: 0) {
+      VStack(alignment: .leading, spacing: Spacing.xxs) {
         Text(title)
           .font(.subheadline)
         Text("\(period.goal.targetSteps.stepText) steps")

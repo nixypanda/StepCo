@@ -36,7 +36,7 @@
             echo "    just generate          — regenerate StepCo.xcodeproj"
             echo "    just dev-frontend-ios  — run the iOS app"
             echo "    just dev-watch         — run the watch app"
-            echo "    just test              — run unit tests and build all targets"
+            echo "    just test              — check design tokens, run unit tests and build all targets"
           '';
         };
       }

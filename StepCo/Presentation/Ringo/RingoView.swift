@@ -85,7 +85,7 @@ struct RingoView: View {
       pose: pose, size: size, figure: figure, level: level, style: style, layers: layers,
       frame: frame, secondLap: secondLap, fraction: fraction
     )
-    .animation(moves ? .linear(duration: 0.25) : nil, value: fraction)
+    .animation(moves ? .linear(duration: Motion.progress) : nil, value: fraction)
   }
 
   private var moves: Bool { animated && !reduceMotion && !isLuminanceReduced }
@@ -675,15 +675,15 @@ extension RingoProp {
 
 private struct RingoPoseGrid: View {
   var body: some View {
-    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 24) {
+    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: Spacing.xxl) {
       ForEach(RingoPose.shared, id: \.self) { pose in
-        VStack {
+        VStack(spacing: Spacing.s) {
           RingoView(pose: pose, size: 110, body: pose == .stuffed ? .fat(1) : .normal)
           Text(verbatim: "\(pose)").font(.caption2)
         }
       }
     }
-    .padding(24)
+    .padding(Spacing.xxl)
   }
 }
 
@@ -696,7 +696,7 @@ private struct RingoPoseGrid: View {
 }
 
 #Preview("Ringo moods") {
-  VStack {
+  VStack(spacing: Spacing.s) {
     ForEach([0.15, 0.42, 0.76, 1.12, 1.72], id: \.self) {
       RingoView(fraction: $0, size: 120)
     }
@@ -705,7 +705,7 @@ private struct RingoPoseGrid: View {
 }
 
 #Preview("Ringo progress") {
-  VStack {
+  VStack(spacing: Spacing.s) {
     ForEach([0.31, 0.62, 0.94, 1.05], id: \.self) {
       RingoView(pose: .idle, size: 120, ring: .progress($0))
     }
@@ -715,7 +715,7 @@ private struct RingoPoseGrid: View {
 }
 
 #Preview("Ringo sizes") {
-  VStack {
+  VStack(spacing: Spacing.s) {
     ForEach([16, 20, 24, 28, 32, 40, 64, 96, 150], id: \.self) {
       RingoView(pose: .idle, size: $0)
     }

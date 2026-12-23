@@ -10,7 +10,7 @@ struct DashboardView: View {
   var body: some View {
     NavigationStack {
       ScrollView {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: Spacing.l) {
           if store.showsActivityPlaceholder {
             TodaySummarySkeleton()
             RecentDaysSkeleton()
@@ -19,7 +19,7 @@ struct DashboardView: View {
               pose: error.ringoPose, title: error.title, message: error.displayMessage,
               action: action(for: error)
             )
-            .padding(.top, 40)
+            .padding(.top, Spacing.xxl)
           } else {
             if let error = store.error {
               RefreshNotice(
@@ -72,7 +72,8 @@ private struct RingoPlate<Content: View>: View {
   @ViewBuilder let content: Content
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: size >= 120 ? 28 : 20, style: .continuous)
+    let radius = size >= 120 ? CornerRadius.plateLarge : CornerRadius.plateSmall
+    let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
 
     content
       .frame(width: size, height: size)
@@ -90,21 +91,21 @@ private struct TodaySummaryCard: View {
   let isCelebrating: Bool
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
+    VStack(alignment: .leading, spacing: Spacing.m) {
       if typeSize.isAccessibilitySize {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Spacing.m) {
           metrics
           plate(ringoSize: 88)
         }
       } else {
-        HStack(spacing: 12) {
+        HStack(spacing: Spacing.m) {
           metrics
             .frame(maxWidth: .infinity, alignment: .leading)
           plate(ringoSize: 120)
         }
       }
 
-      HStack {
+      HStack(spacing: 0) {
         Text(summary.distanceKilometers.kilometerText)
         Spacer()
         if let lastUpdated {
@@ -131,7 +132,7 @@ private struct TodaySummaryCard: View {
   }
 
   private var metrics: some View {
-    VStack(alignment: .leading, spacing: 2) {
+    VStack(alignment: .leading, spacing: Spacing.xxs) {
       Text("Steps")
         .eyebrow()
         .foregroundStyle(.secondary)
@@ -156,9 +157,9 @@ private struct TodaySummarySkeleton: View {
   @Environment(\.colorScheme) private var scheme
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      HStack(spacing: 12) {
-        VStack(alignment: .leading, spacing: 2) {
+    VStack(alignment: .leading, spacing: Spacing.m) {
+      HStack(spacing: Spacing.m) {
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
           Text("Steps")
             .eyebrow()
           HeroNumeral("0,000")
@@ -176,7 +177,7 @@ private struct TodaySummarySkeleton: View {
         }
       }
 
-      HStack {
+      HStack(spacing: 0) {
         Text("0.00 km")
         Spacer()
         Text("0 min ago")
@@ -194,7 +195,10 @@ private enum RecentDaysChart {
   static let height: CGFloat = 160
   static let labelHeight: CGFloat = 18
   static let goalLabelWidth: CGFloat = 26
-  static let spacing: CGFloat = 8
+  static let goalLineHeight: CGFloat = 14
+  static let goalLineCenter = goalLineHeight / 2
+  static let barWidth: CGFloat = 30
+  static let spacing: CGFloat = Spacing.s
 }
 
 private struct RecentDaysSection: View {
@@ -204,14 +208,14 @@ private struct RecentDaysSection: View {
   let today: DailyActivity
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
+    VStack(alignment: .leading, spacing: Spacing.m) {
       ViewThatFits(in: .horizontal) {
-        HStack(alignment: .firstTextBaseline) {
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
           title
           Spacer()
           total
         }
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
           title
           total
         }
@@ -250,7 +254,7 @@ private struct RecentDaysSection: View {
     let plot = RecentDaysChart.height - RecentDaysChart.labelHeight
     let fromTop = 1 - CGFloat(today.goal.targetSteps) / CGFloat(scale)
 
-    return HStack(spacing: 4) {
+    return HStack(spacing: Spacing.xs) {
       Line()
         .stroke(.secondary.opacity(0.55), style: StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
         .frame(height: 1.5)
@@ -258,10 +262,12 @@ private struct RecentDaysSection: View {
         .numeral(.caption2, weight: .regular)
         .foregroundStyle(.secondary)
         .fixedSize()
-        .frame(width: RecentDaysChart.goalLabelWidth - 4, alignment: .leading)
+        .frame(width: RecentDaysChart.goalLabelWidth - Spacing.xs, alignment: .leading)
     }
-    .frame(height: 14)
-    .offset(y: RecentDaysChart.labelHeight + plot * fromTop - 7)
+    .frame(height: RecentDaysChart.goalLineHeight)
+    .offset(
+      y: RecentDaysChart.labelHeight + plot * fromTop - RecentDaysChart.goalLineCenter
+    )
     .accessibilityHidden(true)
   }
 }
@@ -283,8 +289,8 @@ private struct RecentDayBar: View {
   let isToday: Bool
 
   var body: some View {
-    VStack(spacing: 6) {
-      VStack(spacing: 2) {
+    VStack(spacing: Spacing.xs) {
+      VStack(spacing: Spacing.xxs) {
         Spacer(minLength: 0)
         Text(day.steps.compactStepsText)
           .numeral(.caption2, weight: .regular)
@@ -293,10 +299,10 @@ private struct RecentDayBar: View {
           .minimumScaleFactor(0.65)
           // Masks the goal line, which would otherwise strike through the number.
           .background(FamilyPalette.resolve(scheme).card)
-          .frame(height: RecentDaysChart.labelHeight - 2)
-        RoundedRectangle(cornerRadius: 8, style: .continuous)
+          .frame(height: RecentDaysChart.labelHeight - Spacing.xxs)
+        RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous)
           .fill(day.level.color(scheme: scheme))
-          .frame(maxWidth: 30)
+          .frame(maxWidth: RecentDaysChart.barWidth)
           .frame(height: barHeight)
       }
       .frame(height: RecentDaysChart.height)
@@ -322,7 +328,7 @@ private struct RecentDaysSkeleton: View {
   private let ratios: [CGFloat] = [0.55, 0.8, 0.4, 0.95, 0.65, 0.5, 0.75]
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
+    VStack(alignment: .leading, spacing: Spacing.m) {
       // Inner .unredacted() wins over the outer .redacted() from .skeleton().
       Text("Last 7 days")
         .font(.headline)
@@ -330,12 +336,12 @@ private struct RecentDaysSkeleton: View {
 
       HStack(alignment: .bottom, spacing: RecentDaysChart.spacing) {
         ForEach(ratios.indices, id: \.self) { index in
-          VStack(spacing: 6) {
+          VStack(spacing: Spacing.xs) {
             SkeletonBlock(
               height: (RecentDaysChart.height - RecentDaysChart.labelHeight) * ratios[index],
-              cornerRadius: 8
+              cornerRadius: CornerRadius.small
             )
-            .frame(maxWidth: 30)
+            .frame(maxWidth: RecentDaysChart.barWidth)
             .frame(height: RecentDaysChart.height, alignment: .bottom)
 
             Text("M")

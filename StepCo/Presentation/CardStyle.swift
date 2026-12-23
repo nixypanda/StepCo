@@ -1,8 +1,7 @@
 import SwiftUI
 
 enum CardStyle {
-  static let cornerRadius: CGFloat = 16
-  static let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+  static let shape = RoundedRectangle(cornerRadius: CornerRadius.card, style: .continuous)
 }
 
 private struct CardBackground: ViewModifier {

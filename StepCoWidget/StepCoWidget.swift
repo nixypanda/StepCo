@@ -44,7 +44,7 @@ struct StepCoWidgetView: View {
         SmallStepsView(today: entry.snapshot?.today, ringoStyle: ringoStyle)
       }
     }
-    .padding(14)
+    .padding(Spacing.m)
     // StandBy removes the plate and leaves black behind, even in light mode.
     .environment(\.colorScheme, showsPlate ? scheme : .dark)
     .containerBackground(FamilyPalette.resolve(scheme).plate, for: .widget)
@@ -56,6 +56,8 @@ struct StepCoWidgetView: View {
 }
 
 private struct StepsHeadline: View {
+  private static let stepsSize: CGFloat = 34
+
   @Environment(\.colorScheme) private var scheme
 
   let today: DailyActivity?
@@ -64,7 +66,7 @@ private struct StepsHeadline: View {
     VStack(alignment: .leading, spacing: 0) {
       if let today {
         Text(today.steps.stepText)
-          .font(.system(size: 34, weight: .bold, design: .rounded))
+          .font(.system(size: Self.stepsSize, weight: .bold, design: .rounded))
           .monospacedDigit()
         Text(today.compactGoalStatusText)
           .font(.footnote.weight(.semibold))
@@ -120,13 +122,13 @@ private struct MediumStepsView: View {
   let ringoStyle: RingoStyle
 
   var body: some View {
-    HStack(alignment: .bottom, spacing: 12) {
+    HStack(alignment: .bottom, spacing: Spacing.m) {
       VStack(alignment: .leading, spacing: 0) {
         StepsHeadline(today: snapshot?.today)
         FittedRingo(
           fraction: snapshot?.today.goalFraction ?? 0, style: ringoStyle, alignment: .bottomLeading
         )
-        .padding(.leading, 8)
+        .padding(.leading, Spacing.s)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -139,6 +141,9 @@ private struct MediumStepsView: View {
 }
 
 private struct WeekBars: View {
+  /// The spec's 8 would turn these narrow bars into capsules.
+  private static let barRadius: CGFloat = 4
+
   @Environment(\.colorScheme) private var scheme
 
   let days: [DailyActivity]
@@ -147,11 +152,11 @@ private struct WeekBars: View {
   var body: some View {
     let maximum = max(days.map(\.steps).max() ?? 0, 1)
 
-    HStack(alignment: .bottom, spacing: 2) {
+    HStack(alignment: .bottom, spacing: Spacing.xxs) {
       ForEach(days) { day in
-        VStack(spacing: 4) {
+        VStack(spacing: Spacing.xs) {
           GeometryReader { proxy in
-            RoundedRectangle(cornerRadius: 4, style: .continuous)
+            RoundedRectangle(cornerRadius: Self.barRadius, style: .continuous)
               .fill(day.level.color(scheme: scheme))
               .frame(
                 width: 14,
@@ -166,7 +171,7 @@ private struct WeekBars: View {
         .frame(maxWidth: .infinity)
       }
     }
-    .padding(.top, 10)
+    .padding(.top, Spacing.m)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(
       "Last \(days.count) days, \(days.reduce(0) { $0 + $1.steps }.stepText) steps, "

@@ -10,7 +10,7 @@ struct WatchDashboardView: View {
   var body: some View {
     Group {
       if store.steps.showsActivityPlaceholder {
-        VStack(spacing: 8) {
+        VStack(spacing: Spacing.s) {
           RingoView(pose: .loading, size: 72)
           Text("Loading steps…")
             .font(.footnote)
@@ -54,23 +54,23 @@ private struct WatchStepsView: View {
   }
 
   private var content: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      VStack(alignment: .leading, spacing: 8) {
+    VStack(alignment: .leading, spacing: Spacing.s) {
+      VStack(alignment: .leading, spacing: Spacing.s) {
         Text("Steps")
           .eyebrow()
           .foregroundStyle(levelText)
 
         // Small watches and large text can't fit a five-digit count beside a full-size Ringo.
         ViewThatFits(in: .horizontal) {
-          HStack(spacing: 12) {
+          HStack(spacing: Spacing.m) {
             ringo(size: 70)
             numbers(.title)
           }
-          HStack(spacing: 8) {
+          HStack(spacing: Spacing.s) {
             ringo(size: 56)
             numbers(.title3)
           }
-          VStack(alignment: .leading, spacing: 4) {
+          VStack(alignment: .leading, spacing: Spacing.xs) {
             numbers(.title2).minimumScaleFactor(0.6)
             ringo(size: 56)
           }
@@ -92,7 +92,7 @@ private struct WatchStepsView: View {
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(.horizontal, 10)
+    .padding(.horizontal, Spacing.s)
   }
 
   private var levelText: Color { summary.level.textColor(scheme: .dark) }
@@ -120,9 +120,9 @@ private struct WatchErrorView: View {
 
   var body: some View {
     ScrollView {
-      VStack(spacing: 6) {
+      VStack(spacing: Spacing.xs) {
         RingoView(pose: error.ringoPose, size: 72)
-          .padding(.top, 8)
+          .padding(.top, Spacing.s)
         Text(error.title)
           .font(.headline)
         Text(message)
@@ -130,7 +130,7 @@ private struct WatchErrorView: View {
           .foregroundStyle(.secondary)
         if error != .healthDataUnavailable {
           Button("Try again", action: retry)
-            .padding(.top, 4)
+            .padding(.top, Spacing.xs)
         }
       }
       .multilineTextAlignment(.center)

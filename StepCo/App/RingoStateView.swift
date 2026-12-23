@@ -31,9 +31,9 @@ struct RingoStateView: View {
   let action: RingoStateAction?
 
   var body: some View {
-    VStack(spacing: 12) {
+    VStack(spacing: Spacing.m) {
       RingoView(pose: pose, size: 132)
-        .padding(.bottom, 12)
+        .padding(.bottom, Spacing.m)
       Text(title)
         .font(.title3.weight(.semibold))
       Text(message)
@@ -46,11 +46,11 @@ struct RingoStateView: View {
         }
         .buttonStyle(.borderedProminent)
         .controlSize(.large)
-        .padding(.top, 8)
+        .padding(.top, Spacing.s)
       }
     }
     .multilineTextAlignment(.center)
-    .padding(24)
+    .padding(Spacing.xxl)
     .frame(maxWidth: .infinity)
     .accessibilityElement(children: .contain)
   }
@@ -67,7 +67,7 @@ struct RefreshNotice: View {
   var body: some View {
     let palette = FamilyPalette.resolve(scheme)
 
-    VStack(alignment: .leading, spacing: 4) {
+    VStack(alignment: .leading, spacing: Spacing.xs) {
       Text(title)
         .font(.subheadline.weight(.semibold))
       Text(message)
@@ -80,9 +80,11 @@ struct RefreshNotice: View {
     }
     .foregroundStyle(palette.warningFg)
     .tint(palette.warningFg)
-    .padding(12)
+    .padding(Spacing.m)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(palette.warningBg, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    .background(
+      palette.warningBg,
+      in: RoundedRectangle(cornerRadius: CornerRadius.control, style: .continuous))
   }
 }
 
