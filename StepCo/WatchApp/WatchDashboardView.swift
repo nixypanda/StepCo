@@ -119,23 +119,33 @@ private struct WatchErrorView: View {
   let retry: () -> Void
 
   var body: some View {
-    ScrollView {
-      VStack(spacing: Spacing.xs) {
-        RingoView(pose: error.ringoPose, size: 72)
-          .padding(.top, Spacing.s)
-        Text(error.title)
-          .font(.headline)
-        Text(message)
-          .font(.footnote)
-          .foregroundStyle(.secondary)
-        if error != .healthDataUnavailable {
-          Button("Try again", action: retry)
-            .padding(.top, Spacing.xs)
-        }
-      }
-      .multilineTextAlignment(.center)
-      .frame(maxWidth: .infinity)
+    // The button matters more than Ringo, so small watches shrink or drop him to keep it in view.
+    ViewThatFits(in: .vertical) {
+      content(ringoSize: 72)
+      content(ringoSize: 56)
+      content(ringoSize: 36)
+      content(ringoSize: nil)
+      ScrollView { content(ringoSize: nil) }
     }
+  }
+
+  private func content(ringoSize: CGFloat?) -> some View {
+    VStack(spacing: Spacing.xs) {
+      if let ringoSize {
+        RingoView(pose: error.ringoPose, size: ringoSize)
+      }
+      Text(error.title)
+        .font(.headline)
+      Text(message)
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+      if error != .healthDataUnavailable {
+        Button("Try again", action: retry)
+          .padding(.top, Spacing.xs)
+      }
+    }
+    .multilineTextAlignment(.center)
+    .frame(maxWidth: .infinity)
   }
 
   private var message: String {
