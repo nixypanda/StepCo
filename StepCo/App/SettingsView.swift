@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SettingsView: View {
   @Environment(\.colorScheme) private var scheme
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   let store: StoreOf<SettingsFeature>
 
@@ -15,13 +16,26 @@ struct SettingsView: View {
     )
   }
 
+  private var targetStepper: some View {
+    Stepper(value: targetSteps, in: StepGoal.validRange, step: 500) {
+      LabeledContent("Target steps", value: targetSteps.wrappedValue.stepText)
+    }
+  }
+
   var body: some View {
     NavigationStack {
       Form {
         Group {
           Section {
-            Stepper(value: targetSteps, in: StepGoal.validRange, step: 500) {
-              LabeledContent("Target steps", value: "\(targetSteps.wrappedValue.stepText)")
+            if dynamicTypeSize.isAccessibilitySize {
+              VStack(alignment: .leading, spacing: Spacing.s) {
+                Text("Target steps")
+                Text(targetSteps.wrappedValue.stepText)
+                  .foregroundStyle(.secondary)
+                targetStepper.labelsHidden()
+              }
+            } else {
+              targetStepper
             }
           }
 
