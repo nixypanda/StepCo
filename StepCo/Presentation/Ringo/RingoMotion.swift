@@ -76,7 +76,7 @@ enum RingoMotion {
     }
 
     switch pose {
-    case .idle:
+    case .idle, .empty:
       breathe(&frame, time)
 
     case .loading:
@@ -122,6 +122,8 @@ enum RingoMotion {
     case .forbidden:
       breathe(&frame, time)
       frame.rightHandOffset = .zero
+      frame.lockRotation = loop(
+        time, 3, [(0, 0), (0.8, 0), (0.84, -10), (0.88, 9), (0.92, -6), (1, 0)])
 
     case .rateLimited:
       frame.bodyScale = CGSize(width: wave(time, 0.5, 1, 1.04), height: wave(time, 0.5, 1, 0.95))
@@ -131,11 +133,6 @@ enum RingoMotion {
       frame.ringRotation = 360 * phase(time, 6)
       frame.rightHandOffset = .zero
       frame.rightHandRotation = wave(time, 0.7, -14, 10)
-
-    case .empty:
-      breathe(&frame, time)
-      frame.lockRotation = loop(
-        time, 3, [(0, 0), (0.8, 0), (0.84, -10), (0.88, 9), (0.92, -6), (1, 0)])
 
     case .celebrate:
       let hop = min(time, celebrationDuration)
@@ -157,9 +154,6 @@ enum RingoMotion {
         piece.opacity *= 1 - settled
         return piece
       }
-
-    case .stuffed:
-      break
 
     case .mood(let mood):
       animate(mood, &frame, time)
@@ -245,7 +239,7 @@ extension RingoMood {
   /// The still stance, which the walking and running loops swing around.
   fileprivate var stance: (lean: Double, offsetY: Double, leftLeg: Double, rightLeg: Double) {
     switch self {
-    case .lazy: (-10, 0, 0, 0)
+    case .lazy: (0, 0, 0, 0)
     case .somewhatActive: (0, 0, 10, -10)
     case .active: (4, 0, 24, -24)
     case .goingStrong: (8, -5, 46, -40)

@@ -1,15 +1,15 @@
 import CoreGraphics
 
-/// The 13 poses shared by CalCo, StepCo and StretchCo (ringo-spec §3), with StepCo's values,
+/// The 12 poses shared by CalCo, StepCo and StretchCo (ringo-spec §3), with StepCo's values,
 /// plus StepCo's own step-progress moods.
 enum RingoPose: Hashable, Sendable {
   case idle, loading, notFound, unreachable, offline, serverError, signedOut
-  case forbidden, rateLimited, maintenance, empty, celebrate, stuffed
+  case forbidden, rateLimited, maintenance, empty, celebrate
   case mood(RingoMood)
 
   static let shared: [RingoPose] = [
     .idle, .loading, .notFound, .unreachable, .offline, .serverError, .signedOut, .forbidden,
-    .rateLimited, .maintenance, .empty, .celebrate, .stuffed,
+    .rateLimited, .maintenance, .empty, .celebrate,
   ]
 }
 
@@ -34,11 +34,6 @@ enum RingoRing: Equatable, Sendable {
   case progress(Double)
 }
 
-enum RingoBody: Equatable, Sendable {
-  case normal
-  case fat(Double)
-}
-
 enum RingoEyes: Sendable { case open, closed, happy, x, squeeze, up, sunglasses }
 enum RingoMouth: Sendable { case smile, big, chew, o, wobbly, flat }
 enum RingoRingMode: Sendable { case progress, full, broken, dim }
@@ -55,9 +50,8 @@ extension RingoPose {
     case .loading, .celebrate: .happy
     case .offline, .empty: .up
     case .serverError: .x
-    case .signedOut, .stuffed: .closed
+    case .signedOut, .mood(.lazy): .closed
     case .rateLimited: .squeeze
-    case .mood(.lazy): .closed
     case .mood(.somewhatActive), .mood(.active): .open
     case .mood(.goingStrong): .happy
     case .mood(.overboard): .sunglasses
@@ -68,10 +62,10 @@ extension RingoPose {
     switch self {
     case .idle, .maintenance, .empty: .smile
     case .loading, .celebrate: .big
-    case .notFound, .unreachable, .offline, .stuffed: .wobbly
-    case .serverError, .signedOut, .rateLimited: .o
+    case .notFound, .unreachable, .offline: .wobbly
+    case .serverError, .signedOut, .rateLimited, .mood(.lazy): .o
     case .forbidden: .flat
-    case .mood(.lazy), .mood(.somewhatActive): .smile
+    case .mood(.somewhatActive): .smile
     case .mood(.active), .mood(.goingStrong), .mood(.overboard): .big
     }
   }
@@ -102,8 +96,7 @@ extension RingoPose {
     case .maintenance: at(24, 132, 176, 126)
     case .empty: at(24, 132, 176, 118)
     case .celebrate: at(34, 50, 166, 50)
-    case .stuffed: at(40, 150, 160, 150)
-    case .mood(.lazy): at(60, 146, 146, 146)
+    case .mood(.lazy): at(80, 148, 120, 148)
     case .mood(.somewhatActive): at(24, 128, 176, 136)
     case .mood(.active): at(26, 142, 174, 112)
     case .mood(.goingStrong): at(30, 150, 172, 92)
@@ -124,10 +117,10 @@ extension RingoPose {
     switch self {
     case .notFound: [.question]
     case .offline: [.cloud]
-    case .serverError, .rateLimited, .stuffed: [.sweat]
+    case .serverError, .rateLimited: [.sweat]
     case .signedOut: [.zzz]
     case .maintenance: [.hat]
-    case .empty: [.lock]
+    case .forbidden: [.lock]
     case .celebrate: [.confetti, .sparkles]
     case .mood(.lazy): [.beanbag, .zzz]
     case .mood(.active): [.speedLines]
@@ -137,7 +130,6 @@ extension RingoPose {
     }
   }
 
-  var isFallen: Bool { self == .stuffed }
   var isSeated: Bool { self == .mood(.lazy) }
 }
 
@@ -148,12 +140,6 @@ enum RingoGeometry {
   static let ringWidth: CGFloat = 12
   static let ringOuterDiameter = 2 * ringRadius + ringWidth
   static let faceRadius: CGFloat = 46
-
-  static func bodyScale(_ body: RingoBody) -> CGSize {
-    guard case .fat(let amount) = body else { return CGSize(width: 1, height: 1) }
-    let x = min(max(amount, 0), 1)
-    return CGSize(width: 1 + 0.45 * x, height: 1 - 0.06 * x)
-  }
 }
 
 struct RingoLayout: Equatable, Sendable {

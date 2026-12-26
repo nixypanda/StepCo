@@ -148,7 +148,7 @@ extension StepTrackingError {
   var ringoPose: RingoPose {
     switch self {
     case .healthDataUnavailable: .unreachable
-    case .authorizationDenied: .empty
+    case .authorizationDenied: .forbidden
     case .unknown: .serverError
     }
   }

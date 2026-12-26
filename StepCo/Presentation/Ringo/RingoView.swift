@@ -25,7 +25,6 @@ struct RingoView: View {
   let pose: RingoPose
   let size: CGFloat
   let ring: RingoRing
-  let figure: RingoBody
   let animated: Bool
   let style: RingoStyle
   let layers: RingoLayers
@@ -34,7 +33,6 @@ struct RingoView: View {
     pose: RingoPose,
     size: CGFloat,
     ring: RingoRing = .decorative,
-    body: RingoBody = .normal,
     animated: Bool = true,
     style: RingoStyle = .fullColor,
     layers: RingoLayers = .all
@@ -42,7 +40,6 @@ struct RingoView: View {
     self.pose = pose
     self.size = size
     self.ring = ring
-    self.figure = body
     self.animated = animated
     self.style = style
     self.layers = layers
@@ -82,7 +79,7 @@ struct RingoView: View {
   private func drawing(_ frame: RingoFrame) -> some View {
     let fraction = arcFraction
     return RingoDrawing(
-      pose: pose, size: size, figure: figure, level: level, style: style, layers: layers,
+      pose: pose, size: size, level: level, style: style, layers: layers,
       frame: frame, secondLap: secondLap, fraction: fraction
     )
     .animation(moves ? .linear(duration: Motion.progress) : nil, value: fraction)
@@ -96,9 +93,9 @@ struct RingoView: View {
     return min(max(value, 0), 1)
   }
 
-  /// Overboard draws the steps past 100% as a darker second lap, never quite closing it.
-  private var secondLap: Double {
-    guard pose == .mood(.overboard), case .progress(let value) = ring else { return 0 }
+  /// Steps past 100% are a darker second lap, never quite closing it.
+  var secondLap: Double {
+    guard case .progress(let value) = ring else { return 0 }
     return min(max(value - 1, 0), 0.97)
   }
 
@@ -132,7 +129,6 @@ private struct RingoDrawing: View, Animatable {
 
   let pose: RingoPose
   let size: CGFloat
-  let figure: RingoBody
   let level: GoalLevel?
   let style: RingoStyle
   let layers: RingoLayers
@@ -183,12 +179,7 @@ private struct RingoDrawing: View, Animatable {
       drawSpeedLines(context)
     }
 
-    let center = RingoGeometry.ringCenter
     context.layer {
-      if pose.isFallen {
-        $0.translateBy(x: 0, y: 22)
-        $0.rotate(90, about: center)
-      }
       // A bare face in a complication is a gauge, so its arc must start at 12 o'clock.
       guard layers.contains(.limbs) else { return }
       $0.translateBy(x: 0, y: frame.figureOffsetY + (pose.isSeated ? 14 : 0))
@@ -212,15 +203,13 @@ private struct RingoDrawing: View, Animatable {
       }
 
       context.layer {
-        let fat = RingoGeometry.bodyScale(figure)
-        if pose.isFallen {
-          $0.scale(CGSize(width: fat.height, height: fat.width), about: center)
-        } else {
-          $0.scale(fat, about: CGPoint(x: 100, y: 132))
-        }
         $0.scale(frame.bodyScale, about: CGPoint(x: 100, y: 176))
       } draw: {
         drawBody($0)
+      }
+      if layers.contains(.limbs), layout.showsLegs, pose.isSeated {
+        drawSole(context, x: 46, tilt: -16)
+        drawSole(context, x: 154, tilt: 16)
       }
     }
 
@@ -269,10 +258,6 @@ private struct RingoDrawing: View, Animatable {
     guard layers.contains(.limbs) else { return }
     if pose.overlays.contains(.hat) {
       drawHat(context)
-    }
-    if pose.isSeated, layout.showsLegs {
-      drawLeg(context, x: 96, direction: -1, rotation: -62)
-      drawLeg(context, x: 112, direction: 1, rotation: -54)
     }
     if layout.showsHands {
       drawHand(
@@ -458,6 +443,20 @@ private struct RingoDrawing: View, Animatable {
     }
   }
 
+  /// Seated, he faces the viewer, so only the bottoms of his sneakers show.
+  private func drawSole(_ context: GraphicsContext, x: CGFloat, tilt: Double) {
+    context.layer {
+      $0.translateBy(x: x, y: 158)
+      $0.rotate(by: .degrees(tilt))
+    } draw: { context in
+      let sole = RingoParts.ellipse(0, 0, 12.5, 15.5)
+      context.fill(sole, with: .color(.white))
+      guard !mono else { return }
+      context.stroke(sole, with: .color(RingoPalette.sneakerOutline), lineWidth: 1.5)
+      context.fill(RingoParts.ellipse(0, 2, 7, 9), with: .color(limb))
+    }
+  }
+
   private func drawHand(
     _ context: GraphicsContext, at origin: CGPoint, mirrored: Bool, prop: RingoProp?,
     offset: CGSize, rotation: Double
@@ -587,11 +586,13 @@ private struct RingoDrawing: View, Animatable {
       }
 
     case .zzz:
+      let drift =
+        pose == .mood(.lazy) ? CGSize(width: 26, height: -46) : CGSize(width: 14, height: -30)
       for (glyph, z) in zip([("z", 16.0), ("z", 20), ("Z", 25)], frame.zs) {
         let scale = 0.6 + 0.55 * z.progress
         context.layer {
           $0.opacity = z.opacity
-          $0.translateBy(x: 14 * z.progress, y: -30 * z.progress)
+          $0.translateBy(x: drift.width * z.progress, y: drift.height * z.progress)
           $0.scale(CGSize(width: scale, height: scale), about: CGPoint(x: 148, y: 52))
         } draw: {
           drawGlyph(
@@ -678,7 +679,7 @@ private struct RingoPoseGrid: View {
     LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: Spacing.xxl) {
       ForEach(RingoPose.shared, id: \.self) { pose in
         VStack(spacing: Spacing.s) {
-          RingoView(pose: pose, size: 110, body: pose == .stuffed ? .fat(1) : .normal)
+          RingoView(pose: pose, size: 110)
           Text(verbatim: "\(pose)").font(.caption2)
         }
       }

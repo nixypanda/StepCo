@@ -114,11 +114,11 @@ HealthKit usage strings also live in `project.yml`.
 
 - Visual design follows the Co family docs in the sibling `../co-design/` repo (`design-spec.md`, `ringo-spec.md`). From a worktree use `/Users/nixypanda/Documents/wellbeing/co-design`; it is not on GitHub, so if it is missing, stop and ask. The points below are StepCo's own decisions and win where they differ.
 - Progress is shown by Ringo, whose ring is the progress bar (`RingoView(fraction:size:)`). There is no separate bar or percentage. Show one Ringo per screen.
-- Ringo's mood comes from the uncapped goal fraction (`RingoMood`): `< 25%` lazy, `< 60%` somewhat active, `< 100%` active, `< 150%` going strong, otherwise overboard. Going overboard is still praise.
+- Ringo's mood comes from the uncapped goal fraction (`RingoMood`): `< 25%` lazy (the family nap, on his beanbag), `< 60%` somewhat active, `< 100%` active, `< 150%` going strong, otherwise overboard. Going overboard is still praise. Every step past 100% shows as a darker second lap.
 - Use `cardBackground()` (16pt corners) on `familyBackground()`; colors come from `FamilyPalette`, `GoalLevel` and `RingoPalette`, never literals in views or system red/orange/green. They are code constants because the widget targets have no asset catalog.
 - Calendar days are plain numbers with a 6pt level-colored dot. Tapping a day shows its steps in the line under the month title; month cards keep a faint level tint via `cardBackground(tint:)`.
 - Ringo's plate and the iOS widgets follow the system appearance (dark plate `#232A26`, same as CalCo). His face stays a light disc; the "zzz", plug and cable get lighter in dark mode.
-- iOS widgets lead with the number. Small shows Ringo; medium adds the last 7 days. The circular watch complication is Ringo's face and ring only; the inline one is text. When the system removes a widget's background (StandBy), it uses the dark palette even in light mode.
+- iOS widgets lead with the number. Small shows Ringo; medium adds the last 7 days. With no snapshot he has the `signedOut` face, not the nap. The circular watch complication is Ringo's face and ring only; the inline one is text. When the system removes a widget's background (StandBy), it uses the dark palette even in light mode.
 - Reaching the goal celebrates once per day, when Today is visible. The day is recorded through `\.celebration` only after the animation has played.
 - Errors use a full Ringo state only when nothing has loaded; after that a failed refresh shows a small notice and keeps the steps. Failing to load older months is separate (`historyError`) and shows only in Calendar.
 - `.becameActive` refreshes when the app is reopened on a new day or after an error.

@@ -81,25 +81,23 @@ enum RingoParts {
   }
 
   static let beanbag = Path { path in
-    path.move(to: CGPoint(x: 8, y: 184))
-    path.addQuadCurve(to: CGPoint(x: 22, y: 96), control: CGPoint(x: -4, y: 120))
-    path.addQuadCurve(to: CGPoint(x: 66, y: 104), control: CGPoint(x: 44, y: 78))
-    path.addQuadCurve(to: CGPoint(x: 168, y: 160), control: CGPoint(x: 120, y: 140))
-    path.addQuadCurve(to: CGPoint(x: 178, y: 186), control: CGPoint(x: 188, y: 172))
-    path.addQuadCurve(to: CGPoint(x: 164, y: 191), control: CGPoint(x: 174, y: 191))
-    path.addLine(to: CGPoint(x: 18, y: 191))
-    path.addQuadCurve(to: CGPoint(x: 8, y: 184), control: CGPoint(x: 9, y: 191))
+    path.move(to: CGPoint(x: 8, y: 180))
+    path.addQuadCurve(to: CGPoint(x: 30, y: 92), control: CGPoint(x: -4, y: 118))
+    path.addQuadCurve(to: CGPoint(x: 100, y: 70), control: CGPoint(x: 56, y: 70))
+    path.addQuadCurve(to: CGPoint(x: 170, y: 92), control: CGPoint(x: 144, y: 70))
+    path.addQuadCurve(to: CGPoint(x: 192, y: 180), control: CGPoint(x: 204, y: 118))
+    path.addQuadCurve(to: CGPoint(x: 176, y: 191), control: CGPoint(x: 190, y: 191))
+    path.addLine(to: CGPoint(x: 24, y: 191))
+    path.addQuadCurve(to: CGPoint(x: 8, y: 180), control: CGPoint(x: 10, y: 191))
     path.closeSubpath()
   }
 
   static let beanbagShade = Path { path in
-    path.move(to: CGPoint(x: 8, y: 184))
-    path.addQuadCurve(to: CGPoint(x: 14, y: 126), control: CGPoint(x: 4, y: 150))
-    path.addQuadCurve(to: CGPoint(x: 96, y: 178), control: CGPoint(x: 30, y: 172))
-    path.addQuadCurve(to: CGPoint(x: 180, y: 172), control: CGPoint(x: 150, y: 182))
-    path.addQuadCurve(to: CGPoint(x: 164, y: 191), control: CGPoint(x: 184, y: 191))
-    path.addLine(to: CGPoint(x: 18, y: 191))
-    path.addQuadCurve(to: CGPoint(x: 8, y: 184), control: CGPoint(x: 9, y: 191))
+    path.move(to: CGPoint(x: 6, y: 168))
+    path.addQuadCurve(to: CGPoint(x: 194, y: 168), control: CGPoint(x: 100, y: 196))
+    path.addQuadCurve(to: CGPoint(x: 176, y: 191), control: CGPoint(x: 194, y: 191))
+    path.addLine(to: CGPoint(x: 24, y: 191))
+    path.addQuadCurve(to: CGPoint(x: 6, y: 168), control: CGPoint(x: 6, y: 191))
     path.closeSubpath()
   }
 

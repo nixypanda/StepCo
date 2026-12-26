@@ -68,12 +68,9 @@ struct RingoMotionTests {
     #expect(RingoView.layout(for: size) == RingoLayout(showsHands: hands, showsLegs: legs))
   }
 
-  @Test func fatWidensTheBodyAndStuffedFallsOver() {
-    let scale = RingoGeometry.bodyScale(.fat(0.5))
-    #expect(abs(scale.width - 1.225) < 1e-9)
-    #expect(abs(scale.height - 0.97) < 1e-9)
-    #expect(RingoGeometry.bodyScale(.normal) == CGSize(width: 1, height: 1))
-    #expect(RingoPose.shared.filter(\.isFallen) == [.stuffed])
+  @Test(arguments: [(0.6, 0.0), (1, 0), (1.12, 0.12), (1.6, 0.6), (3, 0.97)])
+  func secondLapStartsAtTheGoal(fraction: Double, lap: Double) {
+    #expect(abs(RingoView(fraction: fraction, size: 100).secondLap - lap) < 1e-9)
   }
 
   @Test(arguments: [

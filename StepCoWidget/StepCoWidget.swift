@@ -44,7 +44,6 @@ struct StepCoWidgetView: View {
         SmallStepsView(today: entry.snapshot?.today, ringoStyle: ringoStyle)
       }
     }
-    .padding(Spacing.m)
     // StandBy removes the plate and leaves black behind, even in light mode.
     .environment(\.colorScheme, showsPlate ? scheme : .dark)
     .containerBackground(FamilyPalette.resolve(scheme).plate, for: .widget)
@@ -88,31 +87,54 @@ private struct StepsHeadline: View {
   }
 }
 
-/// Takes the height left under the headline, so small widgets shrink Ringo and not the number.
+/// Without a snapshot there is no progress to show, so he isn't napping, only not set up yet.
+private struct StepsRingo: View {
+  let today: DailyActivity?
+  let size: CGFloat
+  let style: RingoStyle
+
+  var body: some View {
+    if let today {
+      RingoView(fraction: today.goalFraction, size: size, animated: false, style: style)
+    } else {
+      RingoView(pose: .signedOut, size: size, animated: false, style: style)
+    }
+  }
+}
+
+/// Takes the height left under the headline, so medium widgets shrink Ringo and not the number.
 private struct FittedRingo: View {
-  let fraction: Double
+  let today: DailyActivity?
   let style: RingoStyle
   let alignment: Alignment
 
   var body: some View {
     GeometryReader { proxy in
-      RingoView(
-        fraction: fraction, size: min(proxy.size.height, 78), animated: false, style: style
-      )
-      .frame(width: proxy.size.width, height: proxy.size.height, alignment: alignment)
+      StepsRingo(today: today, size: min(proxy.size.height, 78), style: style)
+        .frame(width: proxy.size.width, height: proxy.size.height, alignment: alignment)
     }
   }
 }
 
+/// Ringo's canvas is empty at the top corners, so it may slide under the headline.
 private struct SmallStepsView: View {
+  private static let ringoShare: CGFloat = 100 / 170
+  private static let emptyRingoShare: CGFloat = 92 / 170
+
   let today: DailyActivity?
   let ringoStyle: RingoStyle
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      StepsHeadline(today: today)
-      FittedRingo(
-        fraction: today?.goalFraction ?? 0, style: ringoStyle, alignment: .bottomTrailing)
+    GeometryReader { proxy in
+      let side = min(proxy.size.width, proxy.size.height)
+      let share = today == nil ? Self.emptyRingoShare : Self.ringoShare
+      ZStack(alignment: .topLeading) {
+        StepsRingo(today: today, size: side * share, style: ringoStyle)
+          .padding(Spacing.s)
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+        StepsHeadline(today: today)
+          .padding(Spacing.m)
+      }
     }
   }
 }
@@ -125,10 +147,8 @@ private struct MediumStepsView: View {
     HStack(alignment: .bottom, spacing: Spacing.m) {
       VStack(alignment: .leading, spacing: 0) {
         StepsHeadline(today: snapshot?.today)
-        FittedRingo(
-          fraction: snapshot?.today.goalFraction ?? 0, style: ringoStyle, alignment: .bottomLeading
-        )
-        .padding(.leading, Spacing.s)
+        FittedRingo(today: snapshot?.today, style: ringoStyle, alignment: .bottomLeading)
+          .padding(.leading, Spacing.s)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -137,6 +157,7 @@ private struct MediumStepsView: View {
           .frame(width: 150)
       }
     }
+    .padding(Spacing.m)
   }
 }
 

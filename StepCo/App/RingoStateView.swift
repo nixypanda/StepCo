@@ -32,7 +32,7 @@ struct RingoStateView: View {
 
   var body: some View {
     VStack(spacing: Spacing.m) {
-      RingoView(pose: pose, size: 132)
+      RingoView(pose: pose, size: 120)
         .padding(.bottom, Spacing.m)
       Text(title)
         .font(.title3.weight(.semibold))

@@ -101,7 +101,7 @@ struct PresentationFormattersTests {
   }
 
   @Test(arguments: [
-    (StepTrackingError.authorizationDenied, "Steps need permission", RingoPose.empty),
+    (StepTrackingError.authorizationDenied, "Steps need permission", RingoPose.forbidden),
     (.healthDataUnavailable, "Health data unavailable", .unreachable),
     (.unknown("boom"), "Couldn't load steps", .serverError),
   ])
