@@ -2,6 +2,14 @@
 
 Simple step tracking for iPhone and Apple Watch.
 
+## Showcase
+
+The iPhone screenshots follow your light or dark theme and show demo data.
+
+| Today | Calendar | Settings | Apple Watch |
+| :---: | :---: | :---: | :---: |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/dark/iphone-today.png"><img alt="StepCo on iPhone: today's steps and the last 7 days" src="docs/images/readme/light/iphone-today.png" width="220"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/dark/iphone-calendar.png"><img alt="StepCo on iPhone: the calendar of days that reached the goal" src="docs/images/readme/light/iphone-calendar.png" width="220"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/dark/iphone-settings.png"><img alt="StepCo on iPhone: the step target" src="docs/images/readme/light/iphone-settings.png" width="220"></picture> | <img alt="StepCo on Apple Watch: today's steps" src="docs/images/readme/dark/watch-today.png" width="200"> |
+
 ## What is here
 
 - iOS app with Today, Calendar, and Settings.
@@ -27,6 +35,15 @@ under another Apple account, change `DEVELOPMENT_TEAM` and the bundle ids there.
 
 The iOS recipes use the `iPhone 13 mini` simulator; the watch recipes use
 `Apple Watch Series 11 (46mm)`.
+
+## README screenshots
+
+```sh
+just screenshots
+```
+
+This builds both apps and retakes `docs/images/readme/` on temporary simulators,
+in light and dark mode.
 
 ## Signed IPA
 

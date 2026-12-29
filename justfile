@@ -119,6 +119,12 @@ open-simulator:
         open -a Simulator
     fi
 
+# Retake the README's iPhone and Apple Watch screenshots on temporary simulators.
+screenshots: build-frontend-ios build-watch
+    python3 scripts/capture_readme_screenshots.py \
+      --ios-app "{{ios_derived_data}}/Build/Products/Debug-iphonesimulator/StepCo.app" \
+      --watch-app "{{watch_derived_data}}/Build/Products/Debug-watchsimulator/StepCoWatch.app"
+
 # --- Watch ---
 
 # Build, install, and launch the watch app.

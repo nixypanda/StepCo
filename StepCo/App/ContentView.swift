@@ -1,27 +1,44 @@
 import ComposableArchitecture
 import SwiftUI
 
+private enum AppTab: String {
+  case today, calendar, settings
+
+  /// `just screenshots` can't tap, so in the simulator it picks the tab at launch.
+  static var initial: AppTab {
+    #if targetEnvironment(simulator)
+      ProcessInfo.processInfo.environment["STEPCO_TAB"].flatMap(AppTab.init) ?? .today
+    #else
+      .today
+    #endif
+  }
+}
+
 struct ContentView: View {
   @Environment(\.scenePhase) private var scenePhase
 
   let store: StoreOf<AppFeature>
+  @State private var selectedTab = AppTab.initial
 
   var body: some View {
-    TabView {
+    TabView(selection: $selectedTab) {
       DashboardView(store: store.scope(state: \.steps, action: \.steps))
         .tabItem {
           Label("Today", systemImage: "figure.walk")
         }
+        .tag(AppTab.today)
 
       CalendarView(store: store.scope(state: \.steps, action: \.steps))
         .tabItem {
           Label("Calendar", systemImage: "calendar")
         }
+        .tag(AppTab.calendar)
 
       SettingsView(store: store.scope(state: \.settings, action: \.settings))
         .tabItem {
           Label("Settings", systemImage: "gearshape")
         }
+        .tag(AppTab.settings)
     }
     .task {
       store.send(.task)
