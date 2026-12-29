@@ -28,6 +28,7 @@ struct RingoView: View {
   let animated: Bool
   let style: RingoStyle
   let layers: RingoLayers
+  private let track: Color?
 
   init(
     pose: RingoPose,
@@ -35,7 +36,8 @@ struct RingoView: View {
     ring: RingoRing = .decorative,
     animated: Bool = true,
     style: RingoStyle = .fullColor,
-    layers: RingoLayers = .all
+    layers: RingoLayers = .all,
+    track: Color? = nil
   ) {
     self.pose = pose
     self.size = size
@@ -43,6 +45,7 @@ struct RingoView: View {
     self.animated = animated
     self.style = style
     self.layers = layers
+    self.track = track
   }
 
   /// Today's steps as a mood and a ring; `fraction` may exceed 1.
@@ -52,11 +55,13 @@ struct RingoView: View {
     celebrating: Bool = false,
     animated: Bool = true,
     style: RingoStyle = .fullColor,
-    layers: RingoLayers = .all
+    layers: RingoLayers = .all,
+    track: Color? = nil
   ) {
     self.init(
       pose: celebrating ? .celebrate : .mood(RingoMood(fraction: fraction)), size: size,
-      ring: .progress(fraction), animated: animated, style: style, layers: layers)
+      ring: .progress(fraction), animated: animated, style: style, layers: layers,
+      track: track)
   }
 
   static func layout(for size: CGFloat) -> RingoLayout {
@@ -79,7 +84,7 @@ struct RingoView: View {
   private func drawing(_ frame: RingoFrame) -> some View {
     let fraction = arcFraction
     return RingoDrawing(
-      pose: pose, size: size, level: level, style: style, layers: layers,
+      pose: pose, size: size, level: level, style: style, layers: layers, track: track,
       frame: frame, secondLap: secondLap, fraction: fraction
     )
     .animation(moves ? .linear(duration: Motion.progress) : nil, value: fraction)
@@ -132,6 +137,7 @@ private struct RingoDrawing: View, Animatable {
   let level: GoalLevel?
   let style: RingoStyle
   let layers: RingoLayers
+  let track: Color?
   let frame: RingoFrame
   let secondLap: Double
   var fraction: Double
@@ -162,6 +168,15 @@ private struct RingoDrawing: View, Animatable {
   private var mono: Bool { style == .monochrome }
   private var limb: Color { mono ? .white : RingoPalette.limb }
   private var ink: Color { mono ? .white : RingoPalette.ink }
+
+  /// Without colour, whatever isn't his face or progress steps back.
+  /// A layer keeps overlapping parts from adding up.
+  private func drawSecondary(_ context: GraphicsContext, _ draw: (GraphicsContext) -> Void) {
+    guard mono else { return draw(context) }
+    var dimmed = context
+    dimmed.opacity = 0.5
+    dimmed.drawLayer { draw($0) }
+  }
 
   private func draw(_ context: GraphicsContext) {
     if layers.contains(.limbs), !mono {
@@ -198,8 +213,12 @@ private struct RingoDrawing: View, Animatable {
         }
       }
       if layers.contains(.limbs), layout.showsLegs, !pose.isSeated {
-        drawLeg(context, x: 88, direction: -1, rotation: frame.leftLegRotation)
-        drawLeg(context, x: 112, direction: 1, rotation: frame.rightLegRotation)
+        drawSecondary(context) {
+          drawLeg($0, x: 88, direction: -1, rotation: frame.leftLegRotation)
+        }
+        drawSecondary(context) {
+          drawLeg($0, x: 112, direction: 1, rotation: frame.rightLegRotation)
+        }
       }
 
       context.layer {
@@ -208,8 +227,8 @@ private struct RingoDrawing: View, Animatable {
         drawBody($0)
       }
       if layers.contains(.limbs), layout.showsLegs, pose.isSeated {
-        drawSole(context, x: 46, tilt: -16)
-        drawSole(context, x: 154, tilt: 16)
+        drawSecondary(context) { drawSole($0, x: 46, tilt: -16) }
+        drawSecondary(context) { drawSole($0, x: 154, tilt: 16) }
       }
     }
 
@@ -260,12 +279,14 @@ private struct RingoDrawing: View, Animatable {
       drawHat(context)
     }
     if layout.showsHands {
-      drawHand(
-        context, at: pose.hands.left, mirrored: false, prop: nil,
-        offset: frame.leftHandOffset, rotation: frame.leftHandRotation)
-      drawHand(
-        context, at: pose.hands.right, mirrored: true, prop: pose.rightHandProp,
-        offset: frame.rightHandOffset, rotation: frame.rightHandRotation)
+      drawSecondary(context) { context in
+        drawHand(
+          context, at: pose.hands.left, mirrored: false, prop: nil,
+          offset: frame.leftHandOffset, rotation: frame.leftHandRotation)
+        drawHand(
+          context, at: pose.hands.right, mirrored: true, prop: pose.rightHandProp,
+          offset: frame.rightHandOffset, rotation: frame.rightHandRotation)
+      }
     }
   }
 
@@ -275,7 +296,8 @@ private struct RingoDrawing: View, Animatable {
     let width = RingoGeometry.ringWidth
 
     if layers.contains(.faceAndTrack) {
-      let track = mono ? Color.white.opacity(0.3) : FamilyPalette.resolve(scheme).track
+      let track =
+        mono ? Color.white.opacity(0.3) : self.track ?? FamilyPalette.resolve(scheme).track
       context.stroke(circle, with: .color(track), lineWidth: width)
     }
     guard layers.contains(.arc), pose.ringMode != .dim else { return }

@@ -33,38 +33,151 @@ struct StepCoWidgetProvider: TimelineProvider {
   }
 }
 
+/// Both sizes are designed for a 170 pt height and scaled to the real one.
+private enum Scene {
+  static let small = CGSize(width: 170, height: 170)
+  static let medium = CGSize(width: 364, height: 170)
+  static let headline = CGPoint(x: 14, y: 10)
+  static let moon = CGPoint(x: 132, y: 15)
+
+  static func unit(_ size: CGSize, design: CGSize) -> CGFloat {
+    min(size.width / design.width, size.height / design.height)
+  }
+}
+
+private enum SceneType {
+  static let steps: CGFloat = 29
+  static let status: CGFloat = 12.5
+  static let emptyTitle: CGFloat = 20
+  static let emptyMessage: CGFloat = 13
+  static let weekday: CGFloat = 11
+  static let moon: CGFloat = 21
+}
+
 struct StepCoWidgetView: View {
   @Environment(\.widgetFamily) private var family
+
+  let entry: StepCoWidgetEntry
+
+  var body: some View {
+    StepCoWidgetFamilyView(family: family, entry: entry)
+  }
+}
+
+/// Split out because `widgetFamily` is read-only, so nothing else could render a chosen family.
+struct StepCoWidgetFamilyView: View {
   @Environment(\.widgetRenderingMode) private var renderingMode
-  @Environment(\.showsWidgetContainerBackground) private var showsPlate
+  @Environment(\.showsWidgetContainerBackground) private var showsSky
   @Environment(\.colorScheme) private var scheme
 
+  let family: WidgetFamily
   let entry: StepCoWidgetEntry
 
   var body: some View {
     Group {
       if family == .systemMedium {
-        MediumStepsView(entry: entry, ringoStyle: ringoStyle)
+        if let snapshot = entry.snapshot {
+          MediumStepsView(
+            entry: entry, week: snapshot.week(endingOn: entry.date), ringoStyle: style)
+        } else {
+          MediumEmptyView(entry: entry, ringoStyle: style)
+        }
       } else {
-        SmallStepsView(entry: entry, ringoStyle: ringoStyle)
+        SmallStepsView(entry: entry, ringoStyle: style)
       }
     }
-    // StandBy removes the plate and leaves black behind, even in light mode.
-    .environment(\.colorScheme, showsPlate ? scheme : .dark)
-    .containerBackground(FamilyPalette.resolve(scheme).plate, for: .widget)
+    // StandBy removes the sky and leaves black behind, even in light mode.
+    .environment(\.colorScheme, showsSky ? scheme : .dark)
+    .containerBackground(for: .widget) {
+      SkyBackground(sky: entry.sky, family: family, showsMoon: entry.today != nil)
+    }
   }
 
-  private var ringoStyle: RingoStyle {
+  private var style: RingoStyle {
     renderingMode == .fullColor ? .fullColor : .monochrome
   }
 }
 
-private struct StepsHeadline: View {
-  private static let stepsSize: CGFloat = 34
+extension StepCoWidgetEntry {
+  fileprivate var goalFraction: Double { today?.goalFraction ?? 0 }
 
+  /// Nil without a snapshot: there is no mood to show.
+  var sky: WidgetSky? {
+    snapshot == nil ? nil : WidgetSky(mood: RingoMood(fraction: goalFraction))
+  }
+}
+
+struct SkyBackground: View {
   @Environment(\.colorScheme) private var scheme
 
+  let sky: WidgetSky?
+  let family: WidgetFamily
+  /// The longer text of a day without steps would run into the moon.
+  let showsMoon: Bool
+
+  var body: some View {
+    if let sky {
+      GeometryReader { proxy in
+        let isMedium = family == .systemMedium
+        let unit = Scene.unit(proxy.size, design: isMedium ? Scene.medium : Scene.small)
+        ZStack(alignment: .topLeading) {
+          sky.color(scheme: scheme)
+          if scheme == .dark {
+            NightStars(unit: unit)
+            if isMedium {
+              NightStars(unit: unit)
+                .scaleEffect(y: 0.7, anchor: .top)
+                .offset(x: proxy.size.width / 2)
+            }
+          }
+          if sky == .dusk, showsMoon {
+            Image(systemName: "moon.fill")
+              .font(.system(size: SceneType.moon * unit))
+              .foregroundStyle(WidgetSky.moon(scheme: scheme).opacity(0.75))
+              .offset(x: Scene.moon.x * unit, y: Scene.moon.y * unit)
+          }
+        }
+      }
+    } else {
+      FamilyPalette.resolve(scheme).plate
+    }
+  }
+}
+
+private struct NightStars: View {
+  private struct Star {
+    let origin: CGPoint
+    let size: CGFloat
+    let opacity: Double
+  }
+
+  private static let stars = [
+    Star(origin: CGPoint(x: 112, y: 13), size: 2, opacity: 0.45),
+    Star(origin: CGPoint(x: 163, y: 64), size: 2, opacity: 0.4),
+    Star(origin: CGPoint(x: 8, y: 84), size: 1.5, opacity: 0.4),
+    Star(origin: CGPoint(x: 20, y: 98), size: 2, opacity: 0.3),
+    Star(origin: CGPoint(x: 160, y: 84), size: 1.5, opacity: 0.3),
+    Star(origin: CGPoint(x: 10, y: 124), size: 1.5, opacity: 0.35),
+  ]
+
+  let unit: CGFloat
+
+  var body: some View {
+    ZStack(alignment: .topLeading) {
+      ForEach(Self.stars.indices, id: \.self) { index in
+        let star = Self.stars[index]
+        Circle()
+          .fill(.white.opacity(star.opacity))
+          .frame(width: star.size * unit, height: star.size * unit)
+          .offset(x: star.origin.x * unit, y: star.origin.y * unit)
+      }
+    }
+  }
+}
+
+private struct StepsHeadline: View {
   let entry: StepCoWidgetEntry
+  let unit: CGFloat
 
   private var emptyTitle: String {
     entry.snapshot == nil ? "No steps yet" : CachedStepSnapshot.staleTitle
@@ -78,22 +191,22 @@ private struct StepsHeadline: View {
     VStack(alignment: .leading, spacing: 0) {
       if let today = entry.today {
         Text(today.steps.stepText)
-          .font(.system(size: Self.stepsSize, weight: .bold, design: .rounded))
+          .font(.system(size: SceneType.steps * unit, weight: .heavy, design: .rounded))
           .monospacedDigit()
+          .widgetAccentable()
         Text(today.compactGoalStatusText)
-          .font(.footnote.weight(.semibold))
-          .foregroundStyle(today.level.textColor(scheme: scheme))
+          .font(.system(size: SceneType.status * unit, weight: .bold, design: .rounded))
+          .foregroundStyle(.primary.opacity(0.75))
       } else {
         Text(emptyTitle)
-          .font(.title3.weight(.bold))
+          .font(.system(size: SceneType.emptyTitle * unit, weight: .bold, design: .rounded))
         Text(emptyMessage)
-          .font(.footnote)
-          .foregroundStyle(.secondary)
+          .font(.system(size: SceneType.emptyMessage * unit))
+          .foregroundStyle(.primary.opacity(0.75))
       }
     }
     .lineLimit(1)
     .minimumScaleFactor(0.6)
-    .layoutPriority(1)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(
       entry.today?.accessibilitySummary ?? "\(emptyTitle). \(emptyMessage)")
@@ -102,115 +215,177 @@ private struct StepsHeadline: View {
 
 /// Without a snapshot there is no progress to show, so he isn't napping, only not set up yet.
 private struct StepsRingo: View {
+  @Environment(\.colorScheme) private var scheme
+
   let entry: StepCoWidgetEntry
   let size: CGFloat
   let style: RingoStyle
 
   var body: some View {
-    if entry.snapshot != nil {
+    if let sky = entry.sky {
       RingoView(
-        fraction: entry.today?.goalFraction ?? 0, size: size, animated: false, style: style)
+        fraction: entry.goalFraction, size: size, animated: false, style: style,
+        track: sky.track(scheme: scheme)
+      )
+      .widgetAccentable()
     } else {
       RingoView(pose: .signedOut, size: size, animated: false, style: style)
-    }
-  }
-}
-
-/// Takes the height left under the headline, so medium widgets shrink Ringo and not the number.
-private struct FittedRingo: View {
-  let entry: StepCoWidgetEntry
-  let style: RingoStyle
-  let alignment: Alignment
-
-  var body: some View {
-    GeometryReader { proxy in
-      StepsRingo(entry: entry, size: min(proxy.size.height, 78), style: style)
-        .frame(width: proxy.size.width, height: proxy.size.height, alignment: alignment)
+        .widgetAccentable()
     }
   }
 }
 
 /// Ringo's canvas is empty at the top corners, so it may slide under the headline.
 private struct SmallStepsView: View {
-  private static let ringoShare: CGFloat = 100 / 170
-  private static let emptyRingoShare: CGFloat = 92 / 170
+  private static let ringoSize: CGFloat = 104
+  private static let emptyRingoSize: CGFloat = 92
 
   let entry: StepCoWidgetEntry
   let ringoStyle: RingoStyle
 
   var body: some View {
     GeometryReader { proxy in
-      let side = min(proxy.size.width, proxy.size.height)
-      let share = entry.snapshot == nil ? Self.emptyRingoShare : Self.ringoShare
+      let unit = Scene.unit(proxy.size, design: Scene.small)
+      let size = entry.snapshot == nil ? Self.emptyRingoSize : Self.ringoSize
       ZStack(alignment: .topLeading) {
-        StepsRingo(entry: entry, size: side * share, style: ringoStyle)
-          .padding(Spacing.s)
+        StepsRingo(entry: entry, size: size * unit, style: ringoStyle)
+          .padding(Spacing.s * unit)
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-        StepsHeadline(entry: entry)
-          .padding(Spacing.m)
+        StepsHeadline(entry: entry, unit: unit)
+          .frame(maxWidth: proxy.size.width - 2 * Scene.headline.x * unit, alignment: .leading)
+          .offset(x: Scene.headline.x * unit, y: Scene.headline.y * unit)
       }
     }
   }
 }
 
-private struct MediumStepsView: View {
+private struct MediumEmptyView: View {
+  private static let ringoSize: CGFloat = 100
+
   let entry: StepCoWidgetEntry
   let ringoStyle: RingoStyle
 
   var body: some View {
-    HStack(alignment: .bottom, spacing: Spacing.m) {
-      VStack(alignment: .leading, spacing: 0) {
-        StepsHeadline(entry: entry)
-        FittedRingo(entry: entry, style: ringoStyle, alignment: .bottomLeading)
-          .padding(.leading, Spacing.s)
+    GeometryReader { proxy in
+      let unit = Scene.unit(proxy.size, design: Scene.medium)
+      HStack(spacing: Spacing.l * unit) {
+        StepsRingo(entry: entry, size: Self.ringoSize * unit, style: ringoStyle)
+        StepsHeadline(entry: entry, unit: unit)
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
-
-      if let snapshot = entry.snapshot {
-        WeekBars(days: snapshot.recentDays, today: CalendarDay(entry.date))
-          .frame(width: 150)
-      }
+      .padding(Spacing.m * unit)
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
-    .padding(Spacing.m)
   }
 }
 
-private struct WeekBars: View {
-  /// The spec's 8 would turn these narrow bars into capsules.
-  private static let barRadius: CGFloat = 4
+/// The last 7 days as a skyline. Ringo stands on today, always the last bar, so it is
+/// wide enough for his widest pose.
+private struct MediumStepsView: View {
+  private static let margin: CGFloat = 13
+  private static let columnGap: CGFloat = 5
+  private static let todayWidth: CGFloat = 80
+  private static let ringoSize: CGFloat = 88
+  /// How far below his centre his feet are, as a share of his size.
+  private static let feetShare: CGFloat = 0.43
+  /// Room for the weekday letter, so a day without steps still has a step to stand on.
+  private static let stepHeight: CGFloat = 22
+  private static let barHeight: CGFloat = 46
+
+  let entry: StepCoWidgetEntry
+  let week: [CachedStepSnapshot.WeekDay]
+  let ringoStyle: RingoStyle
+
+  var body: some View {
+    GeometryReader { proxy in
+      let unit = Scene.unit(proxy.size, design: Scene.medium)
+      ZStack(alignment: .topLeading) {
+        bars(unit: unit)
+        StepsRingo(entry: entry, size: Self.ringoSize * unit, style: ringoStyle)
+          .position(
+            x: proxy.size.width - (Self.margin + Self.todayWidth / 2) * unit,
+            y: proxy.size.height
+              - (height(entry.today?.steps ?? 0) + Self.ringoSize * Self.feetShare) * unit)
+        StepsHeadline(entry: entry, unit: unit)
+          .frame(
+            maxWidth: proxy.size.width
+              - (Scene.headline.x + Self.margin + Self.todayWidth) * unit,
+            alignment: .leading
+          )
+          .offset(x: Scene.headline.x * unit, y: Scene.headline.y * unit)
+      }
+    }
+  }
+
+  private func bars(unit: CGFloat) -> some View {
+    HStack(alignment: .bottom, spacing: Self.columnGap * unit) {
+      ForEach(week) { day in
+        let isToday = day.id == week.last?.id
+        DayBar(
+          day: day, isToday: isToday, height: height(day.activity?.steps ?? 0) * unit, unit: unit,
+          isTinted: ringoStyle == .monochrome
+        )
+        .frame(width: isToday ? Self.todayWidth * unit : nil)
+      }
+    }
+    .padding(.horizontal, Self.margin * unit)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(weekSummary)
+  }
+
+  private var weekSummary: String {
+    let days = week.compactMap(\.activity)
+    guard !days.isEmpty else { return "No steps saved for the last 7 days" }
+    let period = days.count == week.count ? "Last 7 days" : "\(days.count) of the last 7 days"
+    return "\(period), \(days.reduce(0) { $0 + $1.steps }.stepText) steps, "
+      + "goal reached on \(days.count { $0.level == .met })"
+  }
+
+  private func height(_ steps: Int) -> CGFloat {
+    let most = max(week.compactMap(\.activity?.steps).max() ?? 0, 1)
+    return Self.stepHeight + Self.barHeight * CGFloat(steps) / CGFloat(most)
+  }
+}
+
+private struct DayBar: View {
+  private static let barRadius: CGFloat = 10
 
   @Environment(\.colorScheme) private var scheme
 
-  let days: [DailyActivity]
-  let today: CalendarDay
+  let day: CachedStepSnapshot.WeekDay
+  let isToday: Bool
+  let height: CGFloat
+  let unit: CGFloat
+  let isTinted: Bool
+
+  private var isFilled: Bool { (day.activity?.steps ?? 0) > 0 }
+
+  /// Tinted and clear widgets keep only opacity, so a solid bar would hide its letter.
+  private var fill: Color {
+    guard isFilled else { return .primary.opacity(0.12) }
+    return WidgetSky.bar(scheme: scheme).opacity(isTinted ? 0.4 : 1)
+  }
+
+  private var label: Color {
+    guard isFilled, !isTinted else { return .primary.opacity(0.7) }
+    return scheme == .dark ? .black : .white
+  }
 
   var body: some View {
-    let maximum = max(days.map(\.steps).max() ?? 0, 1)
-
-    HStack(alignment: .bottom, spacing: Spacing.xxs) {
-      ForEach(days) { day in
-        VStack(spacing: Spacing.xs) {
-          GeometryReader { proxy in
-            RoundedRectangle(cornerRadius: Self.barRadius, style: .continuous)
-              .fill(day.level.color(scheme: scheme))
-              .frame(
-                width: 14,
-                height: max(5, proxy.size.height * CGFloat(day.steps) / CGFloat(maximum))
-              )
-              .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-          }
-          Text(StepFormatters.weekdaySymbol.string(from: day.day.date))
-            .font(.caption2.weight(day.day == today ? .bold : .regular))
-            .foregroundStyle(day.day == today ? .primary : .secondary)
-        }
-        .frame(maxWidth: .infinity)
-      }
+    let barRadius = Self.barRadius * unit
+    UnevenRoundedRectangle(
+      topLeadingRadius: barRadius, topTrailingRadius: barRadius, style: .continuous
+    )
+    .fill(fill)
+    .widgetAccentable(isFilled)
+    .frame(maxWidth: .infinity)
+    .frame(height: height)
+    .overlay(alignment: .bottom) {
+      Text(StepFormatters.weekdaySymbol.string(from: day.day.date))
+        .font(.system(size: SceneType.weekday * unit, weight: isToday ? .heavy : .semibold))
+        .foregroundStyle(label)
+        .padding(.bottom, Spacing.xs * unit)
     }
-    .padding(.top, Spacing.m)
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(
-      "Last \(days.count) days, \(days.reduce(0) { $0 + $1.steps }.stepText) steps, "
-        + "goal reached on \(days.count { $0.level == .met })")
   }
 }
 

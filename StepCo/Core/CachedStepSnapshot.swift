@@ -20,6 +20,26 @@ struct CachedStepSnapshot: Codable, Equatable, Sendable {
     return isSameDay ? today : nil
   }
 
+  struct WeekDay: Equatable, Identifiable, Sendable {
+    let day: CalendarDay
+    /// Nil when the snapshot doesn't know this day, such as today in yesterday's snapshot.
+    let activity: DailyActivity?
+
+    var id: CalendarDay { day }
+  }
+
+  /// Always seven days ending on `date`, oldest first.
+  func week(endingOn date: Date, calendar: Calendar = .current) -> [WeekDay] {
+    let last = CalendarDay(date, calendar: calendar)
+    return (-6...0).compactMap { last.adding(days: $0, calendar: calendar) }.map { day in
+      // The same source as the headline, even if the clock was set back since saving.
+      let activity =
+        day == last
+        ? today(at: date, calendar: calendar) : recentDays.first { $0.day == day }
+      return WeekDay(day: day, activity: activity)
+    }
+  }
+
   init(from decoder: Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
     // Snapshots saved before the medium widget showed the week have no `recentDays`.
