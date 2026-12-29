@@ -126,13 +126,13 @@ HealthKit usage strings also live in `project.yml`.
 - `.becameActive` refreshes when the app is reopened on a new day, after an error or a failed subscription, during a refresh, or while the Health access hint shows. `.timeChanged` (new day or time zone while open) refreshes too. Neither does anything during the first load; that one can be retried with Refresh, or on the watch with a button shown after 10 seconds.
 - Today's steps are unknown until a refresh asked on that day succeeds (`isTodayKnown`). Then show "–", never 0, and don't save a widget snapshot.
 - HealthKit doesn't say when reading was denied, so an all-zero history shows a hint to check Health access (`mayLackHealthAccess`).
-- UI should stay close to native SwiftUI defaults: `TabView`, `NavigationStack`, `Form`, `ScrollView`, `ProgressView`, `Gauge`, system colors/icons.
+- UI should stay close to native SwiftUI defaults: `TabView`, `NavigationStack`, `Form`, `ScrollView`, SF Symbols.
 - Distance is kilometers only.
 - Initial loads show gray redacted skeleton cards (Today, Last 7 days, Calendar months; the watch shows a loading Ringo instead) gated on `StepsFeature.State.showsActivityPlaceholder` (`lastUpdated == nil && error == nil`); refreshes never show skeletons; Calendar shows one skeleton month while paging older history.
 - Color logic:
-  - `< half goal`: `levelLow` (red)
-  - `>= half goal && < goal`: `levelMid` (orange)
-  - `>= goal`: `levelMet` (green)
+  - `< half goal`: `GoalLevel.belowHalf` (coral)
+  - `>= half goal && < goal`: `.approachingGoal` (amber)
+  - `>= goal`: `.met` (green)
   - Text uses `GoalLevel.textColor(scheme:)`, which has enough contrast to read
 
 ## Current Data Model
@@ -149,7 +149,3 @@ Settings are historical (`GoalHistory` of `GoalSnapshot`s in Core). Changing tar
 Widgets read the latest cached `CachedStepSnapshot` (today plus `recentDays`, up to 7 days ending today; with a legacy-shape decode fallback in `WidgetSnapshotStore`) from app group `group.com.nixypanda.StepCo`.
 GatePass re-signing renames that group to `group.com.nixypanda.StepCo.<TEAM>`, so `AppGroup` (Core) resolved through `AppGroupProvider` at access time resolves the name at runtime. Never hardcode the group name in Swift code. GatePass installs also need an IPA built with `build-frontend-ios-ipa --no-watch`.
 Widget reloads are throttled during live updates with a 60-second interval (`WidgetReloadPolicy`) unless a refresh forces a reload. A throttled reload runs when the interval ends or the app goes to the background, and nothing is throttled in the background.
-
-## Known Caveats
-
-App group and HealthKit capabilities are declared in entitlements, but a real device/App Store build will still need the proper Apple developer team/capability setup.

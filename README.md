@@ -4,12 +4,12 @@ Simple step tracking for iPhone and Apple Watch.
 
 ## What is here
 
-- iOS app with Dashboard, Calendar, and Settings.
+- iOS app with Today, Calendar, and Settings.
 - HealthKit-backed step count and walking/running distance.
 - Distance is displayed in kilometers only.
 - Historical target-step settings.
 - iOS WidgetKit widget using the latest cached step snapshot.
-- watchOS app and accessory circular WidgetKit complication.
+- watchOS app with circular and inline complications.
 
 ## Generate the Xcode project
 
@@ -22,10 +22,8 @@ just generate
 
 Edit `project.yml`, not the generated project.
 
-After generating, open `StepCo.xcodeproj`, set your development team, and enable these capabilities for the matching bundle identifiers:
-
-- HealthKit for `StepCo` and `StepCoWatch`
-- App Groups using `group.com.nixypanda.StepCo` for all targets
+`project.yml` also sets the signing team, HealthKit and the App Group. To build
+under another Apple account, change `DEVELOPMENT_TEAM` and the bundle ids there.
 
 The iOS recipes use the `iPhone 13 mini` simulator; the watch recipes use
 `Apple Watch Series 11 (46mm)`.
