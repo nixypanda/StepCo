@@ -19,6 +19,8 @@ struct StepsFeature {
     /// Kept apart from `error`: older months failing to load says nothing about today's steps.
     var historyError: StepTrackingError?
     var lastUpdated: Date?
+    /// The day the last successful refresh asked about.
+    var loadedDay: CalendarDay?
     var historyStartDate: CalendarDay?
     var lastWidgetReload: Date?
     /// Day whose reached goal is waiting to be, or being, celebrated on screen.
@@ -27,6 +29,9 @@ struct StepsFeature {
 
     /// True once at least one summaries fetch has succeeded this session.
     var hasLoadedActivity: Bool { lastUpdated != nil }
+
+    /// False when `today` holds a placeholder 0, as on a new day whose refresh failed.
+    var isTodayKnown: Bool { loadedDay == today.day }
 
     /// Initial-load skeletons: no data yet and no error to show instead.
     var showsActivityPlaceholder: Bool { !hasLoadedActivity && error == nil }
@@ -172,6 +177,7 @@ struct StepsFeature {
         state.rawDays = state.rawDays.filter { $0.day < start } + summaries
         state.historyStartDate = min(state.historyStartDate ?? start, start)
         state.lastUpdated = now
+        state.loadedDay = asOf
         state.isLoading = false
         enrich(state: &state)
         recomputeToday(state: &state)
@@ -242,9 +248,9 @@ struct StepsFeature {
     state: inout State,
     forceWidgetReload: Bool
   ) -> Effect<Action> {
-    // No successful fetch yet: never persist a placeholder today (e.g. a
-    // goal change arriving before the first summaries load).
-    guard let lastUpdated = state.lastUpdated else { return .none }
+    // Never persist a placeholder today (e.g. a goal change arriving before
+    // the first load, or after a new day's refresh failed).
+    guard state.isTodayKnown, let lastUpdated = state.lastUpdated else { return .none }
 
     let shouldReload =
       forceWidgetReload
@@ -269,7 +275,7 @@ struct StepsFeature {
   /// Recorded only once it has played, so a goal reached in the background still celebrates.
   private func celebrationEffect(state: inout State) -> Effect<Action> {
     let day = state.today.day
-    guard state.lastUpdated != nil, state.today.level == .met else {
+    guard state.isTodayKnown, state.today.level == .met else {
       state.celebration = nil
       return .none
     }

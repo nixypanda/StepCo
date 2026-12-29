@@ -133,6 +133,7 @@ private func expectAppStartup(
     $0.steps.today = enrichedToday
     $0.steps.isLoading = false
     $0.steps.lastUpdated = appNow
+    $0.steps.loadedDay = appToday
     $0.steps.historyStartDate = appInitialStart
     $0.steps.lastWidgetReload = appNow
   }

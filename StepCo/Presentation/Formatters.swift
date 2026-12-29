@@ -69,6 +69,10 @@ extension Double {
   }
 }
 
+extension CachedStepSnapshot {
+  static let staleTitle = "No steps yet today"
+}
+
 extension DailyActivity {
   var shortStepsText: String {
     if steps >= 1_000 {
@@ -101,6 +105,11 @@ extension DailyActivity {
   /// "6,240 steps, 3,760 to go, goal 10,000"
   var accessibilitySummary: String {
     "\(steps.stepText) steps, \(goalStatusText), goal \(goal.targetSteps.stepText)"
+  }
+
+  /// For a day whose steps haven't been read yet.
+  var unknownAccessibilitySummary: String {
+    "Steps not loaded yet, goal \(goal.targetSteps.stepText)"
   }
 
   /// "Goal 10,000"

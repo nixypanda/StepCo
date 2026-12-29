@@ -12,6 +12,14 @@ struct CachedStepSnapshot: Codable, Equatable, Sendable {
     self.recentDays = recentDays ?? [today]
   }
 
+  /// Nil once the day the snapshot was saved on is over.
+  func today(at date: Date, calendar: Calendar = .current) -> DailyActivity? {
+    let isSameDay =
+      calendar.isDate(updatedAt, inSameDayAs: date)
+      && today.day == CalendarDay(date, calendar: calendar)
+    return isSameDay ? today : nil
+  }
+
   init(from decoder: Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
     // Snapshots saved before the medium widget showed the week have no `recentDays`.

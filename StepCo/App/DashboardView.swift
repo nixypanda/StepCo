@@ -27,7 +27,8 @@ struct DashboardView: View {
             }
 
             TodaySummaryCard(
-              summary: store.today, lastUpdated: store.lastUpdated, isCelebrating: isCelebrating)
+              summary: store.today, isKnown: store.isTodayKnown, lastUpdated: store.lastUpdated,
+              isCelebrating: isCelebrating)
 
             if !recentDays.days.isEmpty {
               RecentDaysSection(summary: recentDays, today: store.today)
@@ -84,10 +85,13 @@ private struct RingoPlate<Content: View>: View {
 }
 
 private struct TodaySummaryCard: View {
+  private static let unknown = "–"
+
   @Environment(\.colorScheme) private var scheme
   @Environment(\.dynamicTypeSize) private var typeSize
 
   let summary: DailyActivity
+  let isKnown: Bool
   let lastUpdated: Date?
   let isCelebrating: Bool
 
@@ -107,9 +111,9 @@ private struct TodaySummaryCard: View {
       }
 
       HStack(spacing: 0) {
-        Text(summary.distanceKilometers.kilometerText)
+        Text(isKnown ? summary.distanceKilometers.kilometerText : Self.unknown)
         Spacer()
-        if let lastUpdated {
+        if isKnown, let lastUpdated {
           Text(lastUpdated, style: .relative)
         }
       }
@@ -122,8 +126,10 @@ private struct TodaySummaryCard: View {
     // Confetti and raised hands overflow the plate; keep them above the next card.
     .zIndex(1)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(summary.accessibilitySummary)
-    .accessibilityValue(accessibilityDetails)
+    .accessibilityLabel(
+      isKnown ? summary.accessibilitySummary : summary.unknownAccessibilitySummary
+    )
+    .accessibilityValue(isKnown ? accessibilityDetails : "")
   }
 
   private var accessibilityDetails: String {
@@ -137,10 +143,12 @@ private struct TodaySummaryCard: View {
       Text("Steps")
         .eyebrow()
         .foregroundStyle(.secondary)
-      HeroNumeral(summary.steps.stepText)
-      Text(summary.goalStatusText)
-        .font(.subheadline.weight(.semibold))
-        .foregroundStyle(summary.level.textColor(scheme: scheme))
+      HeroNumeral(isKnown ? summary.steps.stepText : Self.unknown)
+      if isKnown {
+        Text(summary.goalStatusText)
+          .font(.subheadline.weight(.semibold))
+          .foregroundStyle(summary.level.textColor(scheme: scheme))
+      }
       Text("of \(summary.goal.targetSteps.stepText)")
         .numeral(.subheadline, weight: .regular)
         .foregroundStyle(.secondary)
@@ -149,7 +157,11 @@ private struct TodaySummaryCard: View {
 
   private func plate(ringoSize: CGFloat) -> some View {
     RingoPlate(size: ringoSize + 16) {
-      RingoView(fraction: summary.goalFraction, size: ringoSize, celebrating: isCelebrating)
+      if isKnown {
+        RingoView(fraction: summary.goalFraction, size: ringoSize, celebrating: isCelebrating)
+      } else {
+        RingoView(pose: .idle, size: ringoSize)
+      }
     }
   }
 }
@@ -421,6 +433,7 @@ private func previewStepsState(
   ]
   state.days = [today]
   state.lastUpdated = now
+  state.loadedDay = error == nil ? today.day : nil
   state.error = error
   return state
 }

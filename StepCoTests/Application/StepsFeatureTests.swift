@@ -82,6 +82,7 @@ private func applyLoaded(
     state.days, history: state.goalHistory, now: now, calendar: calendar)
   state.isLoading = false
   state.lastUpdated = now
+  state.loadedDay = CalendarDay(now, calendar: calendar)
   if let start { state.historyStartDate = start }
   if let reload { state.lastWidgetReload = reload }
 }
@@ -121,6 +122,7 @@ struct StepsFeatureTests {
     state.historyStartDate = historyStartDate
     state.lastWidgetReload = lastWidgetReload
     state.lastUpdated = lastUpdated
+    state.loadedDay = lastUpdated.map { CalendarDay($0, calendar: Fixtures.utcCalendar) }
     return state
   }
 
@@ -927,6 +929,7 @@ struct CelebrationTests {
     state.rawDays = [stepsRawDay(Self.today, steps: steps)]
     state.days = GoalApplicator.enrich(state.rawDays, using: history)
     state.lastUpdated = loaded ? Fixtures.now : nil
+    state.loadedDay = loaded ? Self.today : nil
     let store = TestStore(initialState: state) {
       StepsFeature()
     } withDependencies: {
