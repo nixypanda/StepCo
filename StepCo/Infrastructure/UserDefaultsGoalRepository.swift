@@ -6,6 +6,8 @@ import Foundation
 /// `UserDefaults` itself is thread-safe for the `data(forKey:)` / `set(_:forKey:)` calls used here.
 final class UserDefaultsGoalRepository: GoalHistoryRepository, @unchecked Sendable {
   static let key = GoalHistoryCodec.settingsHistoryKey
+  /// What was stored before entries that couldn't be read were dropped.
+  static let backupKey = "settingsHistory.unreadable"
   static let live = UserDefaultsGoalRepository()
 
   private let defaults: UserDefaults
@@ -15,10 +17,13 @@ final class UserDefaultsGoalRepository: GoalHistoryRepository, @unchecked Sendab
   }
 
   func loadOrSeed() -> GoalHistory {
-    if let data = defaults.data(forKey: Self.key),
-      let history = GoalHistoryCodec.decode(data)
-    {
-      return history
+    if let data = defaults.data(forKey: Self.key) {
+      let decoded = GoalHistoryCodec.read(data)
+      if decoded?.skippedEntries ?? true { defaults.set(data, forKey: Self.backupKey) }
+      if let decoded {
+        if decoded.skippedEntries || decoded.convertedDates { save(decoded.history) }
+        return decoded.history
+      }
     }
 
     let now = Date()

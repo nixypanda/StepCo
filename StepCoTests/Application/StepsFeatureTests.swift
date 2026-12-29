@@ -77,7 +77,7 @@ private func applyLoaded(
   calendar: Calendar = Fixtures.utcCalendar
 ) {
   state.rawDays = raw
-  state.days = GoalApplicator.enrich(raw, using: state.goalHistory)
+  state.days = GoalApplicator.enrich(raw, using: state.goalHistory, calendar: calendar)
   state.today = stepsToday(
     state.days, history: state.goalHistory, now: now, calendar: calendar)
   state.isLoading = false
@@ -95,7 +95,7 @@ private func applyOlder(
   now: Date
 ) {
   state.rawDays = raw
-  state.days = GoalApplicator.enrich(raw, using: state.goalHistory)
+  state.days = GoalApplicator.enrich(raw, using: state.goalHistory, calendar: Fixtures.utcCalendar)
   state.today = stepsToday(state.days, history: state.goalHistory, now: now)
   state.historyStartDate = start
   state.isLoadingMoreHistory = false
@@ -119,7 +119,7 @@ struct StepsFeatureTests {
           day: CalendarDay(.distantPast), steps: 0, distanceKilometers: 0,
           goal: .defaultGoal))
     state.rawDays = rawDays
-    state.days = GoalApplicator.enrich(rawDays, using: goalHistory)
+    state.days = GoalApplicator.enrich(rawDays, using: goalHistory, calendar: Fixtures.utcCalendar)
     state.historyStartDate = historyStartDate
     state.lastWidgetReload = lastWidgetReload
     state.lastUpdated = lastUpdated
@@ -942,7 +942,8 @@ struct CelebrationTests {
     var state = StepsFeature.State(
       goalHistory: history, today: stepsDaily(Self.today, steps: steps, goal: goal))
     state.rawDays = [stepsRawDay(Self.today, steps: steps)]
-    state.days = GoalApplicator.enrich(state.rawDays, using: history)
+    state.days = GoalApplicator.enrich(
+      state.rawDays, using: history, calendar: Fixtures.utcCalendar)
     state.lastUpdated = loaded ? Fixtures.now : nil
     state.loadedDay = loaded ? Self.today : nil
     state.isObserving = loaded

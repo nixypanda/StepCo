@@ -50,14 +50,11 @@ enum Fixtures {
   }
 
   static func snapshot(_ day: CalendarDay, _ targetSteps: Int) -> GoalSnapshot {
-    GoalSnapshot(effectiveDate: day, goal: goal(targetSteps))
+    GoalSnapshot(effectiveDate: day, goal: goal(targetSteps), calendar: utcCalendar)
   }
 
   static func history(_ pairs: [(CalendarDay, Int)]) -> GoalHistory {
-    GoalHistory(
-      snapshots: pairs.map { snapshot($0.0, $0.1) },
-      calendar: utcCalendar
-    )
+    GoalHistory(snapshots: pairs.map { snapshot($0.0, $0.1) })
   }
 
   static func raw(

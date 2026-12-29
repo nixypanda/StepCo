@@ -238,7 +238,8 @@ struct StepsFeature {
 
   private func enrich(state: inout State) {
     state.rawDays.sort { $0.day < $1.day }
-    state.days = GoalApplicator.enrich(state.rawDays, using: state.goalHistory)
+    state.days = GoalApplicator.enrich(
+      state.rawDays, using: state.goalHistory, calendar: calendar)
   }
 
   private func recomputeToday(state: inout State) {
@@ -277,10 +278,9 @@ struct StepsFeature {
         days: state.days.filter { $0.day < state.today.day } + [state.today]
       ).days
     )
-    let save = snapshotCache.save
-    return .run { _ in
-      save(snapshot, shouldReload)
-    }
+    // Saved here and not in an effect: effects run in any order, and the last save has to win.
+    snapshotCache.save(snapshot, shouldReload)
+    return .none
   }
 
   /// Recorded only once it has played, so a goal reached in the background still celebrates.

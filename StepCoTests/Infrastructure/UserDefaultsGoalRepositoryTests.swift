@@ -24,11 +24,6 @@ final class UserDefaultsGoalRepositoryTests {
     #endif
   }
 
-  /// Codec decode renormalizes fixture days from UTC into `.current`.
-  private func normalized(_ history: GoalHistory) -> GoalHistory {
-    GoalHistory(snapshots: history.snapshots)
-  }
-
   private func storedHistory() throws -> GoalHistory? {
     let data = try #require(defaults.data(forKey: "settingsHistory"))
     return GoalHistoryCodec.decode(data)
@@ -42,9 +37,9 @@ final class UserDefaultsGoalRepositoryTests {
 
     repository.save(history)
 
-    #expect(repository.loadOrSeed() == normalized(history))
+    #expect(repository.loadOrSeed() == history)
     let stored = try #require(defaults.data(forKey: "settingsHistory"))
-    #expect(GoalHistoryCodec.decode(stored) == normalized(history))
+    #expect(GoalHistoryCodec.decode(stored) == history)
     let object = try #require(try JSONSerialization.jsonObject(with: stored) as? [String: Any])
     #expect(object["snapshots"] != nil)
   }
@@ -74,10 +69,11 @@ final class UserDefaultsGoalRepositoryTests {
       let seeded = repository.loadOrSeed()
       #expect(seeded.snapshots.map(\.goal.targetSteps) == expectedSeedGoals)
       #expect(try storedHistory() == seeded)
+      #expect(defaults.data(forKey: UserDefaultsGoalRepository.backupKey) == payload)
     }
   }
 
-  @Test func loadOrSeedDecodesLegacyLiteralVerbatim() throws {
+  @Test func loadOrSeedConvertsALegacyLiteralOnce() throws {
     let legacyJSON =
       #"[{"effectiveDate":788950800,"targetSteps":7500},{"effectiveDate":791596800,"targetSteps":8000}]"#
     let legacyData = Data(legacyJSON.utf8)
@@ -86,7 +82,11 @@ final class UserDefaultsGoalRepositoryTests {
     let expected = try #require(GoalHistoryCodec.decode(legacyData))
     #expect(repository.loadOrSeed() == expected)
     #expect(repository.loadOrSeed().snapshots.map(\.goal.targetSteps) == [7_500, 8_000])
-    #expect(defaults.data(forKey: "settingsHistory") == legacyData)
+    let stored = try #require(defaults.data(forKey: "settingsHistory"))
+    #expect(stored != legacyData)
+    #expect(GoalHistoryCodec.read(stored)?.convertedDates == false)
+    #expect(repository.loadOrSeed() == expected)
+    #expect(defaults.data(forKey: "settingsHistory") == stored)
   }
 
   @Test func saveOverwritesPreviousHistory() throws {
@@ -99,8 +99,8 @@ final class UserDefaultsGoalRepositoryTests {
     repository.save(h1)
     repository.save(h2)
 
-    #expect(repository.loadOrSeed() == normalized(h2))
-    #expect(try storedHistory() == normalized(h2))
+    #expect(repository.loadOrSeed() == h2)
+    #expect(try storedHistory() == h2)
   }
 
   @Test func loadOrSeedReturnsStoredVerbatimWithoutReseeding() throws {
@@ -111,7 +111,7 @@ final class UserDefaultsGoalRepositoryTests {
     repository.save(history)
     let bytesBefore = try #require(defaults.data(forKey: "settingsHistory"))
 
-    #expect(repository.loadOrSeed() == normalized(history))
+    #expect(repository.loadOrSeed() == history)
     #expect(defaults.data(forKey: "settingsHistory") == bytesBefore)
   }
 
@@ -124,6 +124,6 @@ final class UserDefaultsGoalRepositoryTests {
 
     client.save(history)
 
-    #expect(client.load() == normalized(history))
+    #expect(client.load() == history)
   }
 }

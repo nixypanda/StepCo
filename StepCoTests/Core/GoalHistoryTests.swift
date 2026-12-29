@@ -18,9 +18,10 @@ struct GoalHistoryTests {
   @Test func goalOnBeforeFirstSnapshotUsesPreInstallGoalAndExactDayUsesSnapshot() {
     let history = Fixtures.history([(Fixtures.day(2026, 1, 1), 7_500)])
 
-    #expect(history.goal(on: Fixtures.day(2025, 12, 31)) == StepGoal.preInstallGoal)
-    #expect(history.goal(on: Fixtures.day(2025, 12, 31)).targetSteps == 5_000)
-    #expect(history.goal(on: Fixtures.day(2026, 1, 1)) == Fixtures.goal(7_500))
+    #expect(
+      history.goal(on: Fixtures.day(2025, 12, 31), calendar: calendar) == StepGoal.preInstallGoal)
+    #expect(history.goal(on: Fixtures.day(2025, 12, 31), calendar: calendar).targetSteps == 5_000)
+    #expect(history.goal(on: Fixtures.day(2026, 1, 1), calendar: calendar) == Fixtures.goal(7_500))
   }
 
   @Test func goalOnBoundariesAndEmptyHistory() {
@@ -29,10 +30,12 @@ struct GoalHistoryTests {
       (Fixtures.day(2026, 2, 1), 9_000),
     ])
 
-    #expect(history.goal(on: Fixtures.day(2026, 1, 15)) == Fixtures.goal(6_000))
-    #expect(history.goal(on: Fixtures.day(2026, 2, 1)) == Fixtures.goal(9_000))
-    #expect(history.goal(on: Fixtures.day(2026, 3, 1)) == Fixtures.goal(9_000))
-    #expect(GoalHistory().goal(on: Fixtures.day(2026, 1, 15)) == StepGoal.preInstallGoal)
+    #expect(history.goal(on: Fixtures.day(2026, 1, 15), calendar: calendar) == Fixtures.goal(6_000))
+    #expect(history.goal(on: Fixtures.day(2026, 2, 1), calendar: calendar) == Fixtures.goal(9_000))
+    #expect(history.goal(on: Fixtures.day(2026, 3, 1), calendar: calendar) == Fixtures.goal(9_000))
+    #expect(
+      GoalHistory().goal(on: Fixtures.day(2026, 1, 15), calendar: calendar)
+        == StepGoal.preInstallGoal)
   }
 
   @Test func initSortsDedupesLastInArrayWinsAndNormalizes() throws {
@@ -41,20 +44,18 @@ struct GoalHistoryTests {
         Fixtures.snapshot(try dayAt(2026, 2, 1, hour: 6), 9_000),
         Fixtures.snapshot(try dayAt(2026, 1, 1, hour: 12), 6_000),
         Fixtures.snapshot(try dayAt(2026, 2, 1), 7_000),
-      ],
-      calendar: calendar
-    )
+      ])
 
     #expect(
       history.snapshots == [
         Fixtures.snapshot(Fixtures.day(2026, 1, 1), 6_000),
         Fixtures.snapshot(Fixtures.day(2026, 2, 1), 7_000),
       ])
-    #expect(GoalHistory(snapshots: [], calendar: calendar).snapshots == [])
+    #expect(GoalHistory(snapshots: []).snapshots == [])
     #expect(GoalHistory().isEmpty)
   }
 
-  @Test func updatingReplacesSameDayAppendsSeedsEmptyAndSorts() throws {
+  @Test func updatingReplacesSameDayAppendsSeedsEmptyAndDropsLaterDates() throws {
     let history = Fixtures.history([
       (Fixtures.day(2026, 5, 1), 6_000),
       (Fixtures.day(2026, 5, 20), 7_000),
@@ -84,9 +85,7 @@ struct GoalHistoryTests {
       (
         history, 5_500, try date(2026, 4, 15, hour: 12),
         [
-          Fixtures.snapshot(Fixtures.day(2026, 4, 15), 5_500),
-          Fixtures.snapshot(Fixtures.day(2026, 5, 1), 6_000),
-          Fixtures.snapshot(Fixtures.day(2026, 5, 20), 7_000),
+          Fixtures.snapshot(Fixtures.day(2026, 4, 15), 5_500)
         ]
       ),
     ]
@@ -119,7 +118,7 @@ struct GoalHistoryTests {
       (Fixtures.day(2026, 1, 3), 6_000),
     ])
     let preInstallID = CalendarDay(Date.distantPast, calendar: .current)
-    let periods = history.periods()
+    let periods = history.periods(calendar: calendar)
 
     #expect(periods.count == 3)
     #expect(periods.map(\.goal.targetSteps) == [5_000, 7_500, 6_000])
@@ -139,7 +138,7 @@ struct GoalHistoryTests {
   @Test func periodsForSingleSnapshot() {
     let history = Fixtures.history([(Fixtures.day(2026, 1, 1), 7_500)])
     let preInstallID = CalendarDay(Date.distantPast, calendar: .current)
-    let periods = history.periods()
+    let periods = history.periods(calendar: calendar)
 
     #expect(periods.count == 2)
     #expect(periods.map(\.goal.targetSteps) == [5_000, 7_500])
@@ -156,24 +155,5 @@ struct GoalHistoryTests {
     let history = GoalHistory.defaultInitial(now: Fixtures.now, calendar: calendar)
 
     #expect(history.snapshots == [Fixtures.snapshot(Fixtures.day(2026, 5, 20), 7_500)])
-  }
-
-  @Test func codableRoundTripWithSnapshotsKeyAndBareIntGoal() throws {
-    let history = Fixtures.history([
-      (Fixtures.day(2026, 1, 1), 6_000),
-      (Fixtures.day(2026, 2, 1), 9_000),
-    ])
-
-    let data = try JSONEncoder().encode(history)
-    let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
-    #expect(Set(object.keys) == ["snapshots"])
-
-    let snapshots = try #require(object["snapshots"] as? [[String: Any]])
-    #expect(snapshots.count == 2)
-    for (snapshot, expectedGoal) in zip(snapshots, [6_000, 9_000]) {
-      #expect(Set(snapshot.keys) == ["effectiveDate", "goal"])
-      #expect((snapshot["goal"] as? NSNumber)?.intValue == expectedGoal)
-    }
-    #expect(try JSONDecoder().decode(GoalHistory.self, from: data) == history)
   }
 }

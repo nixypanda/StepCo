@@ -21,6 +21,7 @@ struct SettingsFeature {
   enum Action: Equatable {
     case task
     case targetStepsChanged(Int)
+    case timeChanged
     case historyLoaded(GoalHistory)
     case syncEvent(GoalSyncEvent)
     case delegate(Delegate)
@@ -69,13 +70,11 @@ struct SettingsFeature {
         state.history = newHistory
         state.currentGoal = goal
 
-        let save = settingsStorage.save
-        let publish = settingsSync.publish
-        return .concatenate(
-          .run { _ in save(newHistory) },
-          .run { _ in publish(newHistory) },
-          .send(.delegate(.historyChanged(newHistory)))
-        )
+        return persist(newHistory)
+
+      case .timeChanged:
+        state.currentGoal = state.history.current(now: now, calendar: calendar).goal
+        return .none
 
       case .syncEvent(.received(let history)):
         guard !history.isEmpty, history != state.history else { return .none }
@@ -83,22 +82,22 @@ struct SettingsFeature {
         state.history = history
         state.currentGoal = history.current(now: now, calendar: calendar).goal
 
-        let save = settingsStorage.save
-        let publish = settingsSync.publish
-        return .concatenate(
-          .run { _ in save(history) },
-          .run { _ in publish(history) },
-          .send(.delegate(.historyChanged(history)))
-        )
+        return persist(history)
 
       case .syncEvent(.activated):
-        let history = state.history
-        let publish = settingsSync.publish
-        return .run { _ in publish(history) }
+        settingsSync.publish(state.history)
+        return .none
 
       case .delegate:
         return .none
       }
     }
+  }
+
+  /// Saves here and not in an effect: effects run in any order, and the last change has to win.
+  private func persist(_ history: GoalHistory) -> Effect<Action> {
+    settingsStorage.save(history)
+    settingsSync.publish(history)
+    return .send(.delegate(.historyChanged(history)))
   }
 }

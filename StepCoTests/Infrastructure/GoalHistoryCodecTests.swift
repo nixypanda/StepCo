@@ -4,17 +4,13 @@ import Testing
 @testable import StepCo
 
 struct GoalHistoryCodecTests {
-  private func normalized(_ history: GoalHistory) -> GoalHistory {
-    GoalHistory(snapshots: history.snapshots)
-  }
-
   /// Both wire formats encode their documented shape and round-trip.
   @Test func encodeRoundTripsAndPinsWireShape() throws {
     let history = Fixtures.history([
       (Fixtures.day(2026, 1, 1), 7_500),
       (Fixtures.day(2026, 2, 1), 8_000),
     ])
-    let expected = normalized(history)
+    let expected = history
 
     let newData = try #require(GoalHistoryCodec.encode(history))
     let object = try #require(JSONSerialization.jsonObject(with: newData) as? [String: Any])
@@ -41,11 +37,8 @@ struct GoalHistoryCodecTests {
     #expect(newDecoded.snapshots.count == 1)
     #expect(newDecoded.snapshots.first?.goal == .defaultGoal)
     #expect(
-      newDecoded.snapshots.first?.effectiveDate
-        == CalendarDay(newInstant, calendar: .current))
-    #expect(
-      newDecoded.snapshots.first?.effectiveDate.date
-        == Calendar.current.startOfDay(for: newInstant))
+      newDecoded.snapshots.first?.effectiveDay
+        == GoalDay(savedMidnight: newInstant, calendar: .current))
 
     let legacyLiteral =
       #"[{"effectiveDate":788950800,"targetSteps":7500},{"effectiveDate":791596800,"targetSteps":8000}]"#
@@ -66,9 +59,7 @@ struct GoalHistoryCodecTests {
     let single = try #require(GoalHistoryCodec.decode(Data(singleLiteral.utf8)))
     #expect(single.snapshots.count == 1)
     #expect(single.snapshots.first?.goal == Fixtures.goal(6_000))
-    #expect(
-      single.snapshots.first?.effectiveDate
-        == CalendarDay(Date(timeIntervalSinceReferenceDate: 788_950_800)))
+    #expect(single.snapshots.first?.effectiveDay.text == "2026-01-01")
   }
 
   /// Empty new object and legacy empty array both mean "no stored history".
@@ -82,20 +73,20 @@ struct GoalHistoryCodecTests {
     let calendar = Calendar.current
     let morning = try #require(
       calendar.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 1)))
-    let evening = try #require(
-      calendar.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 23)))
+    let laterMorning = try #require(
+      calendar.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 3)))
     let february = try #require(
       calendar.date(from: DateComponents(year: 2026, month: 2, day: 1)))
     let newLiteral =
       "{\"snapshots\":["
       + "{\"effectiveDate\":{\"date\":\(february.timeIntervalSinceReferenceDate)},\"goal\":8000},"
       + "{\"effectiveDate\":{\"date\":\(morning.timeIntervalSinceReferenceDate)},\"goal\":6000},"
-      + "{\"effectiveDate\":{\"date\":\(evening.timeIntervalSinceReferenceDate)},\"goal\":9000}]}"
+      + "{\"effectiveDate\":{\"date\":\(laterMorning.timeIntervalSinceReferenceDate)},\"goal\":9000}]}"
     let legacyLiteral =
       #"[{"effectiveDate":791596800,"targetSteps":8000},{"effectiveDate":788950800,"targetSteps":6000},{"effectiveDate":788950800,"targetSteps":9000}]"#
     let expected = GoalHistory(snapshots: [
       GoalSnapshot(
-        effectiveDate: CalendarDay(evening, calendar: .current),
+        effectiveDate: CalendarDay(laterMorning, calendar: .current),
         goal: Fixtures.goal(9_000)),
       GoalSnapshot(
         effectiveDate: CalendarDay(february, calendar: .current),
@@ -105,19 +96,11 @@ struct GoalHistoryCodecTests {
     let newDecoded = try #require(GoalHistoryCodec.decode(Data(newLiteral.utf8)))
     #expect(newDecoded == expected)
     #expect(newDecoded.snapshots.map(\.goal.targetSteps) == [9_000, 8_000])
-    for snapshot in newDecoded.snapshots {
-      #expect(
-        snapshot.effectiveDate.date
-          == Calendar.current.startOfDay(for: snapshot.effectiveDate.date))
-    }
 
     let legacyDecoded = try #require(GoalHistoryCodec.decode(Data(legacyLiteral.utf8)))
     #expect(legacyDecoded.snapshots.map(\.goal.targetSteps) == [9_000, 8_000])
     #expect(
-      legacyDecoded.snapshots.map(\.effectiveDate) == [
-        CalendarDay(Date(timeIntervalSinceReferenceDate: 788_950_800)),
-        CalendarDay(Date(timeIntervalSinceReferenceDate: 791_596_800)),
-      ])
+      legacyDecoded.snapshots.map(\.effectiveDay.text) == ["2026-01-01", "2026-02-01"])
   }
 
   /// New-format out-of-range goals fail decode; legacy ones map to the default goal.

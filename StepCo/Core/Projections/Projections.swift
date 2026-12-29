@@ -74,8 +74,9 @@ struct GoalPeriod: Identifiable, Equatable, Sendable {
 }
 
 extension GoalHistory {
-  func periods() -> [GoalPeriod] {
-    guard let first = snapshots.first else {
+  func periods(calendar: Calendar = .current) -> [GoalPeriod] {
+    let starts = snapshots.map { $0.effectiveDay.calendarDay(calendar: calendar) }
+    guard let first = starts.first else {
       return []
     }
 
@@ -83,7 +84,7 @@ extension GoalHistory {
       GoalPeriod(
         id: CalendarDay(Date.distantPast, calendar: .current),
         startDate: nil,
-        endDate: first.effectiveDate,
+        endDate: first,
         goal: .preInstallGoal,
         isCurrent: false
       )
@@ -92,11 +93,9 @@ extension GoalHistory {
     for index in snapshots.indices {
       periods.append(
         GoalPeriod(
-          id: snapshots[index].effectiveDate,
-          startDate: snapshots[index].effectiveDate,
-          endDate: snapshots.indices.contains(index + 1)
-            ? snapshots[index + 1].effectiveDate
-            : nil,
+          id: starts[index],
+          startDate: starts[index],
+          endDate: starts.indices.contains(index + 1) ? starts[index + 1] : nil,
           goal: snapshots[index].goal,
           isCurrent: index == snapshots.index(before: snapshots.endIndex)
         )

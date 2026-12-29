@@ -17,7 +17,7 @@ struct GoalApplicatorTests {
       (Fixtures.day(2026, 5, 10), 9_000),
     ])
     let raws = raws(Fixtures.day(2026, 4, 30), Fixtures.day(2026, 5, 12))
-    let enriched = GoalApplicator.enrich(raws, using: history)
+    let enriched = GoalApplicator.enrich(raws, using: history, calendar: calendar)
 
     #expect(enriched.map(\.day) == raws.map(\.day))
     #expect(
@@ -28,7 +28,7 @@ struct GoalApplicatorTests {
 
   @Test func enrichWithEmptyHistoryUsesPreInstallGoal() {
     let raws = raws(Fixtures.day(2026, 1, 1), Fixtures.day(2026, 1, 3))
-    let enriched = GoalApplicator.enrich(raws, using: GoalHistory())
+    let enriched = GoalApplicator.enrich(raws, using: GoalHistory(), calendar: calendar)
 
     #expect(enriched.map(\.goal.targetSteps) == [5_000, 5_000, 5_000])
     #expect(enriched.map(\.goal) == Array(repeating: StepGoal.preInstallGoal, count: 3))
@@ -41,7 +41,7 @@ struct GoalApplicatorTests {
       Fixtures.raw(Fixtures.day(2026, 1, 2), 1_000, 0.75),
       Fixtures.raw(Fixtures.day(2026, 1, 3), 1_000, 0.75),
     ]
-    let enriched = GoalApplicator.enrich(raws, using: history)
+    let enriched = GoalApplicator.enrich(raws, using: history, calendar: calendar)
 
     #expect(enriched.map(\.goal.targetSteps) == [5_000, 6_000, 6_000])
   }
@@ -54,7 +54,7 @@ struct GoalApplicatorTests {
 
     #expect(
       GoalApplicator.enrich(
-        Fixtures.raw(Fixtures.day(2026, 5, 9), 2_000, 1.5), using: history)
+        Fixtures.raw(Fixtures.day(2026, 5, 9), 2_000, 1.5), using: history, calendar: calendar)
         == Fixtures.daily(Fixtures.day(2026, 5, 9), 2_000, 6_000, 1.5))
   }
 
@@ -66,7 +66,7 @@ struct GoalApplicatorTests {
       Fixtures.raw(Fixtures.day(2026, 4, 30), 200, 0.2),
       Fixtures.raw(Fixtures.day(2026, 5, 1), 300, 0.3),
     ]
-    let enriched = GoalApplicator.enrich(raws, using: history)
+    let enriched = GoalApplicator.enrich(raws, using: history, calendar: calendar)
 
     #expect(enriched.map(\.day) == raws.map(\.day))
     #expect(enriched.map(\.steps) == [100, 200, 300])
