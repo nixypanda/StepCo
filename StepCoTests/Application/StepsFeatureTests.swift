@@ -81,6 +81,7 @@ private func applyLoaded(
   state.today = stepsToday(
     state.days, history: state.goalHistory, now: now, calendar: calendar)
   state.isLoading = false
+  state.isObserving = true
   state.lastUpdated = now
   state.loadedDay = CalendarDay(now, calendar: calendar)
   if let start { state.historyStartDate = start }
@@ -122,6 +123,7 @@ struct StepsFeatureTests {
     state.historyStartDate = historyStartDate
     state.lastWidgetReload = lastWidgetReload
     state.lastUpdated = lastUpdated
+    state.isObserving = lastUpdated != nil
     state.loadedDay = lastUpdated.map { CalendarDay($0, calendar: Fixtures.utcCalendar) }
     return state
   }
@@ -340,6 +342,7 @@ struct StepsFeatureTests {
     await store.receive(.summariesFailed(.authorizationDenied)) {
       $0.error = .authorizationDenied
       $0.isLoading = false
+      $0.isObserving = true
     }
     #expect(rawCalls.value.isEmpty)
     #expect(saveCalls.value.isEmpty)
@@ -585,11 +588,17 @@ struct StepsFeatureTests {
     ) { applyLoaded(&$0, raw: [rawToday], now: now0, start: initialStart, reload: now0) }
     #expect(box.invocationCount == 1)
     #expect(box.activeCount == 1)
-    await store.send(.task) { $0.isLoading = true }
+    await store.send(.task) {
+      $0.isLoading = true
+      $0.isObserving = false
+    }
     await store.receive(
       .summariesLoaded(
         [rawToday], start: initialStart, asOf: Fixtures.today, forceWidgetReload: true)
-    ) { $0.isLoading = false }
+    ) {
+      $0.isLoading = false
+      $0.isObserving = true
+    }
     #expect(box.invocationCount == 2)
     #expect(box.activeCount == 1)
     #expect(box.terminatedCount == 1)
@@ -626,6 +635,7 @@ struct StepsFeatureTests {
     box.finish(throwing: StepTrackingError.healthDataUnavailable)
     await store.receive(.healthObservationFailed(.healthDataUnavailable)) {
       $0.error = .healthDataUnavailable
+      $0.isObserving = false
     }
     await store.send(.task) {
       $0.isLoading = true
@@ -634,10 +644,14 @@ struct StepsFeatureTests {
     await store.receive(
       .summariesLoaded(
         [rawToday], start: initialStart, asOf: Fixtures.today, forceWidgetReload: true)
-    ) { $0.isLoading = false }
+    ) {
+      $0.isLoading = false
+      $0.isObserving = true
+    }
     box.finish(throwing: stepsBoomError())
     await store.receive(.healthObservationFailed(.unknown("Boom"))) {
       $0.error = .unknown("Boom")
+      $0.isObserving = false
     }
     box.finishAll()
     await store.finish()
@@ -902,6 +916,7 @@ struct StepsFeatureTests {
     await failedStore.receive(.summariesFailed(.healthDataUnavailable)) {
       $0.error = .healthDataUnavailable
       $0.isLoading = false
+      $0.isObserving = true
     }
     #expect(failedStore.state.historyStartDate == nil)
     #expect(failedStore.state.days == [])
@@ -930,6 +945,7 @@ struct CelebrationTests {
     state.days = GoalApplicator.enrich(state.rawDays, using: history)
     state.lastUpdated = loaded ? Fixtures.now : nil
     state.loadedDay = loaded ? Self.today : nil
+    state.isObserving = loaded
     let store = TestStore(initialState: state) {
       StepsFeature()
     } withDependencies: {

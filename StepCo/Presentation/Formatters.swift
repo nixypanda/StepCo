@@ -145,6 +145,14 @@ extension MonthlyActivity {
   }
 }
 
+enum HealthAccessHint {
+  static let title = "No steps found"
+  static let message =
+    "If you've been walking, check Health access: open the Health app, tap your picture, "
+    + "then Apps, then StepCo."
+  static let watchMessage = "No steps found. Check Health access on your iPhone."
+}
+
 extension StepTrackingError {
   var title: String {
     switch self {

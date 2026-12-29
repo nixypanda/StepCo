@@ -24,6 +24,9 @@ struct DashboardView: View {
             if let error = store.error {
               RefreshNotice(
                 title: error.title, message: error.displayMessage, action: action(for: error))
+            } else if store.mayLackHealthAccess {
+              RefreshNotice(
+                title: HealthAccessHint.title, message: HealthAccessHint.message, action: nil)
             }
 
             TodaySummaryCard(

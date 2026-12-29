@@ -33,8 +33,9 @@ import Foundation
         try await enableBackgroundDelivery(for: type)
       }
 
-      guard observerQueries.isEmpty else { return }
-
+      // A subscription cancelled while waiting above must not replace a newer one's queries.
+      try Task.checkCancellation()
+      observerQueries.forEach(store.stop)
       observerQueries = quantityTypes.map { type in
         let query = HKObserverQuery(sampleType: type, predicate: nil) {
           _, completionHandler, error in
@@ -71,10 +72,16 @@ import Foundation
 
         return RawDailyActivity(
           day: CalendarDay(date, calendar: calendar),
-          steps: Int(stepValues[calendar.startOfDay(for: date)] ?? 0),
+          steps: Self.stepCount(stepValues[calendar.startOfDay(for: date)]),
           distanceKilometers: meters / 1_000
         )
       }
+    }
+
+    /// `Int(_:)` traps on values it can't hold, and Health accepts samples of any size.
+    nonisolated static func stepCount(_ value: Double?) -> Int {
+      guard let value, value > 0 else { return 0 }
+      return Int(min(value, 10_000_000))
     }
 
     private func quantities(

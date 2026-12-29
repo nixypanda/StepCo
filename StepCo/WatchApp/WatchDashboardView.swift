@@ -22,6 +22,7 @@ struct WatchDashboardView: View {
         WatchStepsView(
           summary: store.steps.today, isKnown: store.steps.isTodayKnown,
           isCelebrating: isCelebrating,
+          mayLackHealthAccess: store.steps.mayLackHealthAccess,
           retry: store.steps.error == nil ? nil : { store.send(.steps(.refreshTapped)) })
       }
     }
@@ -46,6 +47,7 @@ private struct WatchStepsView: View {
   let summary: DailyActivity
   let isKnown: Bool
   let isCelebrating: Bool
+  var mayLackHealthAccess = false
   /// Set when the last refresh failed.
   let retry: (() -> Void)?
 
@@ -91,6 +93,11 @@ private struct WatchStepsView: View {
       )
       .accessibilityValue(isKnown ? summary.distanceKilometers.kilometerText : "")
 
+      if mayLackHealthAccess {
+        Text(HealthAccessHint.watchMessage)
+          .font(.footnote)
+          .foregroundStyle(FamilyPalette.dark.warningFg)
+      }
       if let retry {
         Text("Couldn't refresh")
           .font(.footnote)

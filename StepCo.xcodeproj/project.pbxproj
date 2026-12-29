@@ -134,6 +134,7 @@
 		90FCC967ADB0870D2F5A9979 /* AppGroupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FD3481A582F28418CD30238 /* AppGroupTests.swift */; };
 		93AB1D382DD00F461450FE3A /* DependenciesMacros in Frameworks */ = {isa = PBXBuildFile; productRef = 148CA321F62285AB325610C5 /* DependenciesMacros */; };
 		940E67E42619A0068126728D /* FamilyPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD92495F5C45760571E21C43 /* FamilyPalette.swift */; };
+		94CA53FB2058118C65C9F632 /* HealthAccessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1715292635A01A67E57F4B4 /* HealthAccessTests.swift */; };
 		965FB4496E6DF8702A6FAF0A /* WatchDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDB7C13438FE95D0BE5740F9 /* WatchDashboardView.swift */; };
 		97106B1B76E9EFB439D546DE /* ActivityClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48EF841E64B841D0C4015BC6 /* ActivityClientTests.swift */; };
 		9A3484A2585707FEEE4FF0B6 /* RingoPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54EC181A6F674A1521962FDC /* RingoPalette.swift */; };
@@ -395,6 +396,7 @@
 		DDE7F7AF12DE00BDEAF93FFC /* GoalHistoryCodec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalHistoryCodec.swift; sourceTree = "<group>"; };
 		E0E7943682EB1B2928AADDF0 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		E150B498AEEA380F84CF2AF9 /* Projections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Projections.swift; sourceTree = "<group>"; };
+		E1715292635A01A67E57F4B4 /* HealthAccessTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthAccessTests.swift; sourceTree = "<group>"; };
 		EB53085B8A5234058BED1561 /* GoalHistoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalHistoryTests.swift; sourceTree = "<group>"; };
 		ED73360CF04CAEF201DC9247 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
 		EFE2C32213A6836E6786B2F4 /* SettingsFeatureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsFeatureTests.swift; sourceTree = "<group>"; };
@@ -586,6 +588,7 @@
 		786FDC01AC0108B80008C4E7 /* BreakLab */ = {
 			isa = PBXGroup;
 			children = (
+				E1715292635A01A67E57F4B4 /* HealthAccessTests.swift */,
 				486581DFC9CD0DA93BD47463 /* RefreshTests.swift */,
 				4015925A02A94C760B90D960 /* TimeChangeTests.swift */,
 				01037DD05A8A365778EAEEAE /* UnknownTodayTests.swift */,
@@ -968,6 +971,7 @@
 				EF199035BB28299A7D926159 /* GoalHistoryCodecTests.swift in Sources */,
 				30F2C050A7D8C673B3D530F5 /* GoalHistoryTests.swift in Sources */,
 				CD3C54FAD3EEE83ED97E45EE /* Harness.swift in Sources */,
+				94CA53FB2058118C65C9F632 /* HealthAccessTests.swift in Sources */,
 				2678E8C29BB07EFF13D0A4AF /* MonthlyActivityPresentationTests.swift in Sources */,
 				1BC71A1CAD7CDD8BCA204347 /* PresentationFormattersTests.swift in Sources */,
 				6D6893DA1089747961D0F257 /* ProjectionsTests.swift in Sources */,

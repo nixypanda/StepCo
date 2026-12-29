@@ -12,6 +12,7 @@ struct StepsFeature {
     var today: DailyActivity
     var goalHistory: GoalHistory
     var isLoading = false
+    var isObserving = false
     /// Health changed during a refresh, whose answer may already be out of date.
     var needsAnotherRefresh = false
     var isLoadingMoreHistory = false
@@ -32,6 +33,12 @@ struct StepsFeature {
 
     /// False when `today` holds a placeholder 0, as on a new day whose refresh failed.
     var isTodayKnown: Bool { loadedDay == today.day }
+
+    /// HealthKit answers a denied app with no data instead of an error, so an
+    /// all-zero history is the only sign of it.
+    var mayLackHealthAccess: Bool {
+      isTodayKnown && error == nil && !days.isEmpty && days.allSatisfy { $0.steps == 0 }
+    }
 
     /// Initial-load skeletons: no data yet and no error to show instead.
     var showsActivityPlaceholder: Bool { !hasLoadedActivity && error == nil }
@@ -86,8 +93,9 @@ struct StepsFeature {
     Reduce { state, action in
       switch action {
       case .task:
-        let refresh = beginRefresh(state: &state, forceWidgetReload: true)
-        return .concatenate(refresh, observeEffect())
+        // The refresh subscribes when it ends, once Health access has been asked for.
+        state.isObserving = false
+        return beginRefresh(state: &state, forceWidgetReload: true)
 
       case .refreshTapped:
         return beginRefresh(state: &state, forceWidgetReload: true)
@@ -103,7 +111,8 @@ struct StepsFeature {
         let isNewDay = state.today.day != CalendarDay(now, calendar: calendar)
         // A refresh still running is replaced, in case HealthKit never answers it.
         guard state.hasLoadedActivity || state.error != nil,
-          isNewDay || state.error != nil || state.isLoading
+          isNewDay || state.error != nil || state.isLoading || !state.isObserving
+            || state.mayLackHealthAccess
         else { return .none }
         if isNewDay { recomputeToday(state: &state) }
         return beginRefresh(state: &state, forceWidgetReload: true)
@@ -114,6 +123,7 @@ struct StepsFeature {
         return beginRefresh(state: &state, forceWidgetReload: true)
 
       case .healthObservationFailed(let error):
+        state.isObserving = false
         state.error = error
         return .none
 
@@ -183,7 +193,8 @@ struct StepsFeature {
         recomputeToday(state: &state)
         let effects = Effect.merge(
           snapshotSaveEffect(state: &state, forceWidgetReload: forceWidgetReload),
-          celebrationEffect(state: &state))
+          celebrationEffect(state: &state),
+          observeEffect(state: &state))
         let isNewDay = asOf != state.today.day
         guard isNewDay || state.needsAnotherRefresh else { return effects }
         return .merge(effects, beginRefresh(state: &state, forceWidgetReload: isNewDay))
@@ -194,7 +205,7 @@ struct StepsFeature {
         }
         state.error = error
         state.isLoading = false
-        return .none
+        return observeEffect(state: &state)
 
       case .olderSummariesLoaded(let olderSummaries, let start):
         state.rawDays = Self.mergedRaw(state.rawDays + olderSummaries)
@@ -289,7 +300,9 @@ struct StepsFeature {
     }
   }
 
-  private func observeEffect() -> Effect<Action> {
+  private func observeEffect(state: inout State) -> Effect<Action> {
+    guard !state.isObserving else { return .none }
+    state.isObserving = true
     let observeChanges = activity.observeChanges
     return Effect<Action>
       .run { send in
