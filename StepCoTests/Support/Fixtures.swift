@@ -14,6 +14,12 @@ enum Fixtures {
     return calendar
   }
 
+  static func calendar(in timeZone: String) -> Calendar {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: timeZone)!
+    return calendar
+  }
+
   /// 2026-05-20 12:00:00 UTC.
   static var now: Date {
     utcCalendar.date(

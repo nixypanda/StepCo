@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0089EC393499BDAF0D39E808 /* RefreshTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 486581DFC9CD0DA93BD47463 /* RefreshTests.swift */; };
 		020BC7EB3DDF2980217B82C7 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC55BABFF0913CE4386E18A2 /* AppGroup.swift */; };
 		02B15BA74F30B227D04E6623 /* StepCoWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 42E215D85D7506565A40435D /* StepCoWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		02FB30800945ED629E8EF38B /* Projections.swift in Sources */ = {isa = PBXBuildFile; fileRef = E150B498AEEA380F84CF2AF9 /* Projections.swift */; };
@@ -317,6 +318,7 @@
 		40BD1F8A956635B46BD4EE96 /* StepCoTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = StepCoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		42E215D85D7506565A40435D /* StepCoWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StepCoWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		44C1AB2AA344CEA28A71EC8B /* DemoSample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoSample.swift; sourceTree = "<group>"; };
+		486581DFC9CD0DA93BD47463 /* RefreshTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RefreshTests.swift; sourceTree = "<group>"; };
 		48EF841E64B841D0C4015BC6 /* ActivityClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityClientTests.swift; sourceTree = "<group>"; };
 		49023AC5B628609D804CAC21 /* UserDefaultsCelebrationStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserDefaultsCelebrationStoreTests.swift; sourceTree = "<group>"; };
 		496422ED12F09348A146BE17 /* CalendarDay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarDay.swift; sourceTree = "<group>"; };
@@ -577,6 +579,7 @@
 		786FDC01AC0108B80008C4E7 /* BreakLab */ = {
 			isa = PBXGroup;
 			children = (
+				486581DFC9CD0DA93BD47463 /* RefreshTests.swift */,
 				4015925A02A94C760B90D960 /* TimeChangeTests.swift */,
 			);
 			path = BreakLab;
@@ -959,6 +962,7 @@
 				2678E8C29BB07EFF13D0A4AF /* MonthlyActivityPresentationTests.swift in Sources */,
 				1BC71A1CAD7CDD8BCA204347 /* PresentationFormattersTests.swift in Sources */,
 				6D6893DA1089747961D0F257 /* ProjectionsTests.swift in Sources */,
+				0089EC393499BDAF0D39E808 /* RefreshTests.swift in Sources */,
 				D6A89965244796FD6C5A2DF9 /* RingoMotionTests.swift in Sources */,
 				E347F018D9BB030314A934AF /* RingoPaletteTests.swift in Sources */,
 				28B496F7BCC49DA7B5BBEA02 /* SettingsFeatureTests.swift in Sources */,

@@ -1,7 +1,5 @@
 import ComposableArchitecture
 import Foundation
-import SwiftUI
-import Testing
 
 @testable import StepCo
 
@@ -56,26 +54,23 @@ enum Harness {
     }
   }
 
-  static func withZones(_ ids: [String], _ body: (Int) async throws -> Void) async rethrows {
-    let original = NSTimeZone.default
-    defer { NSTimeZone.default = original }
-    for (index, id) in ids.enumerated() {
-      NSTimeZone.default = TimeZone(identifier: id)!
-      try await body(index)
+  /// The same store for tests that have to change its calendar, which a live store can't.
+  static func steps(
+    calendar: Calendar, now: Date, configure: @escaping (inout DependencyValues) -> Void
+  ) -> TestStoreOf<StepsFeature> {
+    let store = TestStore(initialState: StepsFeature.State()) {
+      StepsFeature()
+    } withDependencies: {
+      $0.calendar = calendar
+      $0.date.now = now
+      $0.activity.requestAuthorization = {}
+      $0.activity.observeChanges = { AsyncThrowingStream { $0.finish() } }
+      $0.celebration.lastCelebratedDay = { nil }
+      $0.celebration.record = { _ in }
+      $0.snapshotCache.save = { _, _ in }
+      configure(&$0)
     }
-  }
-
-  static func host(_ view: some View) throws -> UIWindow {
-    let scene = try #require(
-      UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-    let window = UIWindow(windowScene: scene)
-    window.rootViewController = UIHostingController(rootView: view)
-    window.makeKeyAndVisible()
-    return window
+    store.exhaustivity = .off
+    return store
   }
 }
-
-/// These suites change process-wide state (the default time zone, windows), so they run one by one.
-@MainActor
-@Suite(.serialized)
-struct BreakLabTests {}

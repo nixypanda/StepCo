@@ -47,7 +47,8 @@ struct DashboardView: View {
               .foregroundStyle(Color.accentColor)
           }
           .accessibilityLabel("Refresh")
-          .disabled(store.isLoading)
+          // Left on during the first load, where a hung fetch would leave no other way out.
+          .disabled(store.isLoading && store.hasLoadedActivity)
         }
       }
     }

@@ -12,6 +12,8 @@ struct StepsFeature {
     var today: DailyActivity
     var goalHistory: GoalHistory
     var isLoading = false
+    /// Health changed during a refresh, whose answer may already be out of date.
+    var needsAnotherRefresh = false
     var isLoadingMoreHistory = false
     var error: StepTrackingError?
     /// Kept apart from `error`: older months failing to load says nothing about today's steps.
@@ -86,11 +88,17 @@ struct StepsFeature {
         return beginRefresh(state: &state, forceWidgetReload: true)
 
       case .healthChanged:
+        guard !state.isLoading else {
+          state.needsAnotherRefresh = true
+          return .none
+        }
         return beginRefresh(state: &state, forceWidgetReload: false)
 
       case .becameActive:
         let isNewDay = state.today.day != CalendarDay(now, calendar: calendar)
-        guard state.hasLoadedActivity || state.error != nil, isNewDay || state.error != nil
+        // A refresh still running is replaced, in case HealthKit never answers it.
+        guard state.hasLoadedActivity || state.error != nil,
+          isNewDay || state.error != nil || state.isLoading
         else { return .none }
         if isNewDay { recomputeToday(state: &state) }
         return beginRefresh(state: &state, forceWidgetReload: true)
@@ -160,8 +168,9 @@ struct StepsFeature {
           return beginRefresh(state: &state, forceWidgetReload: true)
         }
 
-        state.rawDays = summaries.sorted { $0.day < $1.day }
-        state.historyStartDate = start
+        // Older months may have been loaded while this refresh was running.
+        state.rawDays = state.rawDays.filter { $0.day < start } + summaries
+        state.historyStartDate = min(state.historyStartDate ?? start, start)
         state.lastUpdated = now
         state.isLoading = false
         enrich(state: &state)
@@ -169,12 +178,14 @@ struct StepsFeature {
         let effects = Effect.merge(
           snapshotSaveEffect(state: &state, forceWidgetReload: forceWidgetReload),
           celebrationEffect(state: &state))
-        guard asOf == state.today.day else {
-          return .merge(effects, beginRefresh(state: &state, forceWidgetReload: true))
-        }
-        return effects
+        let isNewDay = asOf != state.today.day
+        guard isNewDay || state.needsAnotherRefresh else { return effects }
+        return .merge(effects, beginRefresh(state: &state, forceWidgetReload: isNewDay))
 
       case .summariesFailed(let error):
+        guard !state.needsAnotherRefresh else {
+          return beginRefresh(state: &state, forceWidgetReload: true)
+        }
         state.error = error
         state.isLoading = false
         return .none
@@ -182,7 +193,6 @@ struct StepsFeature {
       case .olderSummariesLoaded(let olderSummaries, let start):
         state.rawDays = Self.mergedRaw(state.rawDays + olderSummaries)
         state.historyStartDate = start.startOfMonth(calendar: calendar)
-        state.lastUpdated = now
         state.isLoadingMoreHistory = false
         enrich(state: &state)
         recomputeToday(state: &state)
@@ -294,13 +304,20 @@ struct StepsFeature {
     state: inout State,
     forceWidgetReload: Bool
   ) -> Effect<Action> {
+    let replacesRefresh = state.isLoading
     state.isLoading = true
+    state.needsAnotherRefresh = false
     state.error = nil
 
     let dropsPaging = discardHistoryFromAnotherTimeZone(state: &state)
     let start = state.historyStartDate?.date ?? initialStart(now)
     let refresh = refreshEffect(start: start, forceWidgetReload: forceWidgetReload)
-    return dropsPaging ? .merge(.cancel(id: CancelID.olderHistory), refresh) : refresh
+    guard replacesRefresh || dropsPaging else { return refresh }
+    // `cancelInFlight` waits for the new effect to start, and the old one could still answer first.
+    return .concatenate(
+      replacesRefresh ? .cancel(id: CancelID.refresh) : .none,
+      dropsPaging ? .cancel(id: CancelID.olderHistory) : .none,
+      refresh)
   }
 
   private func isDayStart(_ day: CalendarDay) -> Bool {

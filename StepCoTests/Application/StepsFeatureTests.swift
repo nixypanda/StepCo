@@ -96,7 +96,6 @@ private func applyOlder(
   state.days = GoalApplicator.enrich(raw, using: state.goalHistory)
   state.today = stepsToday(state.days, history: state.goalHistory, now: now)
   state.historyStartDate = start
-  state.lastUpdated = now
   state.isLoadingMoreHistory = false
 }
 
@@ -709,7 +708,7 @@ struct StepsFeatureTests {
     await store.finish()
   }
 
-  /// Load-more advances start and replaces overlaps; refresh honors advanced start and resets start on response.
+  /// Load-more advances start and replaces overlaps; refresh honors advanced start and keeps a later page's.
   @Test func historyStartDateAdvancedAcrossLoadMoreAndRefresh() async throws {
     let now0 = Fixtures.now
     let initialStart = Fixtures.day(2025, 5, 1)
@@ -773,10 +772,10 @@ struct StepsFeatureTests {
       .summariesLoaded(
         [rawToday], start: advancedStart, asOf: Fixtures.today, forceWidgetReload: true)
     ) {
-      applyLoaded(&$0, raw: [rawToday], now: now0, start: advancedStart, reload: now0)
+      applyLoaded(&$0, raw: [rawToday], now: now0, start: secondOlderStart, reload: now0)
     }
     #expect(store.state.rawDays == [rawToday])
-    #expect(store.state.historyStartDate == advancedStart)
+    #expect(store.state.historyStartDate == secondOlderStart)
     #expect(
       rawCalls.value == [
         StepsRawCall(start: initialStart.date, end: now0),
