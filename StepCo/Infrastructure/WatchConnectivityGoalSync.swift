@@ -168,5 +168,10 @@ extension WatchConnectivityGoalSync {
     func sessionDidDeactivate(_ session: WCSession) {
       sessionDidDeactivate()
     }
+
+    /// Goals sent before the watch app was installed were refused, so send them again.
+    func sessionWatchStateDidChange(_ session: WCSession) {
+      yield(.activated)
+    }
   #endif
 }

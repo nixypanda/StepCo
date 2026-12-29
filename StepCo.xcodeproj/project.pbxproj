@@ -192,6 +192,7 @@
 		D326903BE58453C5964FA64C /* ActivitySource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 040B4CF6DB044F963B7FFDF0 /* ActivitySource.swift */; };
 		D6A89965244796FD6C5A2DF9 /* RingoMotionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A574DEE0E6CD3850345AE3 /* RingoMotionTests.swift */; };
 		D876554C5DC0520B3ED601A1 /* StepTrackingError.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6FF52FC82AF104283DDBD8F /* StepTrackingError.swift */; };
+		DA2D02DDB1B4B04BF4F74454 /* DeliveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53921CA55DE8890C43B9DF4D /* DeliveryTests.swift */; };
 		DAC52E92DD5C573F56B94AF2 /* Skeleton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FAF68543D4332BD6103F005 /* Skeleton.swift */; };
 		DC76C4776BCD6941643CC724 /* GoalHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 699F4EB9B3BD623DC7DD1E0C /* GoalHistory.swift */; };
 		DD24BA37417945E2E9A4EC26 /* ActivitySourceFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E6EFC3181E24264DD114740 /* ActivitySourceFactory.swift */; };
@@ -337,6 +338,7 @@
 		496422ED12F09348A146BE17 /* CalendarDay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarDay.swift; sourceTree = "<group>"; };
 		4CE35AF5F841B1904B5C0AE7 /* StepColors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepColors.swift; sourceTree = "<group>"; };
 		52F032C65B2BC94E6C382BD4 /* AppFeature.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppFeature.swift; sourceTree = "<group>"; };
+		53921CA55DE8890C43B9DF4D /* DeliveryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeliveryTests.swift; sourceTree = "<group>"; };
 		53E2C907A59A82331ED61E75 /* StepCoWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = StepCoWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		54EC181A6F674A1521962FDC /* RingoPalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RingoPalette.swift; sourceTree = "<group>"; };
 		5B3811D17C913067DAC55F08 /* GoalSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalSync.swift; sourceTree = "<group>"; };
@@ -595,6 +597,7 @@
 		786FDC01AC0108B80008C4E7 /* BreakLab */ = {
 			isa = PBXGroup;
 			children = (
+				53921CA55DE8890C43B9DF4D /* DeliveryTests.swift */,
 				D9DB9A20DC1774CB905E9F6E /* GoalDateTests.swift */,
 				E1715292635A01A67E57F4B4 /* HealthAccessTests.swift */,
 				486581DFC9CD0DA93BD47463 /* RefreshTests.swift */,
@@ -973,6 +976,7 @@
 				CA9CD9B7E8B9F25F2B493C0F /* CalendarDayTests.swift in Sources */,
 				C45C528FAF622E20CCEE8A52 /* ColorHex.swift in Sources */,
 				C97B1DFDB6A4B31DB9D1F0E3 /* DailyActivityTests.swift in Sources */,
+				DA2D02DDB1B4B04BF4F74454 /* DeliveryTests.swift in Sources */,
 				6D8E881EF69145E56E314FD5 /* FamilyPaletteTests.swift in Sources */,
 				A42B5E86E95FF8E47E846051 /* Fixtures.swift in Sources */,
 				A8D4475289D97A7E0FAB1AA3 /* GatedRawSummaries.swift in Sources */,

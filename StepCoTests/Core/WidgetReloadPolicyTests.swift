@@ -14,6 +14,7 @@ struct WidgetReloadPolicyTests {
     #expect(!WidgetReloadPolicy.shouldReload(lastReload: t0, now: t0.addingTimeInterval(59)))
     #expect(WidgetReloadPolicy.shouldReload(lastReload: t0, now: t0.addingTimeInterval(60)))
     #expect(WidgetReloadPolicy.shouldReload(lastReload: t0, now: t0.addingTimeInterval(61)))
-    #expect(!WidgetReloadPolicy.shouldReload(lastReload: t0, now: t0.addingTimeInterval(-1)))
+    #expect(WidgetReloadPolicy.shouldReload(lastReload: t0, now: t0.addingTimeInterval(-1)))
+    #expect(WidgetReloadPolicy.delay(lastReload: t0, now: t0.addingTimeInterval(20)) == 40)
   }
 }

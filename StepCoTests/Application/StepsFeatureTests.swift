@@ -138,6 +138,7 @@ struct StepsFeatureTests {
     } withDependencies: { dependencies in
       dependencies.calendar = Fixtures.utcCalendar
       dependencies.date.now = now
+      dependencies.continuousClock = ContinuousClock()
       dependencies.settingsStorage.load = { GoalHistory() }
       dependencies.settingsStorage.save = { _ in }
       dependencies.settingsSync.events = { AsyncStream { $0.finish() } }
@@ -446,7 +447,10 @@ struct StepsFeatureTests {
     await store.receive(
       .summariesLoaded(
         [raw2000], start: initialStart, asOf: Fixtures.today, forceWidgetReload: false)
-    ) { applyLoaded(&$0, raw: [raw2000], now: at59, start: initialStart) }
+    ) {
+      applyLoaded(&$0, raw: [raw2000], now: at59, start: initialStart)
+      $0.needsWidgetReload = true
+    }
     #expect(saveCalls.value.map(\.reloadWidgets) == [true, false])
     #expect(store.state.lastWidgetReload == now0)
     clock.withValue { $0 = at60 }
@@ -458,7 +462,10 @@ struct StepsFeatureTests {
     await store.receive(
       .summariesLoaded(
         [raw3000], start: initialStart, asOf: Fixtures.today, forceWidgetReload: false)
-    ) { applyLoaded(&$0, raw: [raw3000], now: at60, start: initialStart, reload: at60) }
+    ) {
+      applyLoaded(&$0, raw: [raw3000], now: at60, start: initialStart, reload: at60)
+      $0.needsWidgetReload = false
+    }
     #expect(saveCalls.value.map(\.reloadWidgets) == [true, false, true])
   }
 
@@ -611,9 +618,13 @@ struct StepsFeatureTests {
     await store.receive(
       .summariesLoaded(
         [rawToday], start: initialStart, asOf: Fixtures.today, forceWidgetReload: false)
-    ) { $0.isLoading = false }
+    ) {
+      $0.isLoading = false
+      $0.needsWidgetReload = true
+    }
     box.finishAll()
-    await store.finish()
+    // The postponed widget reload is still waiting.
+    await store.skipInFlightEffects()
     #expect(box.activeCount == 0)
   }
 
@@ -966,7 +977,7 @@ struct CelebrationTests {
     await store.send(
       .summariesLoaded(
         [stepsRawDay(Self.today, steps: steps)], start: Self.start, asOf: Fixtures.today,
-        forceWidgetReload: false))
+        forceWidgetReload: true))
   }
 
   @Test func reachingTheGoalCelebratesOnceAndRecordsWhenFinished() async {
@@ -1029,7 +1040,7 @@ struct CelebrationTests {
     store.dependencies.snapshotCache.save = { snapshot, _ in saved.setValue(snapshot) }
     let raws = (8...19).map { stepsRawDay(Fixtures.day(2026, 5, $0), steps: $0 * 100) }
     await store.send(
-      .summariesLoaded(raws, start: Self.start, asOf: Fixtures.today, forceWidgetReload: false))
+      .summariesLoaded(raws, start: Self.start, asOf: Fixtures.today, forceWidgetReload: true))
     await store.finish()
     #expect(saved.value?.recentDays.map(\.steps) == [1_400, 1_500, 1_600, 1_700, 1_800, 1_900, 0])
     #expect(saved.value?.recentDays.last == saved.value?.today)

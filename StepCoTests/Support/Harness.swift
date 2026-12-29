@@ -40,6 +40,7 @@ enum Harness {
     } withDependencies: {
       $0.calendar = Fixtures.utcCalendar
       $0.date = DateGenerator { now.value }
+      $0.continuousClock = ContinuousClock()
       $0.settingsStorage.load = { history }
       $0.settingsStorage.save = { _ in }
       $0.settingsSync.events = { .finished }
@@ -63,6 +64,7 @@ enum Harness {
     } withDependencies: {
       $0.calendar = calendar
       $0.date.now = now
+      $0.continuousClock = ContinuousClock()
       $0.activity.requestAuthorization = {}
       $0.activity.observeChanges = { AsyncThrowingStream { $0.finish() } }
       $0.celebration.lastCelebratedDay = { nil }

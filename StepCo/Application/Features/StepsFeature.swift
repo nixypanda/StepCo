@@ -24,6 +24,8 @@ struct StepsFeature {
     var loadedDay: CalendarDay?
     var historyStartDate: CalendarDay?
     var lastWidgetReload: Date?
+    /// The widget was sent newer steps than it has been told to show.
+    var needsWidgetReload = false
     /// Day whose reached goal is waiting to be, or being, celebrated on screen.
     var celebration: CalendarDay?
     var celebratedDay: CalendarDay?
@@ -63,6 +65,8 @@ struct StepsFeature {
     case becameActive
     /// The date or the time zone changed while the app was open.
     case timeChanged
+    case enteredBackground
+    case widgetReloadDue
     case healthObservationFailed(StepTrackingError)
     case goalHistoryLoaded(GoalHistory)
     case goalHistoryChanged(GoalHistory)
@@ -81,10 +85,12 @@ struct StepsFeature {
     case healthChanges
     case refresh
     case olderHistory
+    case widgetReload
   }
 
   @Dependency(\.calendar) var calendar
   @Dependency(\.date.now) var now: Date
+  @Dependency(\.continuousClock) var clock
   @Dependency(\.activity) var activity
   @Dependency(\.snapshotCache) var snapshotCache
   @Dependency(\.celebration) var celebration
@@ -121,6 +127,10 @@ struct StepsFeature {
         recomputeToday(state: &state)
         guard state.hasLoadedActivity || state.error != nil else { return .none }
         return beginRefresh(state: &state, forceWidgetReload: true)
+
+      case .enteredBackground, .widgetReloadDue:
+        guard state.needsWidgetReload else { return .none }
+        return snapshotSaveEffect(state: &state, forceWidgetReload: true)
 
       case .healthObservationFailed(let error):
         state.isObserving = false
@@ -267,6 +277,8 @@ struct StepsFeature {
     let shouldReload =
       forceWidgetReload
       || WidgetReloadPolicy.shouldReload(lastReload: state.lastWidgetReload, now: now)
+    let hadPendingReload = state.needsWidgetReload
+    state.needsWidgetReload = !shouldReload
     if shouldReload {
       state.lastWidgetReload = now
     }
@@ -280,7 +292,16 @@ struct StepsFeature {
     )
     // Saved here and not in an effect: effects run in any order, and the last save has to win.
     snapshotCache.save(snapshot, shouldReload)
-    return .none
+
+    guard state.needsWidgetReload else {
+      return hadPendingReload ? .cancel(id: CancelID.widgetReload) : .none
+    }
+    let delay = WidgetReloadPolicy.delay(lastReload: state.lastWidgetReload, now: now)
+    return .run { [clock] send in
+      try await clock.sleep(for: .seconds(delay))
+      await send(.widgetReloadDue)
+    }
+    .cancellable(id: CancelID.widgetReload, cancelInFlight: true)
   }
 
   /// Recorded only once it has played, so a goal reached in the background still celebrates.
