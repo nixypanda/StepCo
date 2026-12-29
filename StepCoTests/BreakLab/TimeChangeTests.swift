@@ -157,7 +157,7 @@ struct TimeChangeTests {
     await Harness.settle()
     for _ in 0..<10 {
       store.send(.steps(.loadMoreHistory))
-      try? await Task.sleep(for: .milliseconds(80))
+      await Harness.wait { await !store.steps.isLoadingMoreHistory }
     }
     let months = MonthlyActivity.summaries(from: store.steps.days, calendar: calendar)
     #expect(months.first?.month.date == Fixtures.day(2026, 5, 1).date)

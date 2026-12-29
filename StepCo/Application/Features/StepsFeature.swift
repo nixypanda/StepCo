@@ -26,6 +26,7 @@ struct StepsFeature {
     var lastWidgetReload: Date?
     /// The widget was sent newer steps than it has been told to show.
     var needsWidgetReload = false
+    var isInBackground = false
     /// Day whose reached goal is waiting to be, or being, celebrated on screen.
     var celebration: CalendarDay?
     var celebratedDay: CalendarDay?
@@ -63,7 +64,6 @@ struct StepsFeature {
     case refreshTapped
     case healthChanged
     case becameActive
-    /// The date or the time zone changed while the app was open.
     case timeChanged
     case enteredBackground
     case widgetReloadDue
@@ -114,6 +114,7 @@ struct StepsFeature {
         return beginRefresh(state: &state, forceWidgetReload: false)
 
       case .becameActive:
+        state.isInBackground = false
         let isNewDay = state.today.day != CalendarDay(now, calendar: calendar)
         // A refresh still running is replaced, in case HealthKit never answers it.
         guard state.hasLoadedActivity || state.error != nil,
@@ -128,7 +129,11 @@ struct StepsFeature {
         guard state.hasLoadedActivity || state.error != nil else { return .none }
         return beginRefresh(state: &state, forceWidgetReload: true)
 
-      case .enteredBackground, .widgetReloadDue:
+      case .enteredBackground:
+        state.isInBackground = true
+        return .send(.widgetReloadDue)
+
+      case .widgetReloadDue:
         guard state.needsWidgetReload else { return .none }
         return snapshotSaveEffect(state: &state, forceWidgetReload: true)
 
@@ -274,8 +279,9 @@ struct StepsFeature {
     // the first load, or after a new day's refresh failed).
     guard state.isTodayKnown, let lastUpdated = state.lastUpdated else { return .none }
 
+    // In the background the app may be suspended before a postponed reload runs.
     let shouldReload =
-      forceWidgetReload
+      forceWidgetReload || state.isInBackground
       || WidgetReloadPolicy.shouldReload(lastReload: state.lastWidgetReload, now: now)
     let hadPendingReload = state.needsWidgetReload
     state.needsWidgetReload = !shouldReload

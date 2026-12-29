@@ -103,11 +103,12 @@ private func expectAppStartup(
   await store.send(.task)
   await store.receive(.settings(.task))
   if preseeded {
-    await store.receive(.settings(.historyLoaded(h)))
+    await store.receive(.settings(.historyLoaded(h))) { $0.settings.today = Fixtures.goalDay }
   } else {
     await store.receive(.settings(.historyLoaded(h))) {
       $0.settings.history = h
       $0.settings.currentGoal = h.current(now: appNow, calendar: Fixtures.utcCalendar).goal
+      $0.settings.today = Fixtures.goalDay
     }
   }
   await store.receive(.settings(.delegate(.loaded(h))))

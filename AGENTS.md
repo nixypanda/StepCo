@@ -39,7 +39,7 @@ Architecture:
 - Composition-root seeding: both `@main` apps seed `SettingsFeature.State` and `StepsFeature.State` from `UserDefaultsGoalRepository.live.loadOrSeed()` at launch (capturing one `now` in `makeStore()`), so `currentGoal`/`today` are correct before the first `task`; the reducer still reloads via `\.settingsStorage` on `task` and recomputes with `@Dependency(\.date.now)`/`\.calendar` thereafter. State inits take explicit seeded values (no wall-clock reads).
 - Core APIs default calendar params to `.current` for shell/preview callers; Application reducers must pass injected calendar (they do).
 - Goal saves, watch publishes and widget snapshot saves run inside the reducer, not in effects: effects run in any order, and the last save has to win.
-- One refresh runs at a time. Health changes during it set `needsAnotherRefresh`; Refresh, `.timeChanged` and reopening replace it. `.summariesLoaded` carries `asOf`, the day it was asked on, so days from an old date or time zone are never kept.
+- One refresh runs at a time. Health changes during it set `needsAnotherRefresh`; Refresh, and after the first load also `.timeChanged` and reopening, replace it. `.summariesLoaded` carries `asOf`, the day it was asked on, so a day that ended during the fetch isn't taken for today, and days from another time zone are never kept.
 - Goal changes re-enrich without refetch: `SettingsFeature` forwards `historyChanged` to `StepsFeature`, which re-applies `GoalHistory` to retained `RawDailyActivity` via `GoalApplicator.enrich` and saves a fresh widget snapshot; there is no HealthKit refetch on goal change.
 - Widget targets compile only: their own source dir, `StepCo/Core`, `StepCo/Presentation`, and explicitly `StepCo/Infrastructure/WidgetSnapshotStore.swift`, `AppGroupProvider.swift`, `DemoSample.swift`. They must NOT import TCA (nor pull in Application/Infrastructure files beyond those three).
 - Swift language mode is 5.9.
@@ -123,7 +123,7 @@ HealthKit usage strings also live in `project.yml`.
 - iOS widgets lead with the number. Small shows Ringo; medium adds the last 7 days. With no snapshot he has the `signedOut` face, not the nap. A snapshot from an earlier day shows "No steps yet today" and keeps the past days; `WidgetSchedule` adds a midnight entry for this. The circular watch complication is Ringo's face and ring only; the inline one is text. When the system removes a widget's background (StandBy), it uses the dark palette even in light mode.
 - Reaching the goal celebrates once per day, when Today is visible. The day is recorded through `\.celebration` only after the animation has played.
 - Errors use a full Ringo state only when nothing has loaded; after that a failed refresh shows a small notice and keeps the steps. Failing to load older months is separate (`historyError`) and shows only in Calendar.
-- `.becameActive` refreshes when the app is reopened on a new day, after an error or a failed subscription, during a refresh, or while the Health access hint shows. `.timeChanged` (new day or time zone while open) always refreshes.
+- `.becameActive` refreshes when the app is reopened on a new day, after an error or a failed subscription, during a refresh, or while the Health access hint shows. `.timeChanged` (new day or time zone while open) refreshes too. Neither does anything during the first load; that one can be retried with Refresh, or on the watch with a button shown after 10 seconds.
 - Today's steps are unknown until a refresh asked on that day succeeds (`isTodayKnown`). Then show "–", never 0, and don't save a widget snapshot.
 - HealthKit doesn't say when reading was denied, so an all-zero history shows a hint to check Health access (`mayLackHealthAccess`).
 - UI should stay close to native SwiftUI defaults: `TabView`, `NavigationStack`, `Form`, `ScrollView`, `ProgressView`, `Gauge`, system colors/icons.
@@ -148,7 +148,7 @@ Settings are historical (`GoalHistory` of `GoalSnapshot`s in Core). Changing tar
 
 Widgets read the latest cached `CachedStepSnapshot` (today plus `recentDays`, up to 7 days ending today; with a legacy-shape decode fallback in `WidgetSnapshotStore`) from app group `group.com.nixypanda.StepCo`.
 GatePass re-signing renames that group to `group.com.nixypanda.StepCo.<TEAM>`, so `AppGroup` (Core) resolved through `AppGroupProvider` at access time resolves the name at runtime. Never hardcode the group name in Swift code. GatePass installs also need an IPA built with `build-frontend-ios-ipa --no-watch`.
-Widget reloads are throttled during live updates with a 60-second interval (`WidgetReloadPolicy`) unless a refresh forces a reload. A throttled reload runs when the interval ends or the app goes to the background.
+Widget reloads are throttled during live updates with a 60-second interval (`WidgetReloadPolicy`) unless a refresh forces a reload. A throttled reload runs when the interval ends or the app goes to the background, and nothing is throttled in the background.
 
 ## Known Caveats
 

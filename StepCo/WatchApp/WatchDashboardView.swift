@@ -10,12 +10,7 @@ struct WatchDashboardView: View {
   var body: some View {
     Group {
       if store.steps.showsActivityPlaceholder {
-        VStack(spacing: Spacing.s) {
-          RingoView(pose: .loading, size: 72)
-          Text("Loading steps…")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-        }
+        WatchLoadingView { store.send(.steps(.refreshTapped)) }
       } else if let error = store.steps.error, !store.steps.hasLoadedActivity {
         WatchErrorView(error: error) { store.send(.steps(.refreshTapped)) }
       } else {
@@ -41,6 +36,29 @@ struct WatchDashboardView: View {
       if phase == .background { store.send(.steps(.enteredBackground)) }
     }
     .onTimeChange { store.send(.steps(.timeChanged)) }
+  }
+}
+
+private struct WatchLoadingView: View {
+  @State private var isSlow = false
+
+  let retry: () -> Void
+
+  var body: some View {
+    VStack(spacing: Spacing.s) {
+      RingoView(pose: .loading, size: isSlow ? 56 : 72)
+      Text("Loading steps…")
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+      if isSlow {
+        Button("Try again", action: retry)
+      }
+    }
+    .task {
+      // There is no other way out if Health never answers the first load.
+      try? await Task.sleep(for: .seconds(10))
+      if !Task.isCancelled { isSlow = true }
+    }
   }
 }
 

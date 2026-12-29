@@ -68,9 +68,10 @@ struct DeliveryTests {
     widget.store.send(.steps(.refreshTapped))
     await Harness.settle()
     await widget.walk(to: 9_000, after: 30)
-    await widget.walk(to: 10_500, after: 29.5)
     #expect(widget.shown.value == [1_000])
-    try? await Task.sleep(for: .milliseconds(600))
+    #expect(widget.store.steps.needsWidgetReload)
+    await widget.walk(to: 10_500, after: 29.9)
+    await Harness.wait { widget.shown.value.count > 1 }
     #expect(widget.shown.value == [1_000, 10_500])
     #expect(!widget.store.steps.needsWidgetReload)
   }
@@ -83,6 +84,19 @@ struct DeliveryTests {
     await widget.walk(to: 10_500, after: 30)
     widget.store.send(.steps(.enteredBackground))
     widget.store.send(.steps(.enteredBackground))
+    #expect(widget.shown.value == [1_000, 10_500])
+  }
+
+  @Test("STEPCO-018: a refresh that ends after leaving the app isn't throttled")
+  func aRefreshEndingInTheBackgroundReloadsTheWidget() async {
+    let widget = Widget()
+    widget.store.send(.steps(.refreshTapped))
+    await Harness.settle()
+    widget.store.send(.steps(.enteredBackground))
+    await widget.walk(to: 10_500, after: 20)
+    #expect(widget.shown.value == [1_000, 10_500])
+    widget.store.send(.steps(.becameActive))
+    await widget.walk(to: 10_600, after: 10)
     #expect(widget.shown.value == [1_000, 10_500])
   }
 

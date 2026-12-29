@@ -1,5 +1,6 @@
 import ComposableArchitecture
 import Foundation
+import Testing
 
 @testable import StepCo
 
@@ -17,16 +18,29 @@ final class IndexedGates: @unchecked Sendable {
   }
 
   func wait(_ count: Int) async {
-    while list.value.count < count { try? await Task.sleep(for: .milliseconds(5)) }
+    await Harness.wait { self.count >= count }
   }
 
   func finish(_ index: Int, _ result: Result<[RawDailyActivity], any Error>) {
+    guard list.value.indices.contains(index) else {
+      Issue.record("No fetch \(index) to finish")
+      return
+    }
     list.value[index].resume(with: result)
   }
 }
 
 @MainActor
 enum Harness {
+  /// Fails after ten seconds instead of hanging the run.
+  nonisolated static func wait(until condition: () async -> Bool) async {
+    for _ in 0..<2_000 {
+      if await condition() { return }
+      try? await Task.sleep(for: .milliseconds(5))
+    }
+    Issue.record("Timed out waiting")
+  }
+
   static func settle() async { try? await Task.sleep(for: .milliseconds(200)) }
 
   /// A live store for the whole app, on a fixed clock unless `now` is changed.

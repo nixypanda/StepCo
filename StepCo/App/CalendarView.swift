@@ -132,9 +132,12 @@ private struct MonthSection: View {
   @ViewBuilder private var detail: some View {
     if typeSize.isAccessibilitySize {
       ZStack(alignment: .topLeading) {
-        if let day = summary.days.first {
-          stackedDetail(day).hidden()
+        // Too short to be scaled down: shrunken lines are lower, and the grid would move.
+        VStack(alignment: .leading, spacing: 0) {
+          ForEach(0..<3, id: \.self) { _ in Text(verbatim: "0").fontWeight(.semibold) }
         }
+        .numeral(.footnote, weight: .regular)
+        .hidden()
         if let selected {
           stackedDetail(selected)
         } else {

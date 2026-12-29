@@ -100,6 +100,10 @@ struct GoalDateTests {
     await Harness.settle()
     #expect(store.settings.currentTargetSteps == 5_000)
     #expect(store.steps.today.goal.targetSteps == 5_000)
+    let periods = store.settings.displayPeriods()
+    #expect(periods.map(\.goal.targetSteps) == [5_000, 5_000, 10_000])
+    #expect(periods.map(\.isCurrent) == [false, true, false])
+    #expect(periods.last?.title.hasPrefix("From ") == true)
   }
 
   @Test(
@@ -141,10 +145,11 @@ struct GoalDateTests {
   @Test("STEPCO-022")
   func goalPeriodsInDifferentYearsReadDifferently() {
     let goals = history([("2024-05-20", 8_000), ("2025-05-20", 9_000), ("2026-05-20", 10_000)])
-    #expect(
-      goals.periods().map(\.title) == [
-        "Before 20 May 2024", "20 May 2024 to 20 May 2025", "20 May 2025 to 20 May 2026", "Current",
-      ])
+    let titles = goals.periods().map(\.title)
+    #expect(Set(titles).count == 4)
+    for (title, years) in zip(titles, [["2024"], ["2024", "2025"], ["2025", "2026"], []]) {
+      #expect(years.allSatisfy(title.contains))
+    }
   }
 
   @Test("STEPCO-013")

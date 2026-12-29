@@ -54,8 +54,8 @@ struct GoalApplicatorTests {
 
     #expect(
       GoalApplicator.enrich(
-        Fixtures.raw(Fixtures.day(2026, 5, 9), 2_000, 1.5), using: history, calendar: calendar)
-        == Fixtures.daily(Fixtures.day(2026, 5, 9), 2_000, 6_000, 1.5))
+        [Fixtures.raw(Fixtures.day(2026, 5, 9), 2_000, 1.5)], using: history, calendar: calendar)
+        == [Fixtures.daily(Fixtures.day(2026, 5, 9), 2_000, 6_000, 1.5)])
   }
 
   /// `enrich` is a plain map and preserves input order.

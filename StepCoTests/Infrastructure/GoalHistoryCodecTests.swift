@@ -32,13 +32,10 @@ struct GoalHistoryCodecTests {
   /// Hand-written historical literals decode and normalize in `.current`.
   @Test func decodeLiteralPayloads() throws {
     let newLiteral = #"{"snapshots":[{"effectiveDate":{"date":788950800},"goal":7500}]}"#
-    let newInstant = Date(timeIntervalSinceReferenceDate: 788_950_800)
     let newDecoded = try #require(GoalHistoryCodec.decode(Data(newLiteral.utf8)))
     #expect(newDecoded.snapshots.count == 1)
     #expect(newDecoded.snapshots.first?.goal == .defaultGoal)
-    #expect(
-      newDecoded.snapshots.first?.effectiveDay
-        == GoalDay(savedMidnight: newInstant, calendar: .current))
+    #expect(newDecoded.snapshots.first?.effectiveDay.text == "2026-01-01")
 
     let legacyLiteral =
       #"[{"effectiveDate":788950800,"targetSteps":7500},{"effectiveDate":791596800,"targetSteps":8000}]"#

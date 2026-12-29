@@ -7,6 +7,8 @@ struct SettingsFeature {
   struct State: Equatable {
     var history: GoalHistory
     var currentGoal: StepGoal
+    /// The day `currentGoal` was worked out for.
+    var today: GoalDay?
 
     init(history: GoalHistory = GoalHistory(), currentGoal: StepGoal = .defaultGoal) {
       self.history = history
@@ -15,7 +17,7 @@ struct SettingsFeature {
 
     var currentTargetSteps: Int { currentGoal.targetSteps }
 
-    func displayPeriods() -> [GoalPeriod] { history.periods() }
+    func displayPeriods() -> [GoalPeriod] { history.periods(today: today) }
   }
 
   enum Action: Equatable {
@@ -61,26 +63,26 @@ struct SettingsFeature {
 
       case .historyLoaded(let history):
         state.history = history
-        state.currentGoal = history.current(now: now, calendar: calendar).goal
+        updateCurrentGoal(state: &state)
         return .send(.delegate(.loaded(history)))
 
       case .targetStepsChanged(let targetSteps):
         guard let goal = StepGoal(targetSteps: targetSteps) else { return .none }
         let newHistory = state.history.updating(goal: goal, now: now, calendar: calendar)
         state.history = newHistory
-        state.currentGoal = goal
+        updateCurrentGoal(state: &state)
 
         return persist(newHistory)
 
       case .timeChanged:
-        state.currentGoal = state.history.current(now: now, calendar: calendar).goal
+        updateCurrentGoal(state: &state)
         return .none
 
       case .syncEvent(.received(let history)):
         guard !history.isEmpty, history != state.history else { return .none }
 
         state.history = history
-        state.currentGoal = history.current(now: now, calendar: calendar).goal
+        updateCurrentGoal(state: &state)
 
         return persist(history)
 
@@ -92,6 +94,11 @@ struct SettingsFeature {
         return .none
       }
     }
+  }
+
+  private func updateCurrentGoal(state: inout State) {
+    state.today = GoalDay(now, timeZone: calendar.timeZone)
+    state.currentGoal = state.history.current(now: now, calendar: calendar).goal
   }
 
   /// Saves here and not in an effect: effects run in any order, and the last change has to win.

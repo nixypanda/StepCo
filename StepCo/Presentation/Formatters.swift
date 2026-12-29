@@ -45,7 +45,7 @@ enum StepFormatters {
 
   static let dayMonthYear: DateFormatter = {
     let formatter = DateFormatter()
-    formatter.dateFormat = "d MMM yyyy"
+    formatter.setLocalizedDateFormatFromTemplate("dMMMyyyy")
     return formatter
   }()
 }
@@ -120,9 +120,12 @@ extension DailyActivity {
 }
 
 extension GoalPeriod {
-  /// "Before 1 Jan 2026", "1 Jan 2026 to 20 May 2026", or "Current".
+  /// "Before 1 Jan 2026", "1 Jan 2026 to 20 May 2026", "Current", or "From 21 May 2026".
   var title: String {
-    guard !isCurrent, let endDate else { return "Current" }
+    guard !isCurrent else { return "Current" }
+    guard let endDate else {
+      return startDate.map { "From \(StepFormatters.dayMonthYear.string(from: $0.date))" } ?? ""
+    }
     let end = StepFormatters.dayMonthYear.string(from: endDate.date)
     guard let startDate else { return "Before \(end)" }
     return "\(StepFormatters.dayMonthYear.string(from: startDate.date)) to \(end)"

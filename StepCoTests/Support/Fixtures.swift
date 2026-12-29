@@ -27,6 +27,7 @@ enum Fixtures {
   }
 
   static var today: CalendarDay { day(2026, 5, 20) }
+  static var goalDay: GoalDay { GoalDay("2026-05-20")! }
 
   static func day(
     _ year: Int,
