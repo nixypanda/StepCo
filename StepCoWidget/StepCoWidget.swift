@@ -4,6 +4,8 @@ import WidgetKit
 struct StepCoWidgetEntry: TimelineEntry {
   let date: Date
   let snapshot: CachedStepSnapshot?
+
+  var today: DailyActivity? { snapshot?.today(at: date) }
 }
 
 struct StepCoWidgetProvider: TimelineProvider {
@@ -18,9 +20,12 @@ struct StepCoWidgetProvider: TimelineProvider {
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<StepCoWidgetEntry>) -> Void)
   {
-    let entry = StepCoWidgetEntry(date: Date(), snapshot: WidgetSnapshotStore.live.load())
-    let next = Calendar.current.date(byAdding: .minute, value: 30, to: Date()) ?? Date()
-    completion(Timeline(entries: [entry], policy: .after(next)))
+    let now = Date()
+    let snapshot = WidgetSnapshotStore.live.load()
+    let entries = WidgetSchedule.entryDates(now: now).map {
+      StepCoWidgetEntry(date: $0, snapshot: snapshot)
+    }
+    completion(Timeline(entries: entries, policy: .after(WidgetSchedule.nextReload(after: now))))
   }
 
   private var sampleSnapshot: CachedStepSnapshot {
@@ -39,9 +44,9 @@ struct StepCoWidgetView: View {
   var body: some View {
     Group {
       if family == .systemMedium {
-        MediumStepsView(snapshot: entry.snapshot, ringoStyle: ringoStyle)
+        MediumStepsView(entry: entry, ringoStyle: ringoStyle)
       } else {
-        SmallStepsView(today: entry.snapshot?.today, ringoStyle: ringoStyle)
+        SmallStepsView(entry: entry, ringoStyle: ringoStyle)
       }
     }
     // StandBy removes the plate and leaves black behind, even in light mode.
@@ -59,11 +64,19 @@ private struct StepsHeadline: View {
 
   @Environment(\.colorScheme) private var scheme
 
-  let today: DailyActivity?
+  let entry: StepCoWidgetEntry
+
+  private var emptyTitle: String {
+    entry.snapshot == nil ? "No steps yet" : CachedStepSnapshot.staleTitle
+  }
+
+  private var emptyMessage: String {
+    entry.snapshot == nil ? "Open StepCo to load today" : "Open StepCo to update"
+  }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      if let today {
+      if let today = entry.today {
         Text(today.steps.stepText)
           .font(.system(size: Self.stepsSize, weight: .bold, design: .rounded))
           .monospacedDigit()
@@ -71,9 +84,9 @@ private struct StepsHeadline: View {
           .font(.footnote.weight(.semibold))
           .foregroundStyle(today.level.textColor(scheme: scheme))
       } else {
-        Text("No steps yet")
+        Text(emptyTitle)
           .font(.title3.weight(.bold))
-        Text("Open StepCo to load today")
+        Text(emptyMessage)
           .font(.footnote)
           .foregroundStyle(.secondary)
       }
@@ -83,19 +96,20 @@ private struct StepsHeadline: View {
     .layoutPriority(1)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(
-      today?.accessibilitySummary ?? "No steps yet. Open StepCo to load today")
+      entry.today?.accessibilitySummary ?? "\(emptyTitle). \(emptyMessage)")
   }
 }
 
 /// Without a snapshot there is no progress to show, so he isn't napping, only not set up yet.
 private struct StepsRingo: View {
-  let today: DailyActivity?
+  let entry: StepCoWidgetEntry
   let size: CGFloat
   let style: RingoStyle
 
   var body: some View {
-    if let today {
-      RingoView(fraction: today.goalFraction, size: size, animated: false, style: style)
+    if entry.snapshot != nil {
+      RingoView(
+        fraction: entry.today?.goalFraction ?? 0, size: size, animated: false, style: style)
     } else {
       RingoView(pose: .signedOut, size: size, animated: false, style: style)
     }
@@ -104,13 +118,13 @@ private struct StepsRingo: View {
 
 /// Takes the height left under the headline, so medium widgets shrink Ringo and not the number.
 private struct FittedRingo: View {
-  let today: DailyActivity?
+  let entry: StepCoWidgetEntry
   let style: RingoStyle
   let alignment: Alignment
 
   var body: some View {
     GeometryReader { proxy in
-      StepsRingo(today: today, size: min(proxy.size.height, 78), style: style)
+      StepsRingo(entry: entry, size: min(proxy.size.height, 78), style: style)
         .frame(width: proxy.size.width, height: proxy.size.height, alignment: alignment)
     }
   }
@@ -121,18 +135,18 @@ private struct SmallStepsView: View {
   private static let ringoShare: CGFloat = 100 / 170
   private static let emptyRingoShare: CGFloat = 92 / 170
 
-  let today: DailyActivity?
+  let entry: StepCoWidgetEntry
   let ringoStyle: RingoStyle
 
   var body: some View {
     GeometryReader { proxy in
       let side = min(proxy.size.width, proxy.size.height)
-      let share = today == nil ? Self.emptyRingoShare : Self.ringoShare
+      let share = entry.snapshot == nil ? Self.emptyRingoShare : Self.ringoShare
       ZStack(alignment: .topLeading) {
-        StepsRingo(today: today, size: side * share, style: ringoStyle)
+        StepsRingo(entry: entry, size: side * share, style: ringoStyle)
           .padding(Spacing.s)
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-        StepsHeadline(today: today)
+        StepsHeadline(entry: entry)
           .padding(Spacing.m)
       }
     }
@@ -140,20 +154,20 @@ private struct SmallStepsView: View {
 }
 
 private struct MediumStepsView: View {
-  let snapshot: CachedStepSnapshot?
+  let entry: StepCoWidgetEntry
   let ringoStyle: RingoStyle
 
   var body: some View {
     HStack(alignment: .bottom, spacing: Spacing.m) {
       VStack(alignment: .leading, spacing: 0) {
-        StepsHeadline(today: snapshot?.today)
-        FittedRingo(today: snapshot?.today, style: ringoStyle, alignment: .bottomLeading)
+        StepsHeadline(entry: entry)
+        FittedRingo(entry: entry, style: ringoStyle, alignment: .bottomLeading)
           .padding(.leading, Spacing.s)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
 
-      if let snapshot {
-        WeekBars(days: snapshot.recentDays, today: snapshot.today.day)
+      if let snapshot = entry.snapshot {
+        WeekBars(days: snapshot.recentDays, today: CalendarDay(entry.date))
           .frame(width: 150)
       }
     }
@@ -225,6 +239,7 @@ struct StepCoWidgetBundle: WidgetBundle {
   StepCoWidget()
 } timeline: {
   StepCoWidgetEntry(date: .now, snapshot: nil)
+  StepCoWidgetEntry(date: .now + 86_400, snapshot: DemoSample.snapshot())
   StepCoWidgetEntry(date: .now, snapshot: DemoSample.snapshot(todaySteps: 1_100))
   StepCoWidgetEntry(date: .now, snapshot: DemoSample.snapshot(todaySteps: 3_150))
   StepCoWidgetEntry(date: .now, snapshot: DemoSample.snapshot())
@@ -236,6 +251,7 @@ struct StepCoWidgetBundle: WidgetBundle {
   StepCoWidget()
 } timeline: {
   StepCoWidgetEntry(date: .now, snapshot: nil)
+  StepCoWidgetEntry(date: .now + 86_400, snapshot: DemoSample.snapshot())
   StepCoWidgetEntry(date: .now, snapshot: DemoSample.snapshot())
   StepCoWidgetEntry(date: .now, snapshot: DemoSample.snapshot(todaySteps: 12_900))
 }

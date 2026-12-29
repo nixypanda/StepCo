@@ -10,17 +10,14 @@ struct WatchDashboardView: View {
   var body: some View {
     Group {
       if store.steps.showsActivityPlaceholder {
-        VStack(spacing: Spacing.s) {
-          RingoView(pose: .loading, size: 72)
-          Text("Loading steps…")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-        }
+        WatchLoadingView { store.send(.steps(.refreshTapped)) }
       } else if let error = store.steps.error, !store.steps.hasLoadedActivity {
         WatchErrorView(error: error) { store.send(.steps(.refreshTapped)) }
       } else {
         WatchStepsView(
-          summary: store.steps.today, isCelebrating: isCelebrating,
+          summary: store.steps.today, isKnown: store.steps.isTodayKnown,
+          isCelebrating: isCelebrating,
+          mayLackHealthAccess: store.steps.mayLackHealthAccess,
           retry: store.steps.error == nil ? nil : { store.send(.steps(.refreshTapped)) })
       }
     }
@@ -36,13 +33,40 @@ struct WatchDashboardView: View {
     }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { store.send(.steps(.becameActive)) }
+      if phase == .background { store.send(.steps(.enteredBackground)) }
+    }
+    .onTimeChange { store.send(.steps(.timeChanged)) }
+  }
+}
+
+private struct WatchLoadingView: View {
+  @State private var isSlow = false
+
+  let retry: () -> Void
+
+  var body: some View {
+    VStack(spacing: Spacing.s) {
+      RingoView(pose: .loading, size: isSlow ? 56 : 72)
+      Text("Loading steps…")
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+      if isSlow {
+        Button("Try again", action: retry)
+      }
+    }
+    .task {
+      // There is no other way out if Health never answers the first load.
+      try? await Task.sleep(for: .seconds(10))
+      if !Task.isCancelled { isSlow = true }
     }
   }
 }
 
 private struct WatchStepsView: View {
   let summary: DailyActivity
+  let isKnown: Bool
   let isCelebrating: Bool
+  var mayLackHealthAccess = false
   /// Set when the last refresh failed.
   let retry: (() -> Void)?
 
@@ -76,14 +100,23 @@ private struct WatchStepsView: View {
           }
         }
 
-        Text(summary.distanceKilometers.kilometerText)
-          .numeral(.footnote, weight: .regular)
-          .foregroundStyle(.secondary)
+        if isKnown {
+          Text(summary.distanceKilometers.kilometerText)
+            .numeral(.footnote, weight: .regular)
+            .foregroundStyle(.secondary)
+        }
       }
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel(summary.accessibilitySummary)
-      .accessibilityValue(summary.distanceKilometers.kilometerText)
+      .accessibilityLabel(
+        isKnown ? summary.accessibilitySummary : summary.unknownAccessibilitySummary
+      )
+      .accessibilityValue(isKnown ? summary.distanceKilometers.kilometerText : "")
 
+      if mayLackHealthAccess {
+        Text(HealthAccessHint.watchMessage)
+          .font(.footnote)
+          .foregroundStyle(FamilyPalette.dark.warningFg)
+      }
       if let retry {
         Text("Couldn't refresh")
           .font(.footnote)
@@ -95,18 +128,23 @@ private struct WatchStepsView: View {
     .padding(.horizontal, Spacing.s)
   }
 
-  private var levelText: Color { summary.level.textColor(scheme: .dark) }
+  private var levelText: Color { isKnown ? summary.level.textColor(scheme: .dark) : .secondary }
 
-  private func ringo(size: CGFloat) -> some View {
-    RingoView(fraction: summary.goalFraction, size: size, celebrating: isCelebrating)
+  @ViewBuilder private func ringo(size: CGFloat) -> some View {
+    if isKnown {
+      RingoView(fraction: summary.goalFraction, size: size, celebrating: isCelebrating)
+    } else {
+      // Not `.idle`: its ring is partly filled and would read as progress.
+      RingoView(pose: .signedOut, size: size)
+    }
   }
 
   private func numbers(_ style: Font.TextStyle) -> some View {
     VStack(alignment: .leading, spacing: 0) {
-      Text(summary.steps.stepText)
+      Text(isKnown ? summary.steps.stepText : "–")
         .numeral(style)
         .foregroundStyle(.white)
-      Text(summary.compactGoalStatusText)
+      Text(isKnown ? summary.compactGoalStatusText : "of \(summary.goal.targetSteps.stepText)")
         .font(.footnote.weight(.semibold))
         .foregroundStyle(levelText)
     }
@@ -164,12 +202,13 @@ private struct WatchErrorView: View {
 
 #Preview("Steps") {
   WatchStepsView(
-    summary: DemoSample.snapshot().today, isCelebrating: false, retry: nil)
+    summary: DemoSample.snapshot().today, isKnown: true, isCelebrating: false, retry: nil)
 }
 
 #Preview("Refresh failed, long number") {
   WatchStepsView(
-    summary: DemoSample.snapshot(todaySteps: 12_345).today, isCelebrating: false, retry: {})
+    summary: DemoSample.snapshot(todaySteps: 12_345).today, isKnown: true, isCelebrating: false,
+    retry: {})
 }
 
 #Preview {

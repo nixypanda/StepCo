@@ -40,7 +40,9 @@ private func makeSettingsStore(
 }
 
 private func settingsState(_ history: GoalHistory, goal: Int) -> SettingsFeature.State {
-  SettingsFeature.State(history: history, currentGoal: Fixtures.goal(goal))
+  var state = SettingsFeature.State(history: history, currentGoal: Fixtures.goal(goal))
+  state.today = Fixtures.goalDay
+  return state
 }
 
 @MainActor
@@ -54,6 +56,7 @@ private func expectSettingsTaskLoad(
     await store.receive(.historyLoaded(h)) {
       $0.history = h
       $0.currentGoal = h.current(now: settingsNow, calendar: Fixtures.utcCalendar).goal
+      $0.today = Fixtures.goalDay
     }
   } else {
     await store.receive(.historyLoaded(h))
@@ -278,6 +281,7 @@ struct SettingsFeatureTests {
     await store.send(.syncEvent(.received(received))) {
       $0.history = received
       $0.currentGoal = Fixtures.goal(6_000)
+      $0.today = GoalDay("2026-01-15")
     }
     await store.receive(.delegate(.historyChanged(received)))
     #expect(store.state.currentGoal == Fixtures.goal(6_000))

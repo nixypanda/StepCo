@@ -4,6 +4,8 @@ import WidgetKit
 struct StepCoWatchWidgetEntry: TimelineEntry {
   let date: Date
   let snapshot: CachedStepSnapshot?
+
+  var today: DailyActivity? { snapshot?.today(at: date) }
 }
 
 struct StepCoWatchWidgetProvider: TimelineProvider {
@@ -20,9 +22,12 @@ struct StepCoWatchWidgetProvider: TimelineProvider {
   func getTimeline(
     in context: Context, completion: @escaping (Timeline<StepCoWatchWidgetEntry>) -> Void
   ) {
-    let entry = StepCoWatchWidgetEntry(date: Date(), snapshot: WidgetSnapshotStore.live.load())
-    let next = Calendar.current.date(byAdding: .minute, value: 30, to: Date()) ?? Date()
-    completion(Timeline(entries: [entry], policy: .after(next)))
+    let now = Date()
+    let snapshot = WidgetSnapshotStore.live.load()
+    let entries = WidgetSchedule.entryDates(now: now).map {
+      StepCoWatchWidgetEntry(date: $0, snapshot: snapshot)
+    }
+    completion(Timeline(entries: entries, policy: .after(WidgetSchedule.nextReload(after: now))))
   }
 
   private var sampleSnapshot: CachedStepSnapshot {
@@ -37,25 +42,18 @@ struct StepCoWatchWidgetView: View {
   let entry: StepCoWatchWidgetEntry
 
   var body: some View {
-    let summary =
-      entry.snapshot?.today
-      ?? DailyActivity(
-        day: CalendarDay(Date()),
-        steps: 0,
-        distanceKilometers: 0,
-        goal: .defaultGoal
-      )
-
     Group {
       if family == .accessoryInline {
-        Text("\(summary.steps.stepText) steps · \(summary.compactGoalStatusText)")
+        Text(
+          entry.today.map { "\($0.steps.stepText) steps · \($0.compactGoalStatusText)" }
+            ?? CachedStepSnapshot.staleTitle)
       } else {
         RingoGauge(
-          fraction: summary.goalFraction,
+          fraction: entry.today?.goalFraction ?? 0,
           style: renderingMode == .fullColor ? .fullColor : .monochrome
         )
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(summary.accessibilitySummary)
+        .accessibilityLabel(entry.today?.accessibilitySummary ?? CachedStepSnapshot.staleTitle)
       }
     }
     .environment(\.colorScheme, .dark)

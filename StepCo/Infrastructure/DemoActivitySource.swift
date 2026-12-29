@@ -10,10 +10,10 @@ final class DemoActivitySource: ActivitySource {
   private static let minimumHistoricalSteps = 3_000
   private static let maximumHistoricalSteps = 10_000
 
-  private let calendar: Calendar
+  private let currentCalendar: () -> Calendar
 
-  init(calendar: Calendar = .current) {
-    self.calendar = calendar
+  init(currentCalendar: @escaping () -> Calendar = { .current }) {
+    self.currentCalendar = currentCalendar
   }
 
   func requestAuthorization() async throws {}
@@ -23,7 +23,8 @@ final class DemoActivitySource: ActivitySource {
   func rawDailyActivity(from startDate: Date, through endDate: Date) async throws
     -> [RawDailyActivity]
   {
-    CalendarDay.days(from: startDate, through: endDate, calendar: calendar).map(\.date).map {
+    let calendar = currentCalendar()
+    return CalendarDay.days(from: startDate, through: endDate, calendar: calendar).map(\.date).map {
       date in
       let steps = stepsForDemoDay(date, calendar: calendar)
 

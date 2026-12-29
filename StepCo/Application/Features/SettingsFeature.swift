@@ -7,6 +7,8 @@ struct SettingsFeature {
   struct State: Equatable {
     var history: GoalHistory
     var currentGoal: StepGoal
+    /// The day `currentGoal` was worked out for.
+    var today: GoalDay?
 
     init(history: GoalHistory = GoalHistory(), currentGoal: StepGoal = .defaultGoal) {
       self.history = history
@@ -15,12 +17,13 @@ struct SettingsFeature {
 
     var currentTargetSteps: Int { currentGoal.targetSteps }
 
-    func displayPeriods() -> [GoalPeriod] { history.periods() }
+    func displayPeriods() -> [GoalPeriod] { history.periods(today: today) }
   }
 
   enum Action: Equatable {
     case task
     case targetStepsChanged(Int)
+    case timeChanged
     case historyLoaded(GoalHistory)
     case syncEvent(GoalSyncEvent)
     case delegate(Delegate)
@@ -60,45 +63,48 @@ struct SettingsFeature {
 
       case .historyLoaded(let history):
         state.history = history
-        state.currentGoal = history.current(now: now, calendar: calendar).goal
+        updateCurrentGoal(state: &state)
         return .send(.delegate(.loaded(history)))
 
       case .targetStepsChanged(let targetSteps):
         guard let goal = StepGoal(targetSteps: targetSteps) else { return .none }
         let newHistory = state.history.updating(goal: goal, now: now, calendar: calendar)
         state.history = newHistory
-        state.currentGoal = goal
+        updateCurrentGoal(state: &state)
 
-        let save = settingsStorage.save
-        let publish = settingsSync.publish
-        return .concatenate(
-          .run { _ in save(newHistory) },
-          .run { _ in publish(newHistory) },
-          .send(.delegate(.historyChanged(newHistory)))
-        )
+        return persist(newHistory)
+
+      case .timeChanged:
+        updateCurrentGoal(state: &state)
+        return .none
 
       case .syncEvent(.received(let history)):
         guard !history.isEmpty, history != state.history else { return .none }
 
         state.history = history
-        state.currentGoal = history.current(now: now, calendar: calendar).goal
+        updateCurrentGoal(state: &state)
 
-        let save = settingsStorage.save
-        let publish = settingsSync.publish
-        return .concatenate(
-          .run { _ in save(history) },
-          .run { _ in publish(history) },
-          .send(.delegate(.historyChanged(history)))
-        )
+        return persist(history)
 
       case .syncEvent(.activated):
-        let history = state.history
-        let publish = settingsSync.publish
-        return .run { _ in publish(history) }
+        settingsSync.publish(state.history)
+        return .none
 
       case .delegate:
         return .none
       }
     }
+  }
+
+  private func updateCurrentGoal(state: inout State) {
+    state.today = GoalDay(now, timeZone: calendar.timeZone)
+    state.currentGoal = state.history.current(now: now, calendar: calendar).goal
+  }
+
+  /// Saves here and not in an effect: effects run in any order, and the last change has to win.
+  private func persist(_ history: GoalHistory) -> Effect<Action> {
+    settingsStorage.save(history)
+    settingsSync.publish(history)
+    return .send(.delegate(.historyChanged(history)))
   }
 }

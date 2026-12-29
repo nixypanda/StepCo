@@ -103,11 +103,12 @@ private func expectAppStartup(
   await store.send(.task)
   await store.receive(.settings(.task))
   if preseeded {
-    await store.receive(.settings(.historyLoaded(h)))
+    await store.receive(.settings(.historyLoaded(h))) { $0.settings.today = Fixtures.goalDay }
   } else {
     await store.receive(.settings(.historyLoaded(h))) {
       $0.settings.history = h
       $0.settings.currentGoal = h.current(now: appNow, calendar: Fixtures.utcCalendar).goal
+      $0.settings.today = Fixtures.goalDay
     }
   }
   await store.receive(.settings(.delegate(.loaded(h))))
@@ -124,13 +125,17 @@ private func expectAppStartup(
     $0.steps.error = nil
   }
   await store.receive(
-    .steps(.summariesLoaded([rawToday], start: appInitialStart, forceWidgetReload: true))
+    .steps(
+      .summariesLoaded(
+        [rawToday], start: appInitialStart, asOf: Fixtures.today, forceWidgetReload: true))
   ) {
     $0.steps.rawDays = [rawToday]
     $0.steps.days = [enrichedToday]
     $0.steps.today = enrichedToday
     $0.steps.isLoading = false
+    $0.steps.isObserving = true
     $0.steps.lastUpdated = appNow
+    $0.steps.loadedDay = appToday
     $0.steps.historyStartDate = appInitialStart
     $0.steps.lastWidgetReload = appNow
   }
@@ -256,7 +261,9 @@ struct AppFeatureTests {
 
     await store.send(.steps(.refreshTapped)) { $0.steps.isLoading = true }
     await store.receive(
-      .steps(.summariesLoaded([rawToday], start: appInitialStart, forceWidgetReload: true))
+      .steps(
+        .summariesLoaded(
+          [rawToday], start: appInitialStart, asOf: Fixtures.today, forceWidgetReload: true))
     ) {
       $0.steps.isLoading = false
     }

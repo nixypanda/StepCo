@@ -14,11 +14,20 @@ enum Fixtures {
     return calendar
   }
 
+  static func calendar(in timeZone: String) -> Calendar {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: timeZone)!
+    return calendar
+  }
+
   /// 2026-05-20 12:00:00 UTC.
   static var now: Date {
     utcCalendar.date(
       from: DateComponents(year: 2026, month: 5, day: 20, hour: 12))!
   }
+
+  static var today: CalendarDay { day(2026, 5, 20) }
+  static var goalDay: GoalDay { GoalDay("2026-05-20")! }
 
   static func day(
     _ year: Int,
@@ -42,14 +51,11 @@ enum Fixtures {
   }
 
   static func snapshot(_ day: CalendarDay, _ targetSteps: Int) -> GoalSnapshot {
-    GoalSnapshot(effectiveDate: day, goal: goal(targetSteps))
+    GoalSnapshot(effectiveDate: day, goal: goal(targetSteps), calendar: utcCalendar)
   }
 
   static func history(_ pairs: [(CalendarDay, Int)]) -> GoalHistory {
-    GoalHistory(
-      snapshots: pairs.map { snapshot($0.0, $0.1) },
-      calendar: utcCalendar
-    )
+    GoalHistory(snapshots: pairs.map { snapshot($0.0, $0.1) })
   }
 
   static func raw(

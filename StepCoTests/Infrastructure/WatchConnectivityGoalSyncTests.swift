@@ -10,11 +10,6 @@ struct WatchConnectivityGoalSyncTests {
     ["settingsHistory": try #require(GoalHistoryCodec.encode(history))] as [String: Any]
   }
 
-  /// Fixtures are UTC days; codec decode renormalizes in `.current`.
-  private func normalized(_ history: GoalHistory) -> GoalHistory {
-    GoalHistory(snapshots: history.snapshots)
-  }
-
   /// Proves a stream has ended: subscribing a second stream finishes the
   /// previous continuation, so the first iterator must yield nil.
   private func assertStreamEnded(
@@ -55,7 +50,7 @@ struct WatchConnectivityGoalSyncTests {
     var iterator = sync.events().makeAsyncIterator()
     sync.activationDidComplete(.activated, receivedContext: fake.receivedApplicationContext)
     let first = await iterator.next()
-    #expect(first == .received(normalized(h1)))
+    #expect(first == .received(h1))
     let second = await iterator.next()
     #expect(second == .activated)
     #expect(fake.activateCount == 1)
@@ -99,10 +94,7 @@ struct WatchConnectivityGoalSyncTests {
     #expect((array.last?["targetSteps"] as? NSNumber)?.intValue == 8_000)
     #expect(array.first?["effectiveDate"] != nil)
     let decoded = try #require(GoalHistoryCodec.decode(data))
-    #expect(decoded.snapshots.map(\.goal) == h2.snapshots.map(\.goal))
-    #expect(
-      decoded.snapshots.map(\.effectiveDate)
-        == h2.snapshots.map { CalendarDay($0.effectiveDate.date, calendar: .current) })
+    #expect(decoded == h2)
   }
 
   @Test(
@@ -136,7 +128,7 @@ struct WatchConnectivityGoalSyncTests {
     let outOfRange = Data(
       #"{"snapshots":[{"effectiveDate":{"date":788950800},"goal":50001}]}"#.utf8)
     let cases: [(String, [String: Any], GoalSyncEvent?)] = [
-      ("new format", try context(h3), .received(normalized(h3))),
+      ("new format", try context(h3), .received(h3)),
       ("legacy array", ["settingsHistory": legacyData], .received(legacyExpected)),
       ("empty", [:], nil),
       ("non-data", ["settingsHistory": "not-data"], nil),
@@ -164,7 +156,7 @@ struct WatchConnectivityGoalSyncTests {
 
     var iterator = sync.events().makeAsyncIterator()
     let first = await iterator.next()
-    #expect(first == .received(normalized(h1)))
+    #expect(first == .received(h1))
     let second = await iterator.next()
     #expect(second == .activated)
     await assertStreamEnded(iterator, sync: sync)
@@ -182,7 +174,7 @@ struct WatchConnectivityGoalSyncTests {
     var iterator = sync.events().makeAsyncIterator()
     sync.didReceiveApplicationContext(try context(h1))
     let first = await iterator.next()
-    #expect(first == .received(normalized(h1)))
+    #expect(first == .received(h1))
 
     let pendingNext = Task {
       var iterator = iterator
@@ -196,7 +188,7 @@ struct WatchConnectivityGoalSyncTests {
 
     var secondIterator = sync.events().makeAsyncIterator()
     let buffered = await secondIterator.next()
-    #expect(buffered == .received(normalized(h2)))
+    #expect(buffered == .received(h2))
     await assertStreamEnded(secondIterator, sync: sync)
   }
 

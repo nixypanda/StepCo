@@ -43,9 +43,9 @@ enum StepFormatters {
     return formatter
   }()
 
-  static let dayMonth: DateFormatter = {
+  static let dayMonthYear: DateFormatter = {
     let formatter = DateFormatter()
-    formatter.dateFormat = "d MMM"
+    formatter.setLocalizedDateFormatFromTemplate("dMMMyyyy")
     return formatter
   }()
 }
@@ -58,7 +58,8 @@ extension Int {
   /// "860", "7.2k", "10k"
   var compactStepsText: String {
     guard self >= 1_000 else { return "\(self)" }
-    let tenths = Int((Double(self) / 100).rounded(.toNearestOrEven))
+    // Rounded down, so 9,950 steps don't read as a reached 10k goal.
+    let tenths = self / 100
     return tenths % 10 == 0 ? "\(tenths / 10)k" : "\(tenths / 10).\(tenths % 10)k"
   }
 }
@@ -67,6 +68,10 @@ extension Double {
   var kilometerText: String {
     String(format: "%.2f km", locale: StepFormatters.posixLocale, self)
   }
+}
+
+extension CachedStepSnapshot {
+  static let staleTitle = "No steps yet today"
 }
 
 extension DailyActivity {
@@ -103,9 +108,27 @@ extension DailyActivity {
     "\(steps.stepText) steps, \(goalStatusText), goal \(goal.targetSteps.stepText)"
   }
 
+  /// For a day whose steps haven't been read yet.
+  var unknownAccessibilitySummary: String {
+    "Steps not loaded yet, goal \(goal.targetSteps.stepText)"
+  }
+
   /// "Goal 10,000"
   var goalText: String {
     "Goal \(goal.targetSteps.stepText)"
+  }
+}
+
+extension GoalPeriod {
+  /// "Before 1 Jan 2026", "1 Jan 2026 to 20 May 2026", "Current", or "From 21 May 2026".
+  var title: String {
+    guard !isCurrent else { return "Current" }
+    guard let endDate else {
+      return startDate.map { "From \(StepFormatters.dayMonthYear.string(from: $0.date))" } ?? ""
+    }
+    let end = StepFormatters.dayMonthYear.string(from: endDate.date)
+    guard let startDate else { return "Before \(end)" }
+    return "\(StepFormatters.dayMonthYear.string(from: startDate.date)) to \(end)"
   }
 }
 
@@ -134,6 +157,14 @@ extension MonthlyActivity {
     let start = calendar.firstWeekday - 1
     return Array(symbols[start...] + symbols[..<start])
   }
+}
+
+enum HealthAccessHint {
+  static let title = "No steps found"
+  static let message =
+    "If you've been walking, check Health access: open the Health app, tap your picture, "
+    + "then Apps, then StepCo."
+  static let watchMessage = "No steps found. Check Health access on your iPhone."
 }
 
 extension StepTrackingError {

@@ -24,10 +24,14 @@ struct DashboardView: View {
             if let error = store.error {
               RefreshNotice(
                 title: error.title, message: error.displayMessage, action: action(for: error))
+            } else if store.mayLackHealthAccess {
+              RefreshNotice(
+                title: HealthAccessHint.title, message: HealthAccessHint.message, action: nil)
             }
 
             TodaySummaryCard(
-              summary: store.today, lastUpdated: store.lastUpdated, isCelebrating: isCelebrating)
+              summary: store.today, isKnown: store.isTodayKnown, lastUpdated: store.lastUpdated,
+              isCelebrating: isCelebrating)
 
             if !recentDays.days.isEmpty {
               RecentDaysSection(summary: recentDays, today: store.today)
@@ -47,7 +51,8 @@ struct DashboardView: View {
               .foregroundStyle(Color.accentColor)
           }
           .accessibilityLabel("Refresh")
-          .disabled(store.isLoading)
+          // Left on during the first load, where a hung fetch would leave no other way out.
+          .disabled(store.isLoading && store.hasLoadedActivity)
         }
       }
     }
@@ -87,6 +92,7 @@ private struct TodaySummaryCard: View {
   @Environment(\.dynamicTypeSize) private var typeSize
 
   let summary: DailyActivity
+  let isKnown: Bool
   let lastUpdated: Date?
   let isCelebrating: Bool
 
@@ -105,15 +111,17 @@ private struct TodaySummaryCard: View {
         }
       }
 
-      HStack(spacing: 0) {
-        Text(summary.distanceKilometers.kilometerText)
-        Spacer()
-        if let lastUpdated {
-          Text(lastUpdated, style: .relative)
+      if isKnown {
+        HStack(spacing: 0) {
+          Text(summary.distanceKilometers.kilometerText)
+          Spacer()
+          if let lastUpdated {
+            Text(lastUpdated, style: .relative)
+          }
         }
+        .numeral(.subheadline, weight: .regular)
+        .foregroundStyle(.secondary)
       }
-      .numeral(.subheadline, weight: .regular)
-      .foregroundStyle(.secondary)
     }
     .padding()
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -121,8 +129,10 @@ private struct TodaySummaryCard: View {
     // Confetti and raised hands overflow the plate; keep them above the next card.
     .zIndex(1)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(summary.accessibilitySummary)
-    .accessibilityValue(accessibilityDetails)
+    .accessibilityLabel(
+      isKnown ? summary.accessibilitySummary : summary.unknownAccessibilitySummary
+    )
+    .accessibilityValue(isKnown ? accessibilityDetails : "")
   }
 
   private var accessibilityDetails: String {
@@ -136,10 +146,12 @@ private struct TodaySummaryCard: View {
       Text("Steps")
         .eyebrow()
         .foregroundStyle(.secondary)
-      HeroNumeral(summary.steps.stepText)
-      Text(summary.goalStatusText)
-        .font(.subheadline.weight(.semibold))
-        .foregroundStyle(summary.level.textColor(scheme: scheme))
+      HeroNumeral(isKnown ? summary.steps.stepText : "–")
+      if isKnown {
+        Text(summary.goalStatusText)
+          .font(.subheadline.weight(.semibold))
+          .foregroundStyle(summary.level.textColor(scheme: scheme))
+      }
       Text("of \(summary.goal.targetSteps.stepText)")
         .numeral(.subheadline, weight: .regular)
         .foregroundStyle(.secondary)
@@ -148,7 +160,12 @@ private struct TodaySummaryCard: View {
 
   private func plate(ringoSize: CGFloat) -> some View {
     RingoPlate(size: ringoSize + 16) {
-      RingoView(fraction: summary.goalFraction, size: ringoSize, celebrating: isCelebrating)
+      if isKnown {
+        RingoView(fraction: summary.goalFraction, size: ringoSize, celebrating: isCelebrating)
+      } else {
+        // Not `.idle`: its ring is partly filled and would read as progress.
+        RingoView(pose: .signedOut, size: ringoSize)
+      }
     }
   }
 }
@@ -420,6 +437,7 @@ private func previewStepsState(
   ]
   state.days = [today]
   state.lastUpdated = now
+  state.loadedDay = error == nil ? today.day : nil
   state.error = error
   return state
 }

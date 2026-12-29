@@ -30,8 +30,8 @@ struct CalendarDay: Hashable, Comparable, Equatable, Codable, Sendable, Identifi
   }
 
   func startOfMonth(calendar: Calendar = .current) -> CalendarDay {
-    let components = calendar.dateComponents([.year, .month], from: date)
-    let monthStart = calendar.date(from: components) ?? date
+    // Rebuilding the date from year and month would lose the era: Heisei 31 became Reiwa 31.
+    let monthStart = calendar.dateInterval(of: .month, for: date)?.start ?? date
     return CalendarDay(monthStart, calendar: calendar)
   }
 

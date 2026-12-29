@@ -28,7 +28,9 @@ struct ContentView: View {
     }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { store.send(.steps(.becameActive)) }
+      if phase == .background { store.send(.steps(.enteredBackground)) }
     }
+    .onTimeChange { store.send(.steps(.timeChanged)) }
   }
 }
 

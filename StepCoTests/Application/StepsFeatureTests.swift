@@ -77,11 +77,13 @@ private func applyLoaded(
   calendar: Calendar = Fixtures.utcCalendar
 ) {
   state.rawDays = raw
-  state.days = GoalApplicator.enrich(raw, using: state.goalHistory)
+  state.days = GoalApplicator.enrich(raw, using: state.goalHistory, calendar: calendar)
   state.today = stepsToday(
     state.days, history: state.goalHistory, now: now, calendar: calendar)
   state.isLoading = false
+  state.isObserving = true
   state.lastUpdated = now
+  state.loadedDay = CalendarDay(now, calendar: calendar)
   if let start { state.historyStartDate = start }
   if let reload { state.lastWidgetReload = reload }
 }
@@ -93,10 +95,9 @@ private func applyOlder(
   now: Date
 ) {
   state.rawDays = raw
-  state.days = GoalApplicator.enrich(raw, using: state.goalHistory)
+  state.days = GoalApplicator.enrich(raw, using: state.goalHistory, calendar: Fixtures.utcCalendar)
   state.today = stepsToday(state.days, history: state.goalHistory, now: now)
   state.historyStartDate = start
-  state.lastUpdated = now
   state.isLoadingMoreHistory = false
 }
 
@@ -118,10 +119,12 @@ struct StepsFeatureTests {
           day: CalendarDay(.distantPast), steps: 0, distanceKilometers: 0,
           goal: .defaultGoal))
     state.rawDays = rawDays
-    state.days = GoalApplicator.enrich(rawDays, using: goalHistory)
+    state.days = GoalApplicator.enrich(rawDays, using: goalHistory, calendar: Fixtures.utcCalendar)
     state.historyStartDate = historyStartDate
     state.lastWidgetReload = lastWidgetReload
     state.lastUpdated = lastUpdated
+    state.isObserving = lastUpdated != nil
+    state.loadedDay = lastUpdated.map { CalendarDay($0, calendar: Fixtures.utcCalendar) }
     return state
   }
 
@@ -135,6 +138,7 @@ struct StepsFeatureTests {
     } withDependencies: { dependencies in
       dependencies.calendar = Fixtures.utcCalendar
       dependencies.date.now = now
+      dependencies.continuousClock = ContinuousClock()
       dependencies.settingsStorage.load = { GoalHistory() }
       dependencies.settingsStorage.save = { _ in }
       dependencies.settingsSync.events = { AsyncStream { $0.finish() } }
@@ -177,7 +181,8 @@ struct StepsFeatureTests {
     #expect(saveCalls.value.isEmpty)
     gate.resumeNext(with: [rawToday])
     await store.receive(
-      .summariesLoaded([rawToday], start: initialStart, forceWidgetReload: true)
+      .summariesLoaded(
+        [rawToday], start: initialStart, asOf: Fixtures.today, forceWidgetReload: true)
     ) { applyLoaded(&$0, raw: [rawToday], now: now0, start: initialStart, reload: now0) }
     #expect(!store.state.showsActivityPlaceholder)
     #expect(saveCalls.value == [saveCall(now0, today: enrichedToday)])
@@ -247,14 +252,15 @@ struct StepsFeatureTests {
     }
     await store.send(.refreshTapped) { $0.isLoading = true }
     await store.receive(
-      .summariesLoaded([raw1, raw2], start: seededStart, forceWidgetReload: true)
+      .summariesLoaded(
+        [raw1, raw2], start: seededStart, asOf: Fixtures.today, forceWidgetReload: true)
     ) {
       applyLoaded(&$0, raw: [raw1, raw2], now: now0, start: seededStart, reload: now0)
     }
     await store.send(.refreshTapped) { $0.isLoading = true }
     await store.receive(
       .summariesLoaded(
-        [rawEarlier, rawTodayFirst, rawTodayLast], start: seededStart,
+        [rawEarlier, rawTodayFirst, rawTodayLast], start: seededStart, asOf: Fixtures.today,
         forceWidgetReload: true)
     ) {
       applyLoaded(
@@ -308,7 +314,8 @@ struct StepsFeatureTests {
       $0.error = nil
     }
     await store.receive(
-      .summariesLoaded([rawExisting], start: initialStart, forceWidgetReload: true)
+      .summariesLoaded(
+        [rawExisting], start: initialStart, asOf: Fixtures.today, forceWidgetReload: true)
     ) {
       $0.isLoading = false
       $0.lastWidgetReload = now0
@@ -336,6 +343,7 @@ struct StepsFeatureTests {
     await store.receive(.summariesFailed(.authorizationDenied)) {
       $0.error = .authorizationDenied
       $0.isLoading = false
+      $0.isObserving = true
     }
     #expect(rawCalls.value.isEmpty)
     #expect(saveCalls.value.isEmpty)
@@ -374,7 +382,8 @@ struct StepsFeatureTests {
     #expect(saveCalls.value.isEmpty)
     await store.send(.refreshTapped) { $0.isLoading = true }
     await store.receive(
-      .summariesLoaded([rawToday], start: initialStart, forceWidgetReload: true)
+      .summariesLoaded(
+        [rawToday], start: initialStart, asOf: Fixtures.today, forceWidgetReload: true)
     ) {
       applyLoaded(
         &$0, raw: [rawToday], now: midnight, start: initialStart, reload: midnight)
@@ -424,7 +433,8 @@ struct StepsFeatureTests {
     }
     await store.send(.healthChanged) { $0.isLoading = true }
     await store.receive(
-      .summariesLoaded([raw1000], start: initialStart, forceWidgetReload: false)
+      .summariesLoaded(
+        [raw1000], start: initialStart, asOf: Fixtures.today, forceWidgetReload: false)
     ) { applyLoaded(&$0, raw: [raw1000], now: now0, start: initialStart, reload: now0) }
     #expect(saveCalls.value.map(\.reloadWidgets) == [true])
     #expect(store.state.lastWidgetReload == now0)
@@ -435,8 +445,12 @@ struct StepsFeatureTests {
       $0.error = nil
     }
     await store.receive(
-      .summariesLoaded([raw2000], start: initialStart, forceWidgetReload: false)
-    ) { applyLoaded(&$0, raw: [raw2000], now: at59, start: initialStart) }
+      .summariesLoaded(
+        [raw2000], start: initialStart, asOf: Fixtures.today, forceWidgetReload: false)
+    ) {
+      applyLoaded(&$0, raw: [raw2000], now: at59, start: initialStart)
+      $0.needsWidgetReload = true
+    }
     #expect(saveCalls.value.map(\.reloadWidgets) == [true, false])
     #expect(store.state.lastWidgetReload == now0)
     clock.withValue { $0 = at60 }
@@ -446,8 +460,12 @@ struct StepsFeatureTests {
       $0.error = nil
     }
     await store.receive(
-      .summariesLoaded([raw3000], start: initialStart, forceWidgetReload: false)
-    ) { applyLoaded(&$0, raw: [raw3000], now: at60, start: initialStart, reload: at60) }
+      .summariesLoaded(
+        [raw3000], start: initialStart, asOf: Fixtures.today, forceWidgetReload: false)
+    ) {
+      applyLoaded(&$0, raw: [raw3000], now: at60, start: initialStart, reload: at60)
+      $0.needsWidgetReload = false
+    }
     #expect(saveCalls.value.map(\.reloadWidgets) == [true, false, true])
   }
 
@@ -572,14 +590,22 @@ struct StepsFeatureTests {
     }
     await store.send(.task) { $0.isLoading = true }
     await store.receive(
-      .summariesLoaded([rawToday], start: initialStart, forceWidgetReload: true)
+      .summariesLoaded(
+        [rawToday], start: initialStart, asOf: Fixtures.today, forceWidgetReload: true)
     ) { applyLoaded(&$0, raw: [rawToday], now: now0, start: initialStart, reload: now0) }
     #expect(box.invocationCount == 1)
     #expect(box.activeCount == 1)
-    await store.send(.task) { $0.isLoading = true }
+    await store.send(.task) {
+      $0.isLoading = true
+      $0.isObserving = false
+    }
     await store.receive(
-      .summariesLoaded([rawToday], start: initialStart, forceWidgetReload: true)
-    ) { $0.isLoading = false }
+      .summariesLoaded(
+        [rawToday], start: initialStart, asOf: Fixtures.today, forceWidgetReload: true)
+    ) {
+      $0.isLoading = false
+      $0.isObserving = true
+    }
     #expect(box.invocationCount == 2)
     #expect(box.activeCount == 1)
     #expect(box.terminatedCount == 1)
@@ -590,10 +616,15 @@ struct StepsFeatureTests {
       $0.error = nil
     }
     await store.receive(
-      .summariesLoaded([rawToday], start: initialStart, forceWidgetReload: false)
-    ) { $0.isLoading = false }
+      .summariesLoaded(
+        [rawToday], start: initialStart, asOf: Fixtures.today, forceWidgetReload: false)
+    ) {
+      $0.isLoading = false
+      $0.needsWidgetReload = true
+    }
     box.finishAll()
-    await store.finish()
+    // The postponed widget reload is still waiting.
+    await store.skipInFlightEffects()
     #expect(box.activeCount == 0)
   }
 
@@ -609,22 +640,29 @@ struct StepsFeatureTests {
     }
     await store.send(.task) { $0.isLoading = true }
     await store.receive(
-      .summariesLoaded([rawToday], start: initialStart, forceWidgetReload: true)
+      .summariesLoaded(
+        [rawToday], start: initialStart, asOf: Fixtures.today, forceWidgetReload: true)
     ) { applyLoaded(&$0, raw: [rawToday], now: now0, start: initialStart, reload: now0) }
     box.finish(throwing: StepTrackingError.healthDataUnavailable)
     await store.receive(.healthObservationFailed(.healthDataUnavailable)) {
       $0.error = .healthDataUnavailable
+      $0.isObserving = false
     }
     await store.send(.task) {
       $0.isLoading = true
       $0.error = nil
     }
     await store.receive(
-      .summariesLoaded([rawToday], start: initialStart, forceWidgetReload: true)
-    ) { $0.isLoading = false }
+      .summariesLoaded(
+        [rawToday], start: initialStart, asOf: Fixtures.today, forceWidgetReload: true)
+    ) {
+      $0.isLoading = false
+      $0.isObserving = true
+    }
     box.finish(throwing: stepsBoomError())
     await store.receive(.healthObservationFailed(.unknown("Boom"))) {
       $0.error = .unknown("Boom")
+      $0.isObserving = false
     }
     box.finishAll()
     await store.finish()
@@ -664,7 +702,8 @@ struct StepsFeatureTests {
     #expect(saveCalls.value.isEmpty)
     gate.resumeNext(with: [rawResult1])
     await store.receive(
-      .summariesLoaded([rawResult1], start: initialStart, forceWidgetReload: true)
+      .summariesLoaded(
+        [rawResult1], start: initialStart, asOf: Fixtures.today, forceWidgetReload: true)
     ) {
       applyLoaded(&$0, raw: [rawResult1], now: now0, start: initialStart, reload: now0)
     }
@@ -686,7 +725,8 @@ struct StepsFeatureTests {
     #expect(saveCalls.value.count == 1)
     gate.resumeNext(with: [rawResult2])
     await store.receive(
-      .summariesLoaded([rawResult2], start: initialStart, forceWidgetReload: true)
+      .summariesLoaded(
+        [rawResult2], start: initialStart, asOf: Fixtures.today, forceWidgetReload: true)
     ) {
       applyLoaded(&$0, raw: [rawResult2], now: now0, start: initialStart, reload: now0)
     }
@@ -695,7 +735,7 @@ struct StepsFeatureTests {
     await store.finish()
   }
 
-  /// Load-more advances start and replaces overlaps; refresh honors advanced start and resets start on response.
+  /// Load-more advances start and replaces overlaps; refresh honors advanced start and keeps a later page's.
   @Test func historyStartDateAdvancedAcrossLoadMoreAndRefresh() async throws {
     let now0 = Fixtures.now
     let initialStart = Fixtures.day(2025, 5, 1)
@@ -729,7 +769,7 @@ struct StepsFeatureTests {
     }
     await store.send(.refreshTapped) { $0.isLoading = true }
     await store.receive(
-      .summariesLoaded(existing, start: initialStart, forceWidgetReload: true)
+      .summariesLoaded(existing, start: initialStart, asOf: Fixtures.today, forceWidgetReload: true)
     ) { applyLoaded(&$0, raw: existing, now: now0, start: initialStart, reload: now0) }
     await store.send(.loadMoreHistory) {
       $0.isLoadingMoreHistory = true
@@ -756,12 +796,13 @@ struct StepsFeatureTests {
     }
     refreshGate.resumeNext(with: [rawToday])
     await store.receive(
-      .summariesLoaded([rawToday], start: advancedStart, forceWidgetReload: true)
+      .summariesLoaded(
+        [rawToday], start: advancedStart, asOf: Fixtures.today, forceWidgetReload: true)
     ) {
-      applyLoaded(&$0, raw: [rawToday], now: now0, start: advancedStart, reload: now0)
+      applyLoaded(&$0, raw: [rawToday], now: now0, start: secondOlderStart, reload: now0)
     }
     #expect(store.state.rawDays == [rawToday])
-    #expect(store.state.historyStartDate == advancedStart)
+    #expect(store.state.historyStartDate == secondOlderStart)
     #expect(
       rawCalls.value == [
         StepsRawCall(start: initialStart.date, end: now0),
@@ -793,7 +834,8 @@ struct StepsFeatureTests {
     }
     await store.send(.refreshTapped) { $0.isLoading = true }
     await store.receive(
-      .summariesLoaded([rawToday], start: expectedStartDay, forceWidgetReload: true)
+      .summariesLoaded(
+        [rawToday], start: expectedStartDay, asOf: rawToday.day, forceWidgetReload: true)
     ) {
       applyLoaded(
         &$0, raw: [rawToday], now: now0, start: expectedStartDay, reload: now0,
@@ -833,7 +875,8 @@ struct StepsFeatureTests {
     #expect(box.invocationCount == 0)
     gate.resumeNext(with: [rawToday])
     await store.receive(
-      .summariesLoaded([rawToday], start: initialStart, forceWidgetReload: true)
+      .summariesLoaded(
+        [rawToday], start: initialStart, asOf: Fixtures.today, forceWidgetReload: true)
     ) { applyLoaded(&$0, raw: [rawToday], now: now0, start: initialStart, reload: now0) }
     #expect(events.value == ["auth", "summaries", "observe"])
     #expect(box.invocationCount == 1)
@@ -862,7 +905,9 @@ struct StepsFeatureTests {
       await store.send(.refreshTapped) { $0.isLoading = true }
       #expect(rawCalls.value == [StepsRawCall(start: expectedStart.date, end: now)])
       await store.receive(
-        .summariesLoaded([], start: expectedStart, forceWidgetReload: true)
+        .summariesLoaded(
+          [], start: expectedStart, asOf: CalendarDay(now, calendar: Fixtures.utcCalendar),
+          forceWidgetReload: true)
       ) {
         applyLoaded(&$0, raw: [], now: now, start: expectedStart, reload: now)
       }
@@ -882,6 +927,7 @@ struct StepsFeatureTests {
     await failedStore.receive(.summariesFailed(.healthDataUnavailable)) {
       $0.error = .healthDataUnavailable
       $0.isLoading = false
+      $0.isObserving = true
     }
     #expect(failedStore.state.historyStartDate == nil)
     #expect(failedStore.state.days == [])
@@ -907,8 +953,11 @@ struct CelebrationTests {
     var state = StepsFeature.State(
       goalHistory: history, today: stepsDaily(Self.today, steps: steps, goal: goal))
     state.rawDays = [stepsRawDay(Self.today, steps: steps)]
-    state.days = GoalApplicator.enrich(state.rawDays, using: history)
+    state.days = GoalApplicator.enrich(
+      state.rawDays, using: history, calendar: Fixtures.utcCalendar)
     state.lastUpdated = loaded ? Fixtures.now : nil
+    state.loadedDay = loaded ? Self.today : nil
+    state.isObserving = loaded
     let store = TestStore(initialState: state) {
       StepsFeature()
     } withDependencies: {
@@ -927,7 +976,8 @@ struct CelebrationTests {
   private func load(_ store: TestStoreOf<StepsFeature>, steps: Int) async {
     await store.send(
       .summariesLoaded(
-        [stepsRawDay(Self.today, steps: steps)], start: Self.start, forceWidgetReload: false))
+        [stepsRawDay(Self.today, steps: steps)], start: Self.start, asOf: Fixtures.today,
+        forceWidgetReload: true))
   }
 
   @Test func reachingTheGoalCelebratesOnceAndRecordsWhenFinished() async {
@@ -989,7 +1039,8 @@ struct CelebrationTests {
     let store = makeStore(steps: 0)
     store.dependencies.snapshotCache.save = { snapshot, _ in saved.setValue(snapshot) }
     let raws = (8...19).map { stepsRawDay(Fixtures.day(2026, 5, $0), steps: $0 * 100) }
-    await store.send(.summariesLoaded(raws, start: Self.start, forceWidgetReload: false))
+    await store.send(
+      .summariesLoaded(raws, start: Self.start, asOf: Fixtures.today, forceWidgetReload: true))
     await store.finish()
     #expect(saved.value?.recentDays.map(\.steps) == [1_400, 1_500, 1_600, 1_700, 1_800, 1_900, 0])
     #expect(saved.value?.recentDays.last == saved.value?.today)

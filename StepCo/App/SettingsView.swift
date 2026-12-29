@@ -74,7 +74,7 @@ private struct GoalPeriodRow: View {
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: 0) {
       VStack(alignment: .leading, spacing: Spacing.xxs) {
-        Text(title)
+        Text(period.title)
           .font(.subheadline)
         Text("\(period.goal.targetSteps.stepText) steps")
           .font(.caption)
@@ -89,24 +89,6 @@ private struct GoalPeriodRow: View {
           .foregroundStyle(GoalLevel.met.textColor(scheme: scheme))
       }
     }
-  }
-
-  private var title: String {
-    if period.isCurrent {
-      return "Current"
-    }
-
-    let end = period.endDate.map { Self.formattedDate($0.date) } ?? "Current"
-
-    guard let startDate = period.startDate else {
-      return "Before \(end)"
-    }
-
-    return "\(Self.formattedDate(startDate.date)) to \(end)"
-  }
-
-  private static func formattedDate(_ date: Date) -> String {
-    StepFormatters.dayMonth.string(from: date)
   }
 }
 

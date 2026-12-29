@@ -22,35 +22,33 @@ enum DemoGoalHistory {
     return GoalHistory(
       snapshots: [
         GoalSnapshot(
-          effectiveDate: CalendarDay(calendar.startOfDay(for: first), calendar: calendar),
-          goal: StepGoal(targetSteps: 7_500) ?? .defaultGoal
+          effectiveDate: CalendarDay(first, calendar: calendar),
+          goal: StepGoal(targetSteps: 7_500) ?? .defaultGoal, calendar: calendar
         ),
         GoalSnapshot(
-          effectiveDate: CalendarDay(calendar.startOfDay(for: second), calendar: calendar),
-          goal: StepGoal(targetSteps: 6_000) ?? .defaultGoal
+          effectiveDate: CalendarDay(second, calendar: calendar),
+          goal: StepGoal(targetSteps: 6_000) ?? .defaultGoal, calendar: calendar
         ),
         GoalSnapshot(
-          effectiveDate: CalendarDay(calendar.startOfDay(for: third), calendar: calendar),
-          goal: StepGoal(targetSteps: 8_000) ?? .defaultGoal
+          effectiveDate: CalendarDay(third, calendar: calendar),
+          goal: StepGoal(targetSteps: 8_000) ?? .defaultGoal, calendar: calendar
         ),
         GoalSnapshot(
-          effectiveDate: CalendarDay(calendar.startOfDay(for: fourth), calendar: calendar),
-          goal: StepGoal(targetSteps: 5_000) ?? .defaultGoal
+          effectiveDate: CalendarDay(fourth, calendar: calendar),
+          goal: StepGoal(targetSteps: 5_000) ?? .defaultGoal, calendar: calendar
         ),
         GoalSnapshot(
-          effectiveDate: CalendarDay(calendar.startOfDay(for: fifth), calendar: calendar),
-          goal: StepGoal(targetSteps: 9_000) ?? .defaultGoal
+          effectiveDate: CalendarDay(fifth, calendar: calendar),
+          goal: StepGoal(targetSteps: 9_000) ?? .defaultGoal, calendar: calendar
         ),
         GoalSnapshot(
-          effectiveDate: CalendarDay(calendar.startOfDay(for: sixth), calendar: calendar),
-          goal: StepGoal(targetSteps: 6_500) ?? .defaultGoal
+          effectiveDate: CalendarDay(sixth, calendar: calendar),
+          goal: StepGoal(targetSteps: 6_500) ?? .defaultGoal, calendar: calendar
         ),
         GoalSnapshot(
-          effectiveDate: CalendarDay(calendar.startOfDay(for: seventh), calendar: calendar),
-          goal: StepGoal(targetSteps: 10_000) ?? .defaultGoal
+          effectiveDate: CalendarDay(seventh, calendar: calendar),
+          goal: StepGoal(targetSteps: 10_000) ?? .defaultGoal, calendar: calendar
         ),
-      ],
-      calendar: calendar
-    )
+      ])
   }
 }

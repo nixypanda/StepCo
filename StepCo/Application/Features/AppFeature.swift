@@ -32,6 +32,9 @@ struct AppFeature {
       case .settings(.delegate(.historyChanged(let history))):
         return .send(.steps(.goalHistoryChanged(history)))
 
+      case .steps(.timeChanged), .steps(.becameActive):
+        return .send(.settings(.timeChanged))
+
       default:
         return .none
       }
