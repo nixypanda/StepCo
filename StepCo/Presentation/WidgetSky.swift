@@ -38,9 +38,4 @@ enum WidgetSky: Equatable, Sendable {
   static func moon(scheme: ColorScheme) -> Color {
     Color(hex: scheme == .dark ? 0xC9D2EE : 0x5A6A9C)
   }
-
-  /// One colour for every day: today's progress already has its own on Ringo.
-  static func bar(scheme: ColorScheme) -> Color {
-    Color(hex: scheme == .dark ? 0x4CC862 : 0x1A8730)
-  }
 }

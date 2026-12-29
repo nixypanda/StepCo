@@ -358,17 +358,28 @@ private struct DayBar: View {
   let unit: CGFloat
   let isTinted: Bool
 
-  private var isFilled: Bool { (day.activity?.steps ?? 0) > 0 }
+  /// Nil for a day without steps.
+  private var level: GoalLevel? {
+    guard let activity = day.activity, activity.steps > 0 else { return nil }
+    return activity.level
+  }
 
-  /// Tinted and clear widgets keep only opacity, so a solid bar would hide its letter.
   private var fill: Color {
-    guard isFilled else { return .primary.opacity(0.12) }
-    return WidgetSky.bar(scheme: scheme).opacity(isTinted ? 0.4 : 1)
+    guard let level else { return .primary.opacity(0.12) }
+    return isTinted ? .primary.opacity(tintedOpacity(level)) : level.color(scheme: scheme)
+  }
+
+  /// Tinted and clear widgets keep only opacity. It stays low enough for the letter to show.
+  private func tintedOpacity(_ level: GoalLevel) -> Double {
+    switch level {
+    case .belowHalf: 0.22
+    case .approachingGoal: 0.35
+    case .met: 0.5
+    }
   }
 
   private var label: Color {
-    guard isFilled, !isTinted else { return .primary.opacity(0.7) }
-    return scheme == .dark ? .black : .white
+    level == nil || isTinted ? .primary.opacity(0.7) : .black.opacity(0.85)
   }
 
   var body: some View {
@@ -377,7 +388,7 @@ private struct DayBar: View {
       topLeadingRadius: barRadius, topTrailingRadius: barRadius, style: .continuous
     )
     .fill(fill)
-    .widgetAccentable(isFilled)
+    .widgetAccentable(level != nil)
     .frame(maxWidth: .infinity)
     .frame(height: height)
     .overlay(alignment: .bottom) {
