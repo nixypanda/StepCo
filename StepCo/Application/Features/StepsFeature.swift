@@ -47,11 +47,15 @@ struct StepsFeature {
     case refreshTapped
     case healthChanged
     case becameActive
+    /// The date or the time zone changed while the app was open.
+    case timeChanged
     case healthObservationFailed(StepTrackingError)
     case goalHistoryLoaded(GoalHistory)
     case goalHistoryChanged(GoalHistory)
     case loadMoreHistory
-    case summariesLoaded([RawDailyActivity], start: CalendarDay, forceWidgetReload: Bool)
+    /// `asOf` is the day the request was made, which may be over by the time it is answered.
+    case summariesLoaded(
+      [RawDailyActivity], start: CalendarDay, asOf: CalendarDay, forceWidgetReload: Bool)
     case summariesFailed(StepTrackingError)
     case olderSummariesLoaded([RawDailyActivity], start: CalendarDay)
     case olderSummariesFailed(StepTrackingError)
@@ -61,6 +65,8 @@ struct StepsFeature {
 
   private enum CancelID {
     case healthChanges
+    case refresh
+    case olderHistory
   }
 
   @Dependency(\.calendar) var calendar
@@ -87,6 +93,11 @@ struct StepsFeature {
         guard state.hasLoadedActivity || state.error != nil, isNewDay || state.error != nil
         else { return .none }
         if isNewDay { recomputeToday(state: &state) }
+        return beginRefresh(state: &state, forceWidgetReload: true)
+
+      case .timeChanged:
+        recomputeToday(state: &state)
+        guard state.hasLoadedActivity || state.error != nil else { return .none }
         return beginRefresh(state: &state, forceWidgetReload: true)
 
       case .healthObservationFailed(let error):
@@ -141,17 +152,27 @@ struct StepsFeature {
             await send(.olderSummariesFailed(.unknown(error.localizedDescription)))
           }
         }
+        .cancellable(id: CancelID.olderHistory)
 
-      case .summariesLoaded(let summaries, let start, let forceWidgetReload):
+      case .summariesLoaded(let summaries, let start, let asOf, let forceWidgetReload):
+        // Days fetched in another time zone start at the wrong instants, so none can be kept.
+        guard isDayStart(asOf), isDayStart(start) else {
+          return beginRefresh(state: &state, forceWidgetReload: true)
+        }
+
         state.rawDays = summaries.sorted { $0.day < $1.day }
         state.historyStartDate = start
         state.lastUpdated = now
         state.isLoading = false
         enrich(state: &state)
         recomputeToday(state: &state)
-        return .merge(
+        let effects = Effect.merge(
           snapshotSaveEffect(state: &state, forceWidgetReload: forceWidgetReload),
           celebrationEffect(state: &state))
+        guard asOf == state.today.day else {
+          return .merge(effects, beginRefresh(state: &state, forceWidgetReload: true))
+        }
+        return effects
 
       case .summariesFailed(let error):
         state.error = error
@@ -276,11 +297,27 @@ struct StepsFeature {
     state.isLoading = true
     state.error = nil
 
+    let dropsPaging = discardHistoryFromAnotherTimeZone(state: &state)
     let start = state.historyStartDate?.date ?? initialStart(now)
-    return refreshEffect(
-      start: start,
-      forceWidgetReload: forceWidgetReload
-    )
+    let refresh = refreshEffect(start: start, forceWidgetReload: forceWidgetReload)
+    return dropsPaging ? .merge(.cancel(id: CancelID.olderHistory), refresh) : refresh
+  }
+
+  private func isDayStart(_ day: CalendarDay) -> Bool {
+    CalendarDay(day.date, calendar: calendar) == day
+  }
+
+  /// Older pages are fetched in the zone they were asked for, so they have to be paged again.
+  private func discardHistoryFromAnotherTimeZone(state: inout State) -> Bool {
+    let isCurrent =
+      state.rawDays.allSatisfy { isDayStart($0.day) }
+      && state.historyStartDate.map(isDayStart) ?? true
+    guard !isCurrent else { return false }
+    state.rawDays = []
+    state.days = []
+    state.historyStartDate = nil
+    state.isLoadingMoreHistory = false
+    return true
   }
 
   private func refreshEffect(
@@ -290,13 +327,15 @@ struct StepsFeature {
     let activity = self.activity
     let end = now
     let startDay = CalendarDay(start, calendar: calendar)
+    let asOf = CalendarDay(end, calendar: calendar)
 
     return .run { send in
       do {
         try await activity.requestAuthorization()
         let summaries = try await activity.rawSummaries(start, end)
         await send(
-          .summariesLoaded(summaries, start: startDay, forceWidgetReload: forceWidgetReload)
+          .summariesLoaded(
+            summaries, start: startDay, asOf: asOf, forceWidgetReload: forceWidgetReload)
         )
       } catch let error as StepTrackingError {
         await send(.summariesFailed(error))
@@ -304,6 +343,7 @@ struct StepsFeature {
         await send(.summariesFailed(.unknown(error.localizedDescription)))
       }
     }
+    .cancellable(id: CancelID.refresh, cancelInFlight: true)
   }
 
   private func initialStart(_ now: Date) -> Date {

@@ -124,7 +124,9 @@ private func expectAppStartup(
     $0.steps.error = nil
   }
   await store.receive(
-    .steps(.summariesLoaded([rawToday], start: appInitialStart, forceWidgetReload: true))
+    .steps(
+      .summariesLoaded(
+        [rawToday], start: appInitialStart, asOf: Fixtures.today, forceWidgetReload: true))
   ) {
     $0.steps.rawDays = [rawToday]
     $0.steps.days = [enrichedToday]
@@ -256,7 +258,9 @@ struct AppFeatureTests {
 
     await store.send(.steps(.refreshTapped)) { $0.steps.isLoading = true }
     await store.receive(
-      .steps(.summariesLoaded([rawToday], start: appInitialStart, forceWidgetReload: true))
+      .steps(
+        .summariesLoaded(
+          [rawToday], start: appInitialStart, asOf: Fixtures.today, forceWidgetReload: true))
     ) {
       $0.steps.isLoading = false
     }

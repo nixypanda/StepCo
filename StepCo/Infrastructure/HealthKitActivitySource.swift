@@ -6,11 +6,12 @@ import Foundation
   @MainActor
   final class HealthKitActivitySource: ActivitySource {
     private let store = HKHealthStore()
-    private let calendar: Calendar
+    private let currentCalendar: () -> Calendar
     private var observerQueries: [HKObserverQuery] = []
 
-    init(calendar: Calendar = .current) {
-      self.calendar = calendar
+    /// Read on every fetch: a stored calendar would keep the time zone the app launched in.
+    init(currentCalendar: @escaping () -> Calendar = { .current }) {
+      self.currentCalendar = currentCalendar
     }
 
     func requestAuthorization() async throws {
@@ -56,9 +57,11 @@ import Foundation
     func rawDailyActivity(from startDate: Date, through endDate: Date) async throws
       -> [RawDailyActivity]
     {
+      let calendar = currentCalendar()
       let days = CalendarDay.days(from: startDate, through: endDate, calendar: calendar).map(\.date)
-      async let steps = quantities(for: .stepCount, unit: .count(), days: days)
-      async let distance = quantities(for: .distanceWalkingRunning, unit: .meter(), days: days)
+      async let steps = quantities(for: .stepCount, unit: .count(), days: days, calendar: calendar)
+      async let distance = quantities(
+        for: .distanceWalkingRunning, unit: .meter(), days: days, calendar: calendar)
 
       let stepValues = try await steps
       let distanceValues = try await distance
@@ -77,7 +80,8 @@ import Foundation
     private func quantities(
       for identifier: HKQuantityTypeIdentifier,
       unit: HKUnit,
-      days: [Date]
+      days: [Date],
+      calendar: Calendar
     ) async throws -> [Date: Double] {
       guard let firstDay = days.first,
         let lastDay = days.last,
@@ -108,7 +112,7 @@ import Foundation
 
           var values: [Date: Double] = [:]
           collection?.enumerateStatistics(from: start, to: end) { statistics, _ in
-            values[self.calendar.startOfDay(for: statistics.startDate)] =
+            values[calendar.startOfDay(for: statistics.startDate)] =
               statistics.sumQuantity()?.doubleValue(for: unit) ?? 0
           }
 

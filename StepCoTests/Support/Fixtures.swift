@@ -20,6 +20,8 @@ enum Fixtures {
       from: DateComponents(year: 2026, month: 5, day: 20, hour: 12))!
   }
 
+  static var today: CalendarDay { day(2026, 5, 20) }
+
   static func day(
     _ year: Int,
     _ month: Int,
