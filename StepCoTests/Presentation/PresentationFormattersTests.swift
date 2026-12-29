@@ -77,7 +77,8 @@ struct PresentationFormattersTests {
       (steps: 1_000, text: "1k"),
       (steps: 7_240, text: "7.2k"),
       (steps: 10_050, text: "10k"),
-      (steps: 11_480, text: "11.5k"),
+      (steps: 9_950, text: "9.9k"),
+      (steps: 11_480, text: "11.4k"),
     ])
   func compactStepsText(steps: Int, text: String) {
     #expect(steps.compactStepsText == text)

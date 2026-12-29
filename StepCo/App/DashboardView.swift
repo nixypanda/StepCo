@@ -88,8 +88,6 @@ private struct RingoPlate<Content: View>: View {
 }
 
 private struct TodaySummaryCard: View {
-  private static let unknown = "–"
-
   @Environment(\.colorScheme) private var scheme
   @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -113,15 +111,17 @@ private struct TodaySummaryCard: View {
         }
       }
 
-      HStack(spacing: 0) {
-        Text(isKnown ? summary.distanceKilometers.kilometerText : Self.unknown)
-        Spacer()
-        if isKnown, let lastUpdated {
-          Text(lastUpdated, style: .relative)
+      if isKnown {
+        HStack(spacing: 0) {
+          Text(summary.distanceKilometers.kilometerText)
+          Spacer()
+          if let lastUpdated {
+            Text(lastUpdated, style: .relative)
+          }
         }
+        .numeral(.subheadline, weight: .regular)
+        .foregroundStyle(.secondary)
       }
-      .numeral(.subheadline, weight: .regular)
-      .foregroundStyle(.secondary)
     }
     .padding()
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -146,7 +146,7 @@ private struct TodaySummaryCard: View {
       Text("Steps")
         .eyebrow()
         .foregroundStyle(.secondary)
-      HeroNumeral(isKnown ? summary.steps.stepText : Self.unknown)
+      HeroNumeral(isKnown ? summary.steps.stepText : "–")
       if isKnown {
         Text(summary.goalStatusText)
           .font(.subheadline.weight(.semibold))
@@ -163,7 +163,8 @@ private struct TodaySummaryCard: View {
       if isKnown {
         RingoView(fraction: summary.goalFraction, size: ringoSize, celebrating: isCelebrating)
       } else {
-        RingoView(pose: .idle, size: ringoSize)
+        // Not `.idle`: its ring is partly filled and would read as progress.
+        RingoView(pose: .signedOut, size: ringoSize)
       }
     }
   }

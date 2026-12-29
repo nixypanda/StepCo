@@ -116,7 +116,8 @@ private struct WatchStepsView: View {
     if isKnown {
       RingoView(fraction: summary.goalFraction, size: size, celebrating: isCelebrating)
     } else {
-      RingoView(pose: .idle, size: size)
+      // Not `.idle`: its ring is partly filled and would read as progress.
+      RingoView(pose: .signedOut, size: size)
     }
   }
 

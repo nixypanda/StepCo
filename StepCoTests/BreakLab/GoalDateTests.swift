@@ -138,6 +138,15 @@ struct GoalDateTests {
         == #"[{"effectiveDate":\#(Int(midnight)),"effectiveDay":"2026-05-20","targetSteps":8000}]"#)
   }
 
+  @Test("STEPCO-022")
+  func goalPeriodsInDifferentYearsReadDifferently() {
+    let goals = history([("2024-05-20", 8_000), ("2025-05-20", 9_000), ("2026-05-20", 10_000)])
+    #expect(
+      goals.periods().map(\.title) == [
+        "Before 20 May 2024", "20 May 2024 to 20 May 2025", "20 May 2025 to 20 May 2026", "Current",
+      ])
+  }
+
   @Test("STEPCO-013")
   func aGoalSetWhileTheClockWasAheadIsReplaced() {
     let ahead = Fixtures.now.addingTimeInterval(5 * 86_400)

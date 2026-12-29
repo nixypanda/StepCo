@@ -43,9 +43,9 @@ enum StepFormatters {
     return formatter
   }()
 
-  static let dayMonth: DateFormatter = {
+  static let dayMonthYear: DateFormatter = {
     let formatter = DateFormatter()
-    formatter.dateFormat = "d MMM"
+    formatter.dateFormat = "d MMM yyyy"
     return formatter
   }()
 }
@@ -58,7 +58,8 @@ extension Int {
   /// "860", "7.2k", "10k"
   var compactStepsText: String {
     guard self >= 1_000 else { return "\(self)" }
-    let tenths = Int((Double(self) / 100).rounded(.toNearestOrEven))
+    // Rounded down, so 9,950 steps don't read as a reached 10k goal.
+    let tenths = self / 100
     return tenths % 10 == 0 ? "\(tenths / 10)k" : "\(tenths / 10).\(tenths % 10)k"
   }
 }
@@ -115,6 +116,16 @@ extension DailyActivity {
   /// "Goal 10,000"
   var goalText: String {
     "Goal \(goal.targetSteps.stepText)"
+  }
+}
+
+extension GoalPeriod {
+  /// "Before 1 Jan 2026", "1 Jan 2026 to 20 May 2026", or "Current".
+  var title: String {
+    guard !isCurrent, let endDate else { return "Current" }
+    let end = StepFormatters.dayMonthYear.string(from: endDate.date)
+    guard let startDate else { return "Before \(end)" }
+    return "\(StepFormatters.dayMonthYear.string(from: startDate.date)) to \(end)"
   }
 }
 

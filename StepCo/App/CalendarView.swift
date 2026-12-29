@@ -66,6 +66,7 @@ private enum MonthGrid {
 
 private struct MonthSection: View {
   @Environment(\.colorScheme) private var scheme
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   let summary: MonthlyActivity
   let today: CalendarDay
@@ -127,9 +128,53 @@ private struct MonthSection: View {
       .foregroundStyle(.secondary)
   }
 
-  /// One line that swaps in place, so picking a day never moves the grid under the finger.
+  /// Swaps in place, so picking a day never moves the grid under the finger.
   @ViewBuilder private var detail: some View {
-    if let day = summary.days.first(where: { $0.day == selectedDay }) {
+    if typeSize.isAccessibilitySize {
+      ZStack(alignment: .topLeading) {
+        if let day = summary.days.first {
+          stackedDetail(day).hidden()
+        }
+        if let selected {
+          stackedDetail(selected)
+        } else {
+          Text(hint)
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .lineLimit(3)
+            .minimumScaleFactor(0.5)
+        }
+      }
+    } else {
+      singleLineDetail
+    }
+  }
+
+  private var selected: DailyActivity? {
+    summary.days.first { $0.day == selectedDay }
+  }
+
+  private var hint: String {
+    summary.goalReachedText ?? "Tap a day to see its steps"
+  }
+
+  /// One value per line: side by side they are cut off at accessibility text sizes.
+  private func stackedDetail(_ day: DailyActivity) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Text(StepFormatters.selectedDay.string(from: day.day.date))
+        .foregroundStyle(.secondary)
+      Text("\(day.steps.stepText) steps")
+        .fontWeight(.semibold)
+      Text(day.compactGoalStatusText)
+        .foregroundStyle(day.level.textColor(scheme: scheme))
+    }
+    .numeral(.footnote, weight: .regular)
+    .lineLimit(1)
+    .minimumScaleFactor(0.5)
+  }
+
+  @ViewBuilder private var singleLineDetail: some View {
+    if let day = selected {
       HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
         Text(StepFormatters.selectedDay.string(from: day.day.date))
           .foregroundStyle(.secondary)
@@ -143,7 +188,7 @@ private struct MonthSection: View {
       .lineLimit(1)
       .minimumScaleFactor(0.7)
     } else {
-      Text(summary.goalReachedText ?? "Tap a day to see its steps")
+      Text(hint)
         .font(.footnote)
         .foregroundStyle(.secondary)
         .lineLimit(1)
